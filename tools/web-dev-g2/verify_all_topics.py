@@ -1,0 +1,143 @@
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+errors = []
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=CHROME, headless=True)
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.on("pageerror", lambda e: errors.append(f"PAGEERROR: {e}"))
+    page.on("response", lambda r: errors.append(f"HTTP_{r.status}: {r.url}") if r.status >= 400 and not r.url.endswith("favicon.ico") else None)
+
+    page.goto("http://localhost:8765/web-dev-g2/#overview", wait_until="networkidle")
+    assert page.locator(".hero-card h1, .hero h1").first.is_visible(), "Missing overview hero h1"
+    unit_cards = page.locator("#overview .card, .wrap .grid .card").count()
+    assert unit_cards >= 4, f"Expected >= 4 unit cards in overview, got {unit_cards}"
+
+    page.goto("http://localhost:8765/web-dev-g2/#glossary", wait_until="domcontentloaded")
+    page.wait_for_timeout(120)
+    g_count = page.locator(".gitem").count()
+    assert g_count > 0, f"Expected glossary items, got {g_count}"
+    search_input = page.locator(".search input, input.search").first
+    if search_input.count() > 0:
+        search_input.fill("flexbox")
+        page.wait_for_timeout(100)
+        filtered = page.locator(".gitem:visible").count()
+        assert 0 < filtered < g_count, f"Glossary filter failed: {filtered}/{g_count}"
+
+    page.goto("http://localhost:8765/web-dev-g2/playground.html", wait_until="networkidle")
+    assert page.locator(".lc-card").is_visible(), "Missing compiler in playground.html"
+
+    # Sidebar checks on Desktop 1440x900
+    page.goto("http://localhost:8765/web-dev-g2/#overview", wait_until="networkidle")
+    assert page.locator(".sidebar").is_visible(), "Sidebar should be visible on desktop"
+    page.locator(".sb-search").fill("Flexbox")
+    page.wait_for_timeout(100)
+    assert page.locator(".sb-topic-btn").count() > 0, "Sidebar search should list matching topics"
+    page.locator(".sb-search").fill("")
+    page.locator(".menu-btn").click()
+    page.wait_for_timeout(150)
+    assert "sb-collapsed" in (page.locator(".shell").get_attribute("class") or "")
+    page.locator(".menu-btn").click()
+    page.wait_for_timeout(150)
+    assert "sb-collapsed" not in (page.locator(".shell").get_attribute("class") or "")
+
+    # Responsive checks on IDE width (900), Tablet (768), and Mobile (375)
+    for vp_name, vp in [
+        ("ide900", {"width": 900, "height": 800}),
+        ("tablet", {"width": 768, "height": 1024}),
+        ("mobile", {"width": 375, "height": 812}),
+    ]:
+        page.set_viewport_size(vp)
+        for url in [
+            "http://localhost:8765/web-dev-g2/#overview",
+            "http://localhost:8765/web-dev-g2/#unit10/u10l1/1",
+            "http://localhost:8765/web-dev-g2/#glossary",
+            "http://localhost:8765/web-dev-g2/playground.html",
+        ]:
+            page.goto(url, wait_until="domcontentloaded")
+            page.wait_for_timeout(150)
+            ov = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            if ov > 1:
+                errors.append(f"OVERFLOW_{vp_name}_{url}: +{ov}px")
+        if vp_name == "mobile":
+            page.goto("http://localhost:8765/web-dev-g2/#unit9/u9l1/0", wait_until="domcontentloaded")
+            page.wait_for_timeout(150)
+            # Drawer toggle
+            page.locator(".menu-btn").click()
+            page.wait_for_timeout(180)
+            assert "sb-open-mobile" in (page.locator(".shell").get_attribute("class") or "")
+            page.locator(".sb-close-btn").click()
+            page.wait_for_timeout(150)
+            # Mobile pane switcher check
+            assert page.locator(".lc-pane-switch").is_visible(), "Missing mobile pane switcher"
+            page.locator(".lc-pane-switch").get_by_role("button", name="Code Editor", exact=True).click()
+            assert page.locator(".lc-main").get_attribute("data-pane") == "code"
+            page.locator(".lc-pane-switch").get_by_role("button", name="Live Preview", exact=True).click()
+            assert page.locator(".lc-main").get_attribute("data-pane") == "preview"
+            page.locator(".lc-pane-switch").get_by_role("button", name="Split", exact=True).click()
+            # Fullscreen expand check
+            page.get_by_role("button", name="⛶ Expand").click()
+            page.wait_for_timeout(120)
+            assert "fullscreen" in (page.locator(".lc-card").get_attribute("class") or "")
+            page.get_by_role("button", name="✕ Exit Fullscreen").click()
+
+    page.set_viewport_size({"width": 1440, "height": 900})
+
+    # Verify visual lab widgets render & respond across all 4 units
+    for v_url, btn_label in [
+        ("http://localhost:8765/web-dev-g2/#unit9/u9l1/0", "Next Request Step →"),
+        ("http://localhost:8765/web-dev-g2/#unit11/u11l4/2", 'box.classList.toggle("pill")'),
+        ("http://localhost:8765/web-dev-g2/#unit12/u12l2/1", "Mobile (xs < 576px)"),
+    ]:
+        page.goto(v_url, wait_until="domcontentloaded")
+        page.wait_for_timeout(120)
+        page.get_by_role("button", name=btn_label).click()
+
+    page.goto("http://localhost:8765/web-dev-g2/", wait_until="networkidle")
+    meta = page.evaluate("""
+      [UNIT_9, UNIT_10, UNIT_11, UNIT_12].map(u => ({
+        uid: u.id,
+        lessons: u.lessons.map(l => ({ lid: l.id, count: l.topics.length }))
+      }))
+    """)
+
+    checked = 0
+    sol_passed = 0
+    sol_total = 0
+    quiz_checked = False
+    for u in meta:
+        for l in u["lessons"]:
+            for tidx in range(l["count"]):
+                page.goto(f"http://localhost:8765/web-dev-g2/#{u['uid']}/{l['lid']}/{tidx}", wait_until="domcontentloaded")
+                page.wait_for_timeout(120)
+                checked += 1
+                assert page.locator("section.block").first.is_visible(), f"Missing section.block at {u['uid']}/{l['lid']}/{tidx}"
+                assert page.locator(".lc-card").is_visible(), f"Missing compiler at {u['uid']}/{l['lid']}/{tidx}"
+                if not quiz_checked and page.locator(".q .opt").count() > 0:
+                    page.locator(".q .opt").first.click()
+                    page.wait_for_timeout(100)
+                    assert page.locator(".q .fb.show").first.is_visible(), f"Missing .fb.show after clicking MCQ at {u['uid']}/{l['lid']}/{tidx}"
+                    quiz_checked = True
+                sol_btn = page.get_by_role("button", name="Show Solution")
+                if sol_btn.count() > 0:
+                    sol_total += 1
+                    sol_btn.click()
+                    page.wait_for_timeout(180)
+                    fb = page.locator(".lc-fb").inner_text()
+                    cls = page.locator(".lc-fb").get_attribute("class") or ""
+                    if "ok" in cls.split():
+                        sol_passed += 1
+                    else:
+                        errors.append(f"SOLUTION_NOT_OK at {u['uid']}/{l['lid']}/{tidx}: {fb}")
+
+    assert quiz_checked, "Never tested an MCQ question"
+    print(f"TOPICS_CHECKED: {checked} | SOLUTIONS_PASSED: {sol_passed}/{sol_total} | GLOSSARY: {g_count}")
+    browser.close()
+
+print("ERRORS:", len(errors))
+for e in errors[:20]:
+    print(e)
+sys.exit(1 if errors else 0)

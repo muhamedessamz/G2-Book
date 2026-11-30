@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Web Compiler · Web &amp; Programming Development (Grade 2)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="lib/compiler.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: #f5f5f7;
+    color: #1d1d1f;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  .pg-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding: 12px 16px 14px;
+    gap: 10px;
+  }
+  .pg-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: #ffffff;
+    border: 1px solid #e8e8ed;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .04);
+    flex: none;
+    flex-wrap: wrap;
+  }
+  .pg-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pg-back {
+    text-decoration: none;
+    color: #1d1d1f;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: #f5f5f7;
+    border: 1px solid #d2d2d7;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pg-back:hover { background: #e8e8ed; }
+  .pg-title {
+    margin: 0;
+    font-size: clamp(15px, 2vw, 17px);
+    font-weight: 700;
+  }
+  .pg-presets {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+  .pg-presets::-webkit-scrollbar { display: none; }
+  .pg-preset {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #d2d2d7;
+    background: #ffffff;
+    color: #6e6e73;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .pg-preset.active, .pg-preset:hover {
+    border-color: #1d1d1f;
+    color: #ffffff;
+    background: #1d1d1f;
+  }
+  .pg-host {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  .pg-host .lc-card {
+    width: 100%;
+    height: 100%;
+  }
+  @media (max-width: 860px) {
+    .pg-shell {
+      height: auto;
+      min-height: 100dvh;
+      padding: 10px;
+    }
+    .pg-host {
+      min-height: 560px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="pg-shell">
+  <header class="pg-nav">
+    <div class="pg-nav-left">
+      <a class="pg-back" href="index.html">← Back to Book</a>
+      <h1 class="pg-title">Live Web Compiler (HTML · CSS · JS · Bootstrap 5)</h1>
+    </div>
+    <div class="pg-presets" id="presets"></div>
+  </header>
+  <main class="pg-host" id="pgHost"></main>
+</div>
+
+<script src="lib/compiler.js"></script>
+<script>
+'use strict';
+const PRESETS = [
+  {
+    name: 'Unit 9: HTML5 & Box Model',
+    kicker: 'Unit 9 · HTML5 + CSS Box Model',
+    prompt: 'Practice HTML5 structure, forms, tables, and CSS Box Model properties.',
+    html: '<header class="hero">\n  <h1>WE ATS Student Card</h1>\n  <p>Web &amp; Programming Development — Grade 2</p>\n</header>\n<section class="box-demo">\n  <h2>Skills Checklist</h2>\n  <ul>\n    <li>HTML5 Semantic Tags</li>\n    <li>Forms &amp; Tables</li>\n    <li>CSS Box Model</li>\n  </ul>\n  <a href="#top" class="cta">Explore More</a>\n</section>',
+    css: '.hero {\n  background: linear-gradient(135deg, #0071e3, #248a3d);\n  color: white;\n  padding: 20px;\n  border-radius: 14px;\n}\n.box-demo {\n  margin-top: 16px;\n  padding: 18px;\n  border: 2px solid #0071e3;\n  border-radius: 14px;\n  background: #f5f5f7;\n}\n.cta {\n  display: inline-block;\n  margin-top: 8px;\n  padding: 8px 16px;\n  background: #1d1d1f;\n  color: #fff;\n  border-radius: 999px;\n  text-decoration: none;\n  font-weight: 600;\n}',
+    js: 'console.log("Unit 9 HTML & CSS Sandbox Ready");',
+    bootstrap: false,
+    showConsole: false,
+  },
+  {
+    name: 'Unit 10: Flexbox & Grid',
+    kicker: 'Unit 10 · Flexbox & CSS Grid',
+    prompt: 'Experiment with display: flex, justify-content, CSS Grid columns, and hover transitions.',
+    html: '<h2>Flexbox Navigation</h2>\n<nav class="nav-flex">\n  <span class="brand">WE Blog</span>\n  <div class="links">\n    <a href="#">Home</a>\n    <a href="#">Lessons</a>\n    <a href="#">Projects</a>\n  </div>\n</nav>\n\n<h2>CSS Grid Gallery</h2>\n<div class="grid-cards">\n  <div class="card">Card 1</div>\n  <div class="card">Card 2</div>\n  <div class="card">Card 3</div>\n</div>',
+    css: '.nav-flex {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  padding: 12px 18px;\n  background: #1d1d1f;\n  color: #fff;\n  border-radius: 12px;\n}\n.links { display: flex; gap: 14px; }\n.links a { color: #64d2ff; text-decoration: none; }\n.grid-cards {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));\n  gap: 12px;\n  margin-top: 12px;\n}\n.card {\n  padding: 24px;\n  text-align: center;\n  background: #f5f5f7;\n  border: 1px solid #d2d2d7;\n  border-radius: 12px;\n  font-weight: 700;\n  transition: transform 0.25s ease;\n}\n.card:hover { transform: translateY(-4px); }',
+    js: '',
+    bootstrap: false,
+    showConsole: false,
+  },
+  {
+    name: 'Unit 11: JavaScript & DOM',
+    kicker: 'Unit 11 · JavaScript, DOM & Events',
+    prompt: 'Write ES6 JavaScript, inspect console logs, and manipulate DOM elements dynamically.',
+    html: '<h2>Interactive Task List</h2>\n<div style="display:flex;gap:8px;margin-bottom:12px;">\n  <input id="taskInput" placeholder="Enter a task..." style="padding:8px;flex:1;">\n  <button id="addBtn" style="padding:8px 16px;">Add Task</button>\n</div>\n<ul id="taskList"></ul>',
+    css: 'li { padding: 6px 10px; margin: 4px 0; background: #e8f7ec; border-radius: 6px; cursor: pointer; }\n.done { text-decoration: line-through; opacity: 0.6; }',
+    js: 'const input = document.getElementById("taskInput");\nconst btn = document.getElementById("addBtn");\nconst list = document.getElementById("taskList");\n\n["Practice DOM", "Build Event Listener"].forEach(addItem);\n\nfunction addItem(text) {\n  if (!text.trim()) return;\n  const li = document.createElement("li");\n  li.textContent = text;\n  li.addEventListener("click", () => li.classList.toggle("done"));\n  list.appendChild(li);\n  console.log("Added:", text);\n}\n\nbtn.addEventListener("click", () => {\n  addItem(input.value);\n  input.value = "";\n});',
+    bootstrap: false,
+    showConsole: true,
+    defaultTab: 'js',
+  },
+  {
+    name: 'Unit 12: Bootstrap 5',
+    kicker: 'Unit 12 · Bootstrap 5 Grid & Components',
+    prompt: 'Use Bootstrap 5 responsive grid classes, cards, alerts, buttons, and modals (bundled offline!).',
+    html: '<div class="container py-3">\n  <div class="alert alert-info">Bootstrap 5.3.3 is loaded locally and ready!</div>\n  <div class="row g-3">\n    <div class="col-md-6">\n      <div class="card shadow-sm">\n        <div class="card-body">\n          <h5 class="card-title">Responsive Card 1</h5>\n          <p class="card-text">Resize preview to Tablet/Mobile above!</p>\n          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#demoModal">Open Modal</button>\n        </div>\n      </div>\n    </div>\n    <div class="col-md-6">\n      <div class="card shadow-sm">\n        <div class="card-body">\n          <h5 class="card-title">Responsive Card 2</h5>\n          <p class="card-text">Built with <code>.row</code> and <code>.col-md-6</code>.</p>\n          <span class="badge bg-success">Active</span>\n        </div>\n      </div>\n    </div>\n  </div>\n</div>\n\n<div class="modal fade" id="demoModal" tabindex="-1">\n  <div class="modal-dialog">\n    <div class="modal-content">\n      <div class="modal-header"><h5 class="modal-title">Bootstrap Modal</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>\n      <div class="modal-body">Plugins work via Data API attributes!</div>\n    </div>\n  </div>\n</div>',
+    css: '',
+    js: 'console.log("Bootstrap 5 Sandbox active");',
+    bootstrap: true,
+    showConsole: false,
+  },
+];
+
+let currentInst = null;
+const host = document.getElementById('pgHost');
+const presetsEl = document.getElementById('presets');
+
+function loadPreset(idx) {
+  if (currentInst) {
+    currentInst.cleanup();
+    currentInst.el.remove();
+  }
+  presetsEl.querySelectorAll('.pg-preset').forEach((b, i) => b.classList.toggle('active', i === idx));
+  currentInst = LiveCompiler.createCompilerUI({
+    ...PRESETS[idx],
+    hideExpand: true,
+  }, {
+    onReset: () => {},
+  });
+  host.append(currentInst.el);
+}
+
+PRESETS.forEach((p, idx) => {
+  const btn = document.createElement('button');
+  btn.className = 'pg-preset';
+  btn.type = 'button';
+  btn.textContent = p.name;
+  btn.onclick = () => loadPreset(idx);
+  presetsEl.append(btn);
+});
+
+loadPreset(0);
+</script>
+</body>
+</html>

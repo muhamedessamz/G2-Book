@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "tier": 2,
+  "book": {
+    "title": "Web & Programming Development — Grade 2",
+    "slug": "web-dev-g2",
+    "language": "en",
+    "readers": "Grade 2 Applied Technology Schools (WE ATS) students learning HTML, CSS, JavaScript, and Bootstrap",
+    "use": "classroom and student self-study",
+    "pilot": "ch01"
+  },
+  "words": [
+    "All content in English, simplified explanations and hands-on experience for every point in every lesson across all 4 units (20 lessons), with an integrated live HTML/CSS/JS/Bootstrap compiler."
+  ],
+  "look": {
+    "palette": {
+      "board": "#1d2b27",
+      "panel": "#22322d",
+      "chalk": "#ece8dc",
+      "html_amber": "#f0b45a",
+      "css_sky": "#86c9e8",
+      "js_mint": "#8fd6b0",
+      "alert_coral": "#f08c7a",
+      "bootstrap_violet": "#bba8ee"
+    },
+    "meaning": "amber for HTML tags and structure, sky blue for CSS and layout, mint green for JavaScript and passing checks, coral for errors/warnings, violet for Bootstrap components",
+    "fonts": "Avenir Next / Segoe UI for UI and headings, Cascadia Code / Consolas / ui-monospace for code blocks and live compiler",
+    "notation": "Wrap HTML tags in angle brackets, CSS properties in monospace, and JS identifiers in code style"
+  },
+  "voice": {
+    "engine": "edge",
+    "voice": "en-US-AndrewNeural",
+    "rate": "-4%"
+  },
+  "pacing": {
+    "minutes": [5, 14],
+    "checks": "quick checks between lesson sections, live compiler coding labs for hands-on practice, and final chapter practice"
+  },
+  "engine": {
+    "source": "DozenTwelve/Papermorph",
+    "ref": "engine-v2.15"
+  },
+  "models": {
+    "extract": "current",
+    "narration": "current",
+    "picture": "current",
+    "checks": "current",
+    "review": "current",
+    "rework": "current",
+    "register": "current"
+  },
+  "scenes": {
+    "art": "animated SVG code panels, mini browser viewports, DOM trees, Flexbox/Grid visualizers, and flow diagrams on the dark board",
+    "cast": [],
+    "storyboard": "verified via lint, browser DOM/render checks, and interactive compiler tests"
+  },
+  "components": [
+    {
+      "name": "LiveCompiler",
+      "file": "site/web-dev-g2/lib/compiler.js",
+      "what": "Built-in live HTML/CSS/JS/Bootstrap code editor, responsive preview iframe, JS console, automated challenge verifier, and persistent Try-Code drawer"
+    },
+    {
+      "name": "WebLab",
+      "file": "site/web-dev-g2/lib/weblab.js",
+      "what": "Animated SVG code boxes, mini browser windows, DOM trees, CSS box model, Flexbox/Grid diagrams, tag anatomy, and JS execution flow helpers"
+    }
+  ],
+  "approved": []
+}

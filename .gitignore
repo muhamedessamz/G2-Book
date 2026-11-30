@@ -1,0 +1,5 @@
+*.pdf
+books/*/pages/
+content/*/**/.tts/
+__pycache__/
+unit-3-*.html

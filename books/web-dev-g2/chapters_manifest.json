@@ -1,0 +1,162 @@
+[
+  {
+    "ch": 1,
+    "unit": 9,
+    "lesson": 1,
+    "title": "The Web and HTML",
+    "pages": "6-26",
+    "chars": 17344
+  },
+  {
+    "ch": 2,
+    "unit": 9,
+    "lesson": 2,
+    "title": "HTML Forms, Tables & Media",
+    "pages": "27-46",
+    "chars": 12284
+  },
+  {
+    "ch": 3,
+    "unit": 9,
+    "lesson": 3,
+    "title": "Styling with CSS",
+    "pages": "47-71",
+    "chars": 17691
+  },
+  {
+    "ch": 4,
+    "unit": 9,
+    "lesson": 4,
+    "title": "Developer Tools & CSS Layout Properties",
+    "pages": "72-86",
+    "chars": 9933
+  },
+  {
+    "ch": 5,
+    "unit": 9,
+    "lesson": 5,
+    "title": "Debugging CSS, Semantic HTML5 & Media Queries",
+    "pages": "87-113",
+    "chars": 25823
+  },
+  {
+    "ch": 6,
+    "unit": 10,
+    "lesson": 1,
+    "title": "Introducing Flexbox",
+    "pages": "118-138",
+    "chars": 13026
+  },
+  {
+    "ch": 7,
+    "unit": 10,
+    "lesson": 2,
+    "title": "CSS Grid Fundamentals",
+    "pages": "139-161",
+    "chars": 16946
+  },
+  {
+    "ch": 8,
+    "unit": 10,
+    "lesson": 3,
+    "title": "CSS Grid Placement, Span & Template Areas",
+    "pages": "162-180",
+    "chars": 14766
+  },
+  {
+    "ch": 9,
+    "unit": 10,
+    "lesson": 4,
+    "title": "Responsive Layout, Transitions, Animations & Variables",
+    "pages": "181-195",
+    "chars": 11939
+  },
+  {
+    "ch": 10,
+    "unit": 10,
+    "lesson": 5,
+    "title": "Project: Styled Blog Website",
+    "pages": "196-225",
+    "chars": 30449
+  },
+  {
+    "ch": 11,
+    "unit": 11,
+    "lesson": 1,
+    "title": "JavaScript Syntax, Fundamentals & Operators",
+    "pages": "231-247",
+    "chars": 15201
+  },
+  {
+    "ch": 12,
+    "unit": 11,
+    "lesson": 2,
+    "title": "Conditionals, Loops & Functions",
+    "pages": "248-271",
+    "chars": 16248
+  },
+  {
+    "ch": 13,
+    "unit": 11,
+    "lesson": 3,
+    "title": "Arrays, Objects & Introduction to the DOM",
+    "pages": "272-285",
+    "chars": 13377
+  },
+  {
+    "ch": 14,
+    "unit": 11,
+    "lesson": 4,
+    "title": "DOM Manipulation & Browser Events",
+    "pages": "286-302",
+    "chars": 16362
+  },
+  {
+    "ch": 15,
+    "unit": 11,
+    "lesson": 5,
+    "title": "Methods, ES6 Syntax, OOP & Modules",
+    "pages": "303-331",
+    "chars": 30391
+  },
+  {
+    "ch": 16,
+    "unit": 12,
+    "lesson": 1,
+    "title": "Introduction to Bootstrap",
+    "pages": "336-352",
+    "chars": 14873
+  },
+  {
+    "ch": 17,
+    "unit": 12,
+    "lesson": 2,
+    "title": "Bootstrap Grid System",
+    "pages": "353-366",
+    "chars": 12918
+  },
+  {
+    "ch": 18,
+    "unit": 12,
+    "lesson": 3,
+    "title": "Bootstrap Components",
+    "pages": "367-384",
+    "chars": 12293
+  },
+  {
+    "ch": 19,
+    "unit": 12,
+    "lesson": 4,
+    "title": "Bootstrap Plug-ins",
+    "pages": "385-392",
+    "chars": 6385
+  },
+  {
+    "ch": 20,
+    "unit": 12,
+    "lesson": 5,
+    "title": "Project: HTML, CSS & Bootstrap Website",
+    "pages": "393-409",
+    "chars": 13238
+  }
+]

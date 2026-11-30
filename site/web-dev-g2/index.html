@@ -1,0 +1,30 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web &amp; Programming Development — Grade 2 Interactive Textbook</title>
+<meta name="description" content="Interactive Grade 2 Applied Technology textbook: choose Unit, Lesson, and Topic with simplified explanations, a built-in HTML/CSS/JS/Bootstrap compiler, and theoretical + practical questions.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d2b27'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f0b45a'%3E∞%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="lib/compiler.css">
+<link rel="stylesheet" href="lib/ibook.css">
+</head>
+<body>
+<div id="app"></div>
+
+<script src="lib/compiler.js"></script>
+<script src="lib/ibook.js"></script>
+<script src="data/unit9.js"></script>
+<script src="data/unit10.js"></script>
+<script src="data/unit11.js"></script>
+<script src="data/unit12.js"></script>
+<script>
+'use strict';
+InteractiveBook.mount({
+  title: 'Web & Programming Development — Grade 2',
+  subtitle: 'Applied Technology Schools · Units 9–12 · Interactive Textbook',
+  units: [window.UNIT_9, window.UNIT_10, window.UNIT_11, window.UNIT_12].filter(Boolean),
+});
+</script>
+</body>
+</html>
