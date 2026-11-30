@@ -1,0 +1,1038 @@
+(() => {
+  'use strict';
+
+  function el(tag, cls, children) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (children != null) {
+      for (const c of [].concat(children)) {
+        if (c == null) continue;
+        node.append(typeof c === 'string' ? document.createTextNode(c) : c);
+      }
+    }
+    return node;
+  }
+
+  function makeLabCard(title, subtitle) {
+    const wrap = el('div', 'exp vis-lab');
+    wrap.append(
+      el('div', 'exp-head', [el('span', 'tag', 'INTERACTIVE LAB'), el('h4', '', title)]),
+      el('p', 'sub small', subtitle)
+    );
+    return wrap;
+  }
+
+  function makeSeg(options, current, onPick) {
+    const seg = el('div', 'seg');
+    options.forEach(opt => {
+      const label = Array.isArray(opt) ? opt[0] : opt;
+      const val = Array.isArray(opt) ? opt[1] : opt;
+      const btn = el('button', val === current ? 'on' : '', label);
+      btn.type = 'button';
+      btn.onclick = () => {
+        seg.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+        btn.classList.add('on');
+        onPick(val);
+      };
+      seg.append(btn);
+    });
+    return seg;
+  }
+
+  function makeToggle(label, initial, onToggle) {
+    const btn = el('button', `vis-tgl ${initial ? 'on' : ''}`, [
+      document.createTextNode(label + ' '),
+      el('span', 'vis-sw'),
+    ]);
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', String(!!initial));
+    let val = !!initial;
+    btn.onclick = () => {
+      val = !val;
+      btn.classList.toggle('on', val);
+      btn.setAttribute('aria-pressed', String(val));
+      onToggle(val);
+    };
+    return btn;
+  }
+
+  function makeSlider(label, min, max, initial, unit, onInput) {
+    const row = el('div', 'slider-row');
+    const valEl = el('span', 'val', `${initial}${unit}`);
+    const inp = document.createElement('input');
+    inp.type = 'range';
+    inp.min = String(min);
+    inp.max = String(max);
+    inp.value = String(initial);
+    inp.oninput = () => {
+      const v = +inp.value;
+      valEl.textContent = `${v}${unit}`;
+      onInput(v);
+    };
+    row.append(el('label', '', label), inp, valEl);
+    return row;
+  }
+
+  function makeLabel(txt) {
+    const d = el('div', 'picker-label', txt);
+    d.style.marginTop = '10px';
+    return d;
+  }
+
+  // Registry keyed by `${lessonId}:${topicIdx}`
+  const LABS = {
+    // ================= UNIT 9: HTML5 & CSS3 =================
+    'u9l1:0': () => {
+      const wrap = makeLabCard('Client–Server HTTP Request Simulator', 'Click each stage or step forward to watch how a browser fetches and renders a webpage.');
+      const steps = [
+        ['1. Browser Request', 'Browser sends an HTTP GET request for index.html.'],
+        ['2. DNS Lookup', 'DNS resolves the website name into a numeric IP address.'],
+        ['3. Web Server (200 OK)', 'Web Server finds the HTML, CSS, and JS files and returns them to the browser.'],
+        ['4. Render Engine', 'Browser parses HTML into the DOM, applies CSS styling, and runs JavaScript.'],
+      ];
+      let active = 0;
+      const flow = el('div', 'req-flow');
+      const nodes = steps.map(([title], i) => {
+        const n = el('div', `req-node ${i === 0 ? 'active' : ''}`, title);
+        n.style.cursor = 'pointer';
+        n.onclick = () => setStep(i);
+        return n;
+      });
+      nodes.forEach((n, i) => {
+        flow.append(n);
+        if (i < nodes.length - 1) flow.append(el('span', 'req-arrow', '→'));
+      });
+      const status = el('div', 'vis-status on', steps[0][1]);
+      const nextBtn = el('button', 'btn', 'Next Request Step →');
+      nextBtn.type = 'button';
+      function setStep(i) {
+        active = i % steps.length;
+        nodes.forEach((n, idx) => n.classList.toggle('active', idx === active));
+        status.textContent = steps[active][1];
+      }
+      nextBtn.onclick = () => setStep(active + 1);
+      wrap.append(el('div', 'vis-stage', flow), status, nextBtn);
+      return wrap;
+    },
+
+    'u9l1:2': () => {
+      const wrap = makeLabCard('HTML5 Document Skeleton Explorer', 'Toggle key parts of an HTML5 page to see how the browser interprets them.');
+      const st = { doctype: true, viewport: true, title: true };
+      const preview = el('div', 'vis-stage');
+      const tabBar = el('div', 'vis-mini-tab');
+      const bodyArea = el('div', 'vis-mini-page', [el('h4', '', 'My First Page'), el('p', 'sub small', 'Rendered inside <body>.')]);
+      preview.append(tabBar, bodyArea);
+      const codeBox = el('pre', 'vis-code-live');
+      const status = el('div', 'vis-status');
+
+      function draw() {
+        tabBar.textContent = st.title ? '🌐 Browser Tab: My School Portal' : '🌐 Browser Tab: index.html (default)';
+        bodyArea.style.fontSize = st.viewport ? '15px' : '11px';
+        codeBox.textContent =
+          (st.doctype ? '<!DOCTYPE html>\n' : '<!-- Missing DOCTYPE! -->\n') +
+          '<html lang="en">\n<head>\n  <meta charset="utf-8">\n' +
+          (st.viewport ? '  <meta name="viewport" content="width=device-width, initial-scale=1">\n' : '') +
+          (st.title ? '  <title>My School Portal</title>\n' : '') +
+          '</head>\n<body>\n  <h1>My First Page</h1>\n</body>\n</html>';
+        if (!st.doctype) {
+          status.className = 'vis-status bad';
+          status.textContent = 'Warning: Without <!DOCTYPE html>, browsers may fall back to legacy Quirks Mode!';
+        } else if (!st.viewport) {
+          status.className = 'vis-status warn';
+          status.textContent = 'Tip: Without <meta name="viewport">, mobile screens zoom out and text appears tiny.';
+        } else {
+          status.className = 'vis-status on';
+          status.textContent = 'Valid HTML5 skeleton: Standards mode active, mobile viewport scaled cleanly, custom tab title shown.';
+        }
+      }
+      const ctrls = el('div', 'vis-controls', [
+        makeToggle('<!DOCTYPE html>', st.doctype, v => { st.doctype = v; draw(); }),
+        makeToggle('<meta viewport>', st.viewport, v => { st.viewport = v; draw(); }),
+        makeToggle('<title>', st.title, v => { st.title = v; draw(); }),
+      ]);
+      draw();
+      wrap.append(preview, status, ctrls, codeBox);
+      return wrap;
+    },
+
+    'u9l1:4': () => {
+      const wrap = makeLabCard('HTML Lists Switcher (<ul>, <ol>, <dl>)', 'Switch list tags and attributes to preview how bullets, numbers, and descriptions render.');
+      const st = { kind: 'ul', olStart: 1, olType: '1' };
+      const stage = el('div', 'vis-stage');
+      const codeBox = el('pre', 'vis-code-live');
+
+      function draw() {
+        stage.replaceChildren();
+        if (st.kind === 'ul') {
+          const ul = el('ul', 'tight', ['HTML5 Structure', 'CSS3 Styling', 'JavaScript Logic'].map(x => el('li', '', x)));
+          stage.append(ul);
+          codeBox.textContent = '<ul>\n  <li>HTML5 Structure</li>\n  <li>CSS3 Styling</li>\n  <li>JavaScript Logic</li>\n</ul>';
+        } else if (st.kind === 'ol') {
+          const ol = el('ol', 'tight', ['Plan Sitemap', 'Build HTML', 'Add CSS', 'Test in Browser'].map(x => el('li', '', x)));
+          ol.start = st.olStart;
+          ol.type = st.olType;
+          stage.append(ol);
+          codeBox.textContent = `<ol type="${st.olType}" start="${st.olStart}">\n  <li>Plan Sitemap</li>\n  <li>Build HTML</li>\n  ...\n</ol>`;
+        } else {
+          const dl = el('dl', '', [
+            el('dt', '', el('b', '', 'HTML')), el('dd', 'sub small', 'Defines page structure'),
+            el('dt', '', el('b', '', 'CSS')), el('dd', 'sub small', 'Controls visual design & layout'),
+          ]);
+          dl.style.margin = '0';
+          stage.append(dl);
+          codeBox.textContent = '<dl>\n  <dt>HTML</dt><dd>Defines page structure</dd>\n  <dt>CSS</dt><dd>Controls visual design & layout</dd>\n</dl>';
+        }
+      }
+      const kindSeg = makeSeg([['Unordered <ul>', 'ul'], ['Ordered <ol>', 'ol'], ['Description <dl>', 'dl']], st.kind, v => { st.kind = v; draw(); });
+      const typeSeg = makeSeg([['Numbers (1)', '1'], ['Letters (A)', 'A'], ['Roman (I)', 'I']], st.olType, v => { st.olType = v; st.kind = 'ol'; draw(); });
+      const startSlider = makeSlider('<ol> start attribute', 1, 10, st.olStart, '', v => { st.olStart = v; st.kind = 'ol'; draw(); });
+      draw();
+      wrap.append(stage, makeLabel('List Tag'), kindSeg, makeLabel('Ordered List Style'), typeSeg, startSlider, codeBox);
+      return wrap;
+    },
+
+    'u9l2:0': () => {
+      const wrap = makeLabCard('Interactive HTML5 <input> Type Explorer', 'Switch input types and attributes to see how the browser changes the UI control and validation.');
+      const st = { type: 'text', required: true, ph: true };
+      const stage = el('div', 'vis-stage');
+      const liveInp = document.createElement('input');
+      liveInp.className = 'vis-demo-input';
+      const valRead = el('div', 'vis-status on', 'Current value: (empty)');
+      const codeBox = el('pre', 'vis-code-live');
+
+      const placeholders = {
+        text: 'Enter student full name',
+        email: 'student@school.edu',
+        password: 'Enter secret password',
+        date: '',
+        color: '',
+        range: '',
+        number: '16',
+      };
+
+      function draw() {
+        liveInp.type = st.type;
+        liveInp.required = st.required;
+        liveInp.placeholder = st.ph ? (placeholders[st.type] || '') : '';
+        if (st.type === 'color' && !liveInp.value.startsWith('#')) liveInp.value = '#0071e3';
+        if (st.type === 'range') { liveInp.min = '0'; liveInp.max = '100'; }
+        stage.replaceChildren(el('label', 'small mono', `<input type="${st.type}"> preview:`), liveInp);
+        codeBox.textContent = `<input type="${st.type}"${st.ph && placeholders[st.type] ? ` placeholder="${placeholders[st.type]}"` : ''}${st.required ? ' required' : ''}>`;
+        valRead.textContent = `Active input type="${st.type}" · Live value: "${liveInp.value || '(empty)'}"`;
+      }
+      liveInp.addEventListener('input', () => {
+        valRead.textContent = `Active input type="${st.type}" · Live value: "${liveInp.value}"`;
+      });
+
+      const typeSeg = makeSeg(['text', 'email', 'password', 'number', 'date', 'color', 'range'], st.type, v => {
+        st.type = v;
+        liveInp.value = '';
+        draw();
+      });
+      const ctrls = el('div', 'vis-controls', [
+        makeToggle('placeholder', st.ph, v => { st.ph = v; draw(); }),
+        makeToggle('required', st.required, v => { st.required = v; draw(); }),
+      ]);
+      draw();
+      wrap.append(stage, valRead, makeLabel('Choose input type'), typeSeg, ctrls, codeBox);
+      return wrap;
+    },
+
+    'u9l2:1': () => {
+      const wrap = makeLabCard('Radio vs Checkbox vs <select> Tester', 'Compare single-choice Radio buttons, multi-choice Checkboxes, and Dropdown <select>.');
+      const stage = el('div', 'vis-stage vis-split2');
+      const status = el('div', 'vis-status on');
+
+      // Radio group
+      let track = 'Frontend';
+      const radioBox = el('div', '', [el('div', 'picker-label', 'Radio (Single Choice — same name="track")')]);
+      ['Frontend', 'Backend', 'Full Stack'].forEach(opt => {
+        const lbl = el('label', 'vis-opt-lbl');
+        const r = document.createElement('input');
+        r.type = 'radio'; r.name = 'labTrack'; r.value = opt; r.checked = opt === track;
+        r.onchange = () => { track = opt; updateStatus(); };
+        lbl.append(r, document.createTextNode(' ' + opt));
+        radioBox.append(lbl);
+      });
+
+      // Checkboxes
+      const skills = new Set(['HTML5']);
+      const chkBox = el('div', '', [el('div', 'picker-label', 'Checkboxes (Multiple Choices)')]);
+      ['HTML5', 'CSS3', 'JavaScript'].forEach(opt => {
+        const lbl = el('label', 'vis-opt-lbl');
+        const c = document.createElement('input');
+        c.type = 'checkbox'; c.checked = skills.has(opt);
+        c.onchange = () => { if (c.checked) skills.add(opt); else skills.delete(opt); updateStatus(); };
+        lbl.append(c, document.createTextNode(' ' + opt));
+        chkBox.append(lbl);
+      });
+
+      function updateStatus() {
+        status.textContent = `Selected Radio (1 allowed): "${track}" | Checked Checkboxes (${skills.size}): [${Array.from(skills).join(', ') || 'none'}]`;
+      }
+      stage.append(radioBox, chkBox);
+      updateStatus();
+      wrap.append(stage, status);
+      return wrap;
+    },
+
+    'u9l2:2': () => {
+      const wrap = makeLabCard('Interactive HTML Table, Caption & Cell-Merge Builder', 'Toggle colspan="2", rowspan="2", <caption>, and border-collapse to watch cells merge and HTML update live.');
+      const st = { caption: true, colspan: false, rowspan: false, collapse: true, padding: 10 };
+      const stage = el('div', 'vis-stage');
+      const status = el('div', 'vis-status on');
+      const codeBox = el('pre', 'vis-code-live');
+
+      function draw() {
+        const tbl = document.createElement('table');
+        tbl.className = 'vis-tbl';
+        tbl.style.borderCollapse = st.collapse ? 'collapse' : 'separate';
+        tbl.style.borderSpacing = st.collapse ? '0' : '6px';
+
+        if (st.caption) {
+          const cap = document.createElement('caption');
+          cap.textContent = 'Grade 2 Weekly Lab Schedule';
+          tbl.append(cap);
+        }
+
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        const th1 = el('th', '', 'Day');
+        const th2 = el('th', st.colspan ? 'hl-cell' : '', st.colspan ? 'Morning & Afternoon (colspan="2")' : 'Session 1');
+        if (st.colspan) th2.colSpan = 2;
+        hr.append(th1, th2);
+        if (!st.colspan) hr.append(el('th', '', 'Session 2'));
+        thead.append(hr);
+
+        const tbody = document.createElement('tbody');
+        const r1 = document.createElement('tr');
+        const tdDay = el('td', st.rowspan ? 'hl-cell' : '', st.rowspan ? 'Sun–Mon (rowspan="2")' : 'Sunday');
+        if (st.rowspan) tdDay.rowSpan = 2;
+        r1.append(tdDay, el('td', '', 'HTML5 Tables'), el('td', '', 'CSS Styling'));
+
+        const r2 = document.createElement('tr');
+        if (!st.rowspan) r2.append(el('td', '', 'Monday'));
+        r2.append(el('td', '', 'Flexbox Lab'), el('td', '', 'DOM Events'));
+        tbody.append(r1, r2);
+        tbl.append(thead, tbody);
+
+        tbl.querySelectorAll('th, td').forEach(c => { c.style.padding = `${st.padding}px`; });
+        stage.replaceChildren(tbl);
+
+        codeBox.textContent =
+          `<table border="1" style="border-collapse: ${st.collapse ? 'collapse' : 'separate'}">\n` +
+          (st.caption ? '  <caption>Grade 2 Weekly Lab Schedule</caption>\n' : '') +
+          '  <thead><tr><th>Day</th>' +
+          (st.colspan ? '<th colspan="2">Morning & Afternoon</th>' : '<th>Session 1</th><th>Session 2</th>') +
+          '</tr></thead>\n' +
+          '  <tbody>\n    <tr>' +
+          (st.rowspan ? '<td rowspan="2">Sun–Mon</td>' : '<td>Sunday</td>') +
+          '<td>HTML5 Tables</td><td>CSS Styling</td></tr>\n    <tr>' +
+          (st.rowspan ? '' : '<td>Monday</td>') +
+          '<td>Flexbox Lab</td><td>DOM Events</td></tr>\n  </tbody>\n</table>';
+
+        const msgs = [];
+        if (st.colspan) msgs.push('colspan="2" merges 2 horizontal header cells into 1');
+        if (st.rowspan) msgs.push('rowspan="2" stretches Sunday cell vertically across 2 rows (Monday td omitted!)');
+        status.textContent = msgs.length ? msgs.join(' · ') : 'Standard 3×3 table grid. Toggle colspan or rowspan to merge cells!';
+      }
+
+      const ctrls = el('div', 'vis-controls', [
+        makeToggle('<caption>', st.caption, v => { st.caption = v; draw(); }),
+        makeToggle('colspan="2"', st.colspan, v => { st.colspan = v; draw(); }),
+        makeToggle('rowspan="2"', st.rowspan, v => { st.rowspan = v; draw(); }),
+        makeToggle('border-collapse', st.collapse, v => { st.collapse = v; draw(); }),
+      ]);
+      const padSlider = makeSlider('Cell padding', 4, 20, st.padding, ' px', v => { st.padding = v; draw(); });
+      draw();
+      wrap.append(stage, status, ctrls, padSlider, codeBox);
+      return wrap;
+    },
+
+    'u9l2:3': () => {
+      const wrap = makeLabCard('Interactive Media Size & Attributes Explorer', 'Change width, height, and attributes on <video>, <iframe>, or <img> inside a simulated container to inspect responsiveness and overflow.');
+      const st = { tag: 'video', w: 320, h: 180, controls: true, muted: true, loop: false, containerW: 360 };
+      const stage = el('div', 'vis-stage');
+      const simContainer = el('div', 'vis-media-container');
+      const mediaBox = el('div', 'vis-media-elem');
+      simContainer.append(mediaBox);
+      stage.append(simContainer);
+      const status = el('div', 'vis-status on');
+      const codeBox = el('pre', 'vis-code-live');
+
+      function draw() {
+        simContainer.style.width = `${st.containerW}px`;
+        mediaBox.style.width = `${st.w}px`;
+        mediaBox.style.height = st.tag === 'audio' ? '54px' : `${st.h}px`;
+
+        const overflowing = st.w > st.containerW;
+        mediaBox.classList.toggle('overflowing', overflowing);
+
+        const icon = st.tag === 'video' ? '🎬 <video>' : st.tag === 'iframe' ? '🌐 <iframe> Embed' : '🔊 <audio>';
+        const badges = [];
+        if (st.controls) badges.push('controls ✓');
+        if (st.muted && st.tag === 'video') badges.push('muted ✓');
+        if (st.loop && st.tag !== 'iframe') badges.push('loop ✓');
+
+        mediaBox.replaceChildren(
+          el('div', 'vis-media-title', icon),
+          el('div', 'small mono', st.tag === 'audio' ? `width: ${st.w}px` : `${st.w}px × ${st.h}px`),
+          el('div', 'vis-media-badges', badges.map(b => el('span', 'vis-badge', b)))
+        );
+
+        if (overflowing) {
+          status.className = 'vis-status bad';
+          status.textContent = `OVERFLOW WARNING: Media width (${st.w}px) exceeds container (${st.containerW}px)! Use CSS max-width: 100% or shrink width.`;
+        } else {
+          status.className = 'vis-status on';
+          const ratio = (st.w / st.h).toFixed(2);
+          status.textContent = `Fits inside ${st.containerW}px screen cleanly · Rendered size: ${st.w}×${st.tag === 'audio' ? 54 : st.h}px (aspect ratio ${ratio}:1).`;
+        }
+
+        if (st.tag === 'video') {
+          codeBox.textContent = `<video width="${st.w}" height="${st.h}"${st.controls ? ' controls' : ''}${st.muted ? ' muted' : ''}${st.loop ? ' loop' : ''}>\n  <source src="lesson.mp4" type="video/mp4">\n</video>`;
+        } else if (st.tag === 'iframe') {
+          codeBox.textContent = `<iframe width="${st.w}" height="${st.h}" src="https://example.com/embed" title="Lesson Video"></iframe>`;
+        } else {
+          codeBox.textContent = `<audio${st.controls ? ' controls' : ''}${st.loop ? ' loop' : ''} style="width: ${st.w}px">\n  <source src="track.mp3" type="audio/mpeg">\n</audio>`;
+        }
+      }
+
+      const tagSeg = makeSeg([['<video>', 'video'], ['<iframe>', 'iframe'], ['<audio>', 'audio']], st.tag, v => { st.tag = v; draw(); });
+      const ctrls = el('div', 'vis-controls', [
+        makeToggle('controls', st.controls, v => { st.controls = v; draw(); }),
+        makeToggle('muted', st.muted, v => { st.muted = v; draw(); }),
+        makeToggle('loop', st.loop, v => { st.loop = v; draw(); }),
+      ]);
+      const wSlider = makeSlider('Media width', 160, 560, st.w, ' px', v => { st.w = v; draw(); });
+      const hSlider = makeSlider('Media height', 90, 320, st.h, ' px', v => { st.h = v; draw(); });
+      const cSlider = makeSlider('Screen width', 280, 600, st.containerW, ' px', v => { st.containerW = v; draw(); });
+      draw();
+      wrap.append(stage, status, makeLabel('Media Tag'), tagSeg, ctrls, wSlider, hSlider, cSlider, codeBox);
+      return wrap;
+    },
+
+    'u9l3:1': () => {
+      const wrap = makeLabCard('CSS Color Mixer (HEX, RGB & RGBA)', 'Slide Red, Green, Blue, and Alpha opacity to generate matching CSS color formats.');
+      const st = { r: 0, g: 113, b: 227, a: 100 };
+      const stage = el('div', 'vis-stage vis-swatch-stage');
+      const swatch = el('div', 'vis-swatch', 'Sample Text Contrast');
+      stage.append(swatch);
+      const status = el('div', 'vis-status on mono');
+
+      function draw() {
+        const alpha = (st.a / 100).toFixed(2);
+        const rgba = `rgba(${st.r}, ${st.g}, ${st.b}, ${alpha})`;
+        const hex = '#' + [st.r, st.g, st.b].map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+        const luma = 0.299 * st.r + 0.587 * st.g + 0.114 * st.b;
+        swatch.style.background = rgba;
+        swatch.style.color = (luma > 155 || st.a < 45) ? '#0f172a' : '#ffffff';
+        status.textContent = `HEX: ${hex} | RGB: rgb(${st.r}, ${st.g}, ${st.b}) | RGBA: ${rgba}`;
+      }
+      draw();
+      wrap.append(
+        stage, status,
+        makeSlider('Red (R)', 0, 255, st.r, '', v => { st.r = v; draw(); }),
+        makeSlider('Green (G)', 0, 255, st.g, '', v => { st.g = v; draw(); }),
+        makeSlider('Blue (B)', 0, 255, st.b, '', v => { st.b = v; draw(); }),
+        makeSlider('Alpha (%)', 10, 100, st.a, '%', v => { st.a = v; draw(); })
+      );
+      return wrap;
+    },
+
+    'u9l3:2': () => {
+      const wrap = makeLabCard('CSS Typography & Text Properties Lab', 'Adjust font-size, line-height, text-align, and text-transform to see readable typography in action.');
+      const st = { size: 18, lh: 16, align: 'left', transform: 'none' };
+      const stage = el('div', 'vis-stage');
+      const sample = el('p', '', 'Good typography makes websites effortless to scan on desktop and mobile screens alike.');
+      sample.style.margin = '0';
+      stage.append(sample);
+      const codeBox = el('pre', 'vis-code-live');
+
+      function draw() {
+        const lhVal = (st.lh / 10).toFixed(1);
+        sample.style.fontSize = `${st.size}px`;
+        sample.style.lineHeight = lhVal;
+        sample.style.textAlign = st.align;
+        sample.style.textTransform = st.transform;
+        codeBox.textContent = `p {\n  font-size: ${st.size}px;\n  line-height: ${lhVal};\n  text-align: ${st.align};\n  text-transform: ${st.transform};\n}`;
+      }
+      draw();
+      wrap.append(
+        stage,
+        makeLabel('text-align'), makeSeg(['left', 'center', 'right', 'justify'], st.align, v => { st.align = v; draw(); }),
+        makeLabel('text-transform'), makeSeg(['none', 'uppercase', 'capitalize', 'lowercase'], st.transform, v => { st.transform = v; draw(); }),
+        makeSlider('font-size', 12, 32, st.size, ' px', v => { st.size = v; draw(); }),
+        makeSlider('line-height (×0.1)', 10, 24, st.lh, '', v => { st.lh = v; draw(); }),
+        codeBox
+      );
+      return wrap;
+    },
+
+    'u9l3:3': () => {
+      const wrap = makeLabCard('Interactive Box Model & box-sizing Explorer', 'Drag Padding, Border, and Margin sliders and compare content-box vs border-box width calculations.');
+      const stage = el('div', 'vis-stage');
+      Object.assign(stage.style, { background: '#fff4e5', border: '2px dashed #b45309', display: 'flex', justifyContent: 'center' });
+      const box = el('div', '', 'Content (width: 200px)');
+      Object.assign(box.style, {
+        width: '200px', background: '#e0f2fe', color: '#0f172a', fontWeight: '700',
+        borderStyle: 'solid', borderColor: '#0071e3', borderRadius: '10px', textAlign: 'center', transition: 'all .12s',
+      });
+      stage.append(box);
+      const st = { pad: 18, brd: 4, mar: 14, sizing: 'content-box' };
+      const status = el('div', 'vis-status on mono');
+      const update = () => {
+        box.style.boxSizing = st.sizing;
+        box.style.padding = `${st.pad}px`;
+        box.style.borderWidth = `${st.brd}px`;
+        box.style.margin = `${st.mar}px`;
+        const total = st.sizing === 'border-box' ? 200 : 200 + st.pad * 2 + st.brd * 2;
+        status.textContent = `box-sizing: ${st.sizing} → Rendered Box Width = ${total}px (+ ${st.mar * 2}px horizontal margin)`;
+      };
+      update();
+      wrap.append(
+        stage, status,
+        makeLabel('box-sizing'), makeSeg(['content-box', 'border-box'], st.sizing, v => { st.sizing = v; update(); }),
+        makeSlider('Padding', 0, 40, st.pad, ' px', v => { st.pad = v; update(); }),
+        makeSlider('Border', 0, 14, st.brd, ' px', v => { st.brd = v; update(); }),
+        makeSlider('Margin', 0, 32, st.mar, ' px', v => { st.mar = v; update(); })
+      );
+      return wrap;
+    },
+
+    'u9l4:2': () => {
+      const wrap = makeLabCard('CSS Positioning & z-index Stacking Stage', 'Switch Box A position (static, relative, absolute) and adjust top, left, and z-index vs Box B.');
+      const st = { pos: 'relative', top: 18, left: 24, z: 2 };
+      const stage = el('div', 'vis-stage vis-pos-stage');
+      const boxA = el('div', 'vis-pos-box a', 'Box A');
+      const boxB = el('div', 'vis-pos-box b', 'Box B (z-index: 1)');
+      stage.append(boxA, boxB);
+      const status = el('div', 'vis-status on mono');
+
+      function draw() {
+        boxA.style.position = st.pos;
+        boxA.style.top = st.pos === 'static' ? 'auto' : `${st.top}px`;
+        boxA.style.left = st.pos === 'static' ? 'auto' : `${st.left}px`;
+        boxA.style.zIndex = String(st.z);
+        boxA.textContent = `Box A (z: ${st.z})`;
+        status.textContent = st.pos === 'static'
+          ? 'position: static ignores top, left, and z-index!'
+          : `position: ${st.pos}; top: ${st.top}px; left: ${st.left}px; z-index: ${st.z} → ${st.z > 1 ? 'Box A is IN FRONT of Box B' : st.z < 1 ? 'Box A is BEHIND Box B' : 'Equal z-index: DOM order wins'}`;
+      }
+      draw();
+      wrap.append(
+        stage, status,
+        makeLabel('Box A position'), makeSeg(['static', 'relative', 'absolute'], st.pos, v => { st.pos = v; draw(); }),
+        makeSlider('top', -20, 60, st.top, ' px', v => { st.top = v; draw(); }),
+        makeSlider('left', -20, 110, st.left, ' px', v => { st.left = v; draw(); }),
+        makeSlider('Box A z-index', 0, 5, st.z, '', v => { st.z = v; draw(); })
+      );
+      return wrap;
+    },
+
+    'u9l5:1': () => {
+      const wrap = makeLabCard('Semantic HTML5 Structure Inspector', 'Click any semantic region below to inspect its meaning for screen readers and SEO.');
+      const info = {
+        header: '<header> — Introductory banner, logo, or page title at the top of a page or section.',
+        nav: '<nav> — Major navigation links helping users and assistive tech jump directly to menus.',
+        main: '<main> — The unique primary content of the page (one per document).',
+        aside: '<aside> — Complementary sidebar content such as related links, ads, or author bio.',
+        footer: '<footer> — Closing metadata, copyright, contact links, and sitemap.',
+      };
+      const grid = el('div', 'sem-layout');
+      const desc = el('div', 'vis-status on', info.header);
+      const boxes = [
+        ['header', '<header> Banner & Logo', true],
+        ['nav', '<nav> Navigation Links', true],
+        ['main', '<main> + <article> Core Content', false],
+        ['aside', '<aside> Sidebar', false],
+        ['footer', '<footer> Copyright & Links', true],
+      ].map(([key, label, full], i) => {
+        const b = el('button', `sem-box ${full ? 'full' : ''} ${i === 0 ? 'active' : ''}`, label);
+        b.type = 'button';
+        b.onclick = () => {
+          boxes.forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          desc.textContent = info[key];
+        };
+        grid.append(b);
+        return b;
+      });
+      wrap.append(el('div', 'vis-stage', grid), desc);
+      return wrap;
+    },
+
+    'u9l5:2': () => {
+      const wrap = makeLabCard('Responsive @media Breakpoint Simulator', 'Drag the simulated viewport width slider to trigger @media queries and watch columns adapt.');
+      let width = 720;
+      const stage = el('div', 'vis-stage');
+      const frame = el('div', 'vis-mq-frame');
+      const cards = [1, 2, 3].map(n => el('div', 'vis-mq-card', `Card ${n}`));
+      frame.append(...cards);
+      stage.append(frame);
+      const status = el('div', 'vis-status on mono');
+
+      function draw() {
+        frame.style.maxWidth = `${width}px`;
+        let cols = 1, rule = 'Base Mobile CSS (< 560px) → 1 column';
+        if (width >= 860) { cols = 3; rule = '@media (min-width: 860px) matched → 3 columns'; }
+        else if (width >= 560) { cols = 2; rule = '@media (min-width: 560px) matched → 2 columns'; }
+        frame.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        status.textContent = `Simulated Screen = ${width}px | ${rule}`;
+      }
+      draw();
+      wrap.append(stage, status, makeSlider('Viewport width', 320, 1020, width, ' px', v => { width = v; draw(); }));
+      return wrap;
+    },
+
+    // ================= UNIT 10: FLEXBOX, GRID, TRANSFORMS =================
+    'u10l1:1': () => {
+      const wrap = makeLabCard('Interactive Flexbox Alignment Playground', 'Adjust flex-direction, justify-content, align-items, and gap and watch items rearrange immediately.');
+      const container = el('div', 'vis-stage', ['Box 1', 'Box 2', 'Box 3'].map((t, i) => {
+        const b = el('div', '', t);
+        Object.assign(b.style, { padding: `${10 + i * 5}px 18px`, background: '#6d28d9', color: '#fff', borderRadius: '10px', fontWeight: '700' });
+        return b;
+      }));
+      Object.assign(container.style, { display: 'flex', minHeight: '150px', flexWrap: 'wrap' });
+      const st = { dir: 'row', jc: 'space-between', ai: 'center', gap: 10 };
+      const codeBox = el('pre', 'vis-code-live');
+      const apply = () => {
+        container.style.flexDirection = st.dir;
+        container.style.justifyContent = st.jc;
+        container.style.alignItems = st.ai;
+        container.style.gap = `${st.gap}px`;
+        codeBox.textContent = `.container {\n  display: flex;\n  flex-direction: ${st.dir};\n  justify-content: ${st.jc};\n  align-items: ${st.ai};\n  gap: ${st.gap}px;\n}`;
+      };
+      apply();
+      wrap.append(
+        container,
+        makeLabel('flex-direction'), makeSeg(['row', 'row-reverse', 'column'], st.dir, v => { st.dir = v; apply(); }),
+        makeLabel('justify-content (Main Axis)'), makeSeg(['flex-start', 'center', 'flex-end', 'space-between', 'space-around'], st.jc, v => { st.jc = v; apply(); }),
+        makeLabel('align-items (Cross Axis)'), makeSeg(['stretch', 'flex-start', 'center', 'flex-end'], st.ai, v => { st.ai = v; apply(); }),
+        makeSlider('gap', 0, 30, st.gap, ' px', v => { st.gap = v; apply(); }),
+        codeBox
+      );
+      return wrap;
+    },
+
+    'u10l1:4': () => {
+      const wrap = makeLabCard('Flex Child Sizing: flex-grow & flex-basis Explorer', 'Adjust flex-grow of Item 1 and Item 2 to see how remaining container space is divided.');
+      const st = { g1: 1, g2: 2 };
+      const stage = el('div', 'vis-stage');
+      Object.assign(stage.style, { display: 'flex', gap: '10px' });
+      const b1 = el('div', '', '');
+      const b2 = el('div', '', '');
+      const b3 = el('div', '', 'Item 3 (fixed 90px)');
+      [b1, b2, b3].forEach((b, i) => Object.assign(b.style, {
+        padding: '14px 10px', borderRadius: '10px', color: '#fff', fontWeight: '700', textAlign: 'center',
+        background: i === 2 ? '#475569' : '#6d28d9', transition: 'flex-grow .15s',
+      }));
+      b3.style.flex = '0 0 90px';
+      stage.append(b1, b2, b3);
+      const status = el('div', 'vis-status on mono');
+
+      function draw() {
+        b1.style.flexGrow = String(st.g1);
+        b2.style.flexGrow = String(st.g2);
+        b1.textContent = `Item 1 (grow: ${st.g1})`;
+        b2.textContent = `Item 2 (grow: ${st.g2})`;
+        const tot = st.g1 + st.g2;
+        status.textContent = tot > 0
+          ? `Extra free space split into ${tot} parts: Item 1 gets ${st.g1}/${tot}, Item 2 gets ${st.g2}/${tot}.`
+          : 'Both flex-grow: 0 → neither item expands to fill leftover space.';
+      }
+      draw();
+      wrap.append(
+        stage, status,
+        makeSlider('Item 1 flex-grow', 0, 4, st.g1, '', v => { st.g1 = v; draw(); }),
+        makeSlider('Item 2 flex-grow', 0, 4, st.g2, '', v => { st.g2 = v; draw(); })
+      );
+      return wrap;
+    },
+
+    'u10l2:2': () => {
+      const wrap = makeLabCard('Interactive CSS Grid Track & Gap Builder', 'Switch grid-template-columns patterns and drag the gap slider to preview 2D tracks.');
+      const gridBox = el('div', 'vis-stage', [1, 2, 3, 4, 5, 6].map(n => {
+        const c = el('div', '', `Cell ${n}`);
+        Object.assign(c.style, { background: '#6d28d9', color: '#fff', borderRadius: '10px', padding: '14px 8px', textAlign: 'center', fontWeight: '700' });
+        return c;
+      }));
+      gridBox.style.display = 'grid';
+      let cols = 'repeat(3, 1fr)', gap = 12;
+      const status = el('div', 'vis-status on mono');
+      const apply = () => {
+        gridBox.style.gridTemplateColumns = cols;
+        gridBox.style.gap = `${gap}px`;
+        status.textContent = `display: grid; grid-template-columns: ${cols}; gap: ${gap}px;`;
+      };
+      apply();
+      wrap.append(
+        gridBox, status,
+        makeLabel('grid-template-columns'),
+        makeSeg([
+          ['repeat(3, 1fr)', 'repeat(3, 1fr)'],
+          ['1fr 2fr 1fr', '1fr 2fr 1fr'],
+          ['repeat(2, 1fr)', 'repeat(2, 1fr)'],
+          ['auto-fit (minmax 110px)', 'repeat(auto-fit, minmax(110px, 1fr))'],
+        ], cols, v => { cols = v; apply(); }),
+        makeSlider('Grid gap', 0, 28, gap, ' px', v => { gap = v; apply(); })
+      );
+      return wrap;
+    },
+
+    'u10l3:2': () => {
+      const wrap = makeLabCard('CSS grid-template-areas Layout Switcher', 'Switch between Desktop Sidebar, Top-Nav Full Width, and Stacked Mobile layouts.');
+      const presets = {
+        'Desktop Sidebar': {
+          cols: '1fr 2fr',
+          areas: '"hdr hdr" "nav main" "ftr ftr"',
+          css: 'grid-template-areas:\n  "hdr hdr"\n  "nav main"\n  "ftr ftr";',
+        },
+        'Right Sidebar': {
+          cols: '2fr 1fr',
+          areas: '"hdr hdr" "main nav" "ftr ftr"',
+          css: 'grid-template-areas:\n  "hdr hdr"\n  "main nav"\n  "ftr ftr";',
+        },
+        'Mobile Stack': {
+          cols: '1fr',
+          areas: '"hdr" "nav" "main" "ftr"',
+          css: 'grid-template-areas:\n  "hdr"\n  "nav"\n  "main"\n  "ftr";',
+        },
+      };
+      let cur = 'Desktop Sidebar';
+      const stage = el('div', 'vis-stage');
+      stage.style.display = 'grid';
+      stage.style.gap = '8px';
+      const areas = [['hdr', 'Header (hdr)'], ['nav', 'Sidebar / Nav (nav)'], ['main', 'Main Content (main)'], ['ftr', 'Footer (ftr)']].map(([a, txt]) => {
+        const b = el('div', 'sem-box active', txt);
+        b.style.gridArea = a;
+        b.style.cursor = 'default';
+        return b;
+      });
+      stage.append(...areas);
+      const codeBox = el('pre', 'vis-code-live');
+
+      function draw() {
+        const p = presets[cur];
+        stage.style.gridTemplateColumns = p.cols;
+        stage.style.gridTemplateAreas = p.areas;
+        codeBox.textContent = p.css;
+      }
+      draw();
+      wrap.append(stage, makeLabel('Choose Layout Template'), makeSeg(Object.keys(presets), cur, v => { cur = v; draw(); }), codeBox);
+      return wrap;
+    },
+
+    'u10l4:3': () => {
+      const wrap = makeLabCard('Interactive CSS Transform Stage', 'Combine translate, rotate, scale, and skew transforms in real time.');
+      const stage = el('div', 'vis-stage');
+      Object.assign(stage.style, { minHeight: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center' });
+      const card = el('div', '', 'CSS Box');
+      Object.assign(card.style, { background: '#6d28d9', color: '#fff', padding: '18px 28px', borderRadius: '14px', fontWeight: '700', transition: 'transform .1s' });
+      stage.append(card);
+      const st = { tx: 0, rot: 0, sc: 100, sk: 0 };
+      const status = el('div', 'vis-status on mono');
+      const update = () => {
+        const tf = `translateX(${st.tx}px) rotate(${st.rot}deg) scale(${(st.sc / 100).toFixed(2)}) skewX(${st.sk}deg)`;
+        card.style.transform = tf;
+        status.textContent = `transform: ${tf};`;
+      };
+      update();
+      wrap.append(
+        stage, status,
+        makeSlider('Translate X', -80, 80, st.tx, ' px', v => { st.tx = v; update(); }),
+        makeSlider('Rotate', -180, 180, st.rot, ' deg', v => { st.rot = v; update(); }),
+        makeSlider('Scale %', 50, 150, st.sc, '%', v => { st.sc = v; update(); }),
+        makeSlider('Skew X', -30, 30, st.sk, ' deg', v => { st.sk = v; update(); })
+      );
+      return wrap;
+    },
+
+    // ================= UNIT 11: JAVASCRIPT, DOM & ES6 =================
+    'u11l1:8': () => {
+      const wrap = makeLabCard('JavaScript Operators & Comparison Lab', 'Change values A and B and switch operators to test arithmetic, strict equality (===), and logical results.');
+      const st = { a: 10, b: 3, op: '%' };
+      const stage = el('div', 'vis-stage vis-op-stage');
+      const status = el('div', 'vis-status on mono');
+      const ops = {
+        '+': (a, b) => a + b,
+        '-': (a, b) => a - b,
+        '*': (a, b) => a * b,
+        '/': (a, b) => (b === 0 ? 'Infinity' : Number((a / b).toFixed(2))),
+        '%': (a, b) => (b === 0 ? 'NaN' : a % b),
+        '>': (a, b) => a > b,
+        '===': (a, b) => a === b,
+        '!==': (a, b) => a !== b,
+      };
+      function draw() {
+        const res = ops[st.op](st.a, st.b);
+        stage.replaceChildren(
+          el('span', 'pipe-chip', `let a = ${st.a}`),
+          el('span', 'pipe-chip hi', st.op),
+          el('span', 'pipe-chip', `let b = ${st.b}`),
+          el('span', '', '→'),
+          el('span', 'pipe-chip hi', `${res} (${typeof res})`)
+        );
+        status.textContent = `Evaluated: (${st.a} ${st.op} ${st.b}) === ${JSON.stringify(res)} · typeof result is "${typeof res}"`;
+      }
+      draw();
+      wrap.append(
+        stage, status,
+        makeLabel('Operator'), makeSeg(Object.keys(ops), st.op, v => { st.op = v; draw(); }),
+        makeSlider('Operand A', 0, 20, st.a, '', v => { st.a = v; draw(); }),
+        makeSlider('Operand B', 0, 20, st.b, '', v => { st.b = v; draw(); })
+      );
+      return wrap;
+    },
+
+    'u11l2:0': () => {
+      const wrap = makeLabCard('if / else if / else Decision Branch Visualizer', 'Drag the score slider and watch which conditional branch JavaScript executes.');
+      let score = 82;
+      const branches = [
+        ['if (score >= 90)', 'return "Grade A (Excellent)";', s => s >= 90],
+        ['else if (score >= 75)', 'return "Grade B (Very Good)";', s => s >= 75 && s < 90],
+        ['else if (score >= 50)', 'return "Grade C (Pass)";', s => s >= 50 && s < 75],
+        ['else', 'return "Needs Review";', s => s < 50],
+      ];
+      const stage = el('div', 'vis-stage');
+      const rows = branches.map(([cond, body]) => el('div', 'vis-branch', [el('b', 'mono', cond), document.createTextNode(' → '), el('span', 'mono', body)]));
+      stage.append(...rows);
+      const status = el('div', 'vis-status on mono');
+
+      function draw() {
+        let matched = '';
+        branches.forEach((b, i) => {
+          const hit = b[2](score);
+          rows[i].classList.toggle('active', hit);
+          if (hit) matched = `${b[0]} matched!`;
+        });
+        status.textContent = `Input score = ${score} → ${matched}`;
+      }
+      draw();
+      wrap.append(stage, status, makeSlider('Student Score', 0, 100, score, '', v => { score = v; draw(); }));
+      return wrap;
+    },
+
+    'u11l2:4': () => {
+      const wrap = makeLabCard('Interactive for Loop Stepper', 'Adjust the loop limit and test skip/stop (continue / break) to see every iteration output.');
+      const st = { limit: 6, mode: 'normal' };
+      const stage = el('div', 'vis-stage pipe-row');
+      const status = el('div', 'vis-status on mono');
+
+      function draw() {
+        const out = [];
+        for (let i = 1; i <= st.limit; i++) {
+          if (st.mode === 'continue3' && i === 3) continue;
+          if (st.mode === 'break4' && i === 4) break;
+          out.push(i);
+        }
+        stage.replaceChildren(...out.map(n => el('span', 'pipe-chip hi', `i=${n}`)));
+        status.textContent = st.mode === 'normal'
+          ? `for (let i = 1; i <= ${st.limit}; i++) printed ${out.length} values.`
+          : st.mode === 'continue3'
+            ? 'if (i === 3) continue; skipped iteration 3 only and continued!'
+            : 'if (i === 4) break; exited the entire loop at i = 4!';
+      }
+      draw();
+      wrap.append(
+        stage, status,
+        makeLabel('Loop Control Flow'),
+        makeSeg([['Normal Loop', 'normal'], ['continue at i=3', 'continue3'], ['break at i=4', 'break4']], st.mode, v => { st.mode = v; draw(); }),
+        makeSlider('Max Limit', 2, 10, st.limit, '', v => { st.limit = v; draw(); })
+      );
+      return wrap;
+    },
+
+    'u11l3:1': () => {
+      const wrap = makeLabCard('Interactive Array Mutator (push, pop, shift, unshift)', 'Add or remove elements from the start or end of the array and watch indices update live.');
+      const arr = ['HTML', 'CSS', 'JS'];
+      let counter = 1;
+      const stage = el('div', 'vis-stage pipe-row');
+      const status = el('div', 'vis-status on mono');
+
+      function draw(lastOp) {
+        stage.replaceChildren(...(arr.length
+          ? arr.map((v, i) => el('span', 'pipe-chip', `[${i}] "${v}"`))
+          : [el('span', 'sub small', 'Array is empty []')]));
+        status.textContent = `${lastOp} · array.length = ${arr.length}`;
+      }
+      const ctrls = el('div', 'vis-controls');
+      [
+        ['.push("DOM")', () => { arr.push('DOM'); draw('Added to END via push()'); }],
+        ['.pop()', () => { const r = arr.pop(); draw(`Removed from END via pop() → "${r ?? 'undefined'}"`); }],
+        ['.unshift("Web")', () => { arr.unshift('Web' + (counter > 1 ? counter : '')); counter++; draw('Added to START via unshift()'); }],
+        ['.shift()', () => { const r = arr.shift(); draw(`Removed from START via shift() → "${r ?? 'undefined'}"`); }],
+      ].forEach(([lbl, fn]) => {
+        const b = el('button', 'vis-tgl', lbl);
+        b.type = 'button';
+        b.onclick = fn;
+        ctrls.append(b);
+      });
+      draw('Initial array');
+      wrap.append(stage, status, ctrls);
+      return wrap;
+    },
+
+    'u11l4:2': () => {
+      const wrap = makeLabCard('Interactive DOM classList Playground', 'Trigger real DOM methods on #box and inspect its live classList.');
+      const stage = el('div', 'vis-stage');
+      Object.assign(stage.style, { display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '110px' });
+      const target = el('div', '', '#box element');
+      Object.assign(target.style, { padding: '16px 26px', background: '#ffffff', border: '2px solid #cbd5e1', borderRadius: '8px', fontWeight: '700', transition: 'all .2s' });
+      stage.append(target);
+      const status = el('div', 'vis-status on mono', 'box.className = ""');
+      const syncBox = () => {
+        target.style.background = target.classList.contains('highlight') ? '#fffbeb' : '#ffffff';
+        target.style.borderColor = target.classList.contains('highlight') ? '#d97706' : '#cbd5e1';
+        target.style.borderRadius = target.classList.contains('pill') ? '999px' : '8px';
+        target.style.transform = target.classList.contains('pop') ? 'scale(1.08)' : 'scale(1)';
+        status.textContent = `box.className = "${target.className}"`;
+      };
+      const row = el('div', 'seg');
+      [
+        ['.add("highlight")', () => target.classList.add('highlight')],
+        ['.remove("highlight")', () => target.classList.remove('highlight')],
+        ['.toggle("pill")', () => target.classList.toggle('pill')],
+        ['.toggle("pop")', () => target.classList.toggle('pop')],
+      ].forEach(([lbl, fn]) => {
+        const b = el('button', '', `box.classList${lbl}`);
+        b.type = 'button';
+        b.onclick = () => { fn(); syncBox(); };
+        row.append(b);
+      });
+      wrap.append(stage, status, row);
+      return wrap;
+    },
+
+    'u11l4:5': () => {
+      const wrap = makeLabCard('Event Bubbling Simulator (Child → Parent)', 'Click the inner button with and without event.stopPropagation() to observe bubbling.');
+      let stopProp = false;
+      const stage = el('div', 'vis-stage');
+      const outer = el('div', 'vis-bubble-outer', [el('div', 'small mono', '<div id="parent">')]);
+      const inner = el('button', 'btn', 'Click Inner <button>');
+      inner.type = 'button';
+      outer.append(inner);
+      stage.append(outer);
+      const status = el('div', 'vis-status on mono', 'Click the button above to trace event propagation.');
+
+      inner.addEventListener('click', (e) => {
+        if (stopProp) {
+          e.stopPropagation();
+          status.textContent = '1. Button handler ran → e.stopPropagation() blocked bubbling to Parent!';
+        } else {
+          status.textContent = '1. Button clicked → ';
+        }
+      });
+      outer.addEventListener('click', (e) => {
+        if (e.target === inner) status.textContent += '2. Event bubbled up to <div id="parent">!';
+        else status.textContent = '<div id="parent"> clicked directly.';
+      });
+
+      const ctrls = el('div', 'vis-controls', makeToggle('event.stopPropagation()', stopProp, v => { stopProp = v; }));
+      wrap.append(stage, status, ctrls);
+      return wrap;
+    },
+
+    'u11l5:2': () => {
+      const wrap = makeLabCard('ES6 Array Pipeline: filter → map → reduce', 'Toggle array stages on [10, 25, 40, 55, 80] to see how immutable methods transform data.');
+      const base = [10, 25, 40, 55, 80];
+      let doFilter = true, doMap = true;
+      const stage = el('div', 'vis-stage');
+      const pipe = el('div', 'pipe-row');
+      stage.append(pipe);
+      const status = el('div', 'vis-status on mono');
+      const redraw = () => {
+        let arr = base.slice();
+        const chain = ['[10, 25, 40, 55, 80]'];
+        if (doFilter) { arr = arr.filter(n => n >= 30); chain.push('.filter(n => n >= 30)'); }
+        if (doMap) { arr = arr.map(n => n * 2); chain.push('.map(n => n * 2)'); }
+        const sum = arr.reduce((a, b) => a + b, 0);
+        chain.push(`.reduce((a, b) => a + b, 0) // ${sum}`);
+        pipe.replaceChildren(
+          ...arr.map(n => el('span', 'pipe-chip', String(n))),
+          el('span', '', '→ sum:'),
+          el('span', 'pipe-chip hi', String(sum))
+        );
+        status.textContent = chain.join('');
+      };
+      const ctrls = el('div', 'vis-controls', [
+        makeToggle('filter(n >= 30)', doFilter, v => { doFilter = v; redraw(); }),
+        makeToggle('map(n * 2)', doMap, v => { doMap = v; redraw(); }),
+      ]);
+      redraw();
+      wrap.append(stage, status, ctrls);
+      return wrap;
+    },
+
+    // ================= UNIT 12: BOOTSTRAP 5 =================
+    'u12l2:1': () => {
+      const wrap = makeLabCard('Bootstrap 12-Column Responsive Grid Simulator', 'Switch simulated screen width or drag the viewport slider to watch .col-12 .col-md-6 .col-lg-3 stack and split.');
+      const stage = el('div', 'vis-stage');
+      const rowEl = el('div', 'bs-sim-row');
+      stage.append(rowEl);
+      const status = el('div', 'vis-status on mono');
+      const presets = {
+        'Mobile (xs < 576px)': { span: 12, cls: '.col-12 (1 card per row)' },
+        'Tablet (md ≥ 768px)': { span: 6, cls: '.col-md-6 (2 cards per row)' },
+        'Desktop (lg ≥ 992px)': { span: 3, cls: '.col-lg-3 (4 cards per row)' },
+      };
+      let cur = 'Desktop (lg ≥ 992px)';
+      const draw = () => {
+        const p = presets[cur];
+        rowEl.replaceChildren(...[1, 2, 3, 4].map(n => {
+          const c = el('div', 'bs-sim-col', `Col ${n} (${p.span}/12)`);
+          c.style.gridColumn = `span ${p.span}`;
+          return c;
+        }));
+        status.textContent = `Active class: ${p.cls}`;
+      };
+      draw();
+      wrap.append(stage, status, makeSeg(Object.keys(presets), cur, v => { cur = v; draw(); }));
+      return wrap;
+    },
+
+    'u12l3:3': () => {
+      const wrap = makeLabCard('Bootstrap Button & Alert Styler', 'Mix contextual variants, outline styles, and button sizes to see Bootstrap utility classes live.');
+      const st = { variant: 'primary', outline: false, size: '' };
+      const palette = {
+        primary: '#0d6efd', success: '#198754', danger: '#dc3545', warning: '#ffc107', info: '#0dcaf0', dark: '#212529',
+      };
+      const stage = el('div', 'vis-stage');
+      stage.style.textAlign = 'center';
+      const btnPrev = document.createElement('button');
+      btnPrev.type = 'button';
+      stage.append(btnPrev);
+      const status = el('div', 'vis-status on mono');
+
+      function draw() {
+        const col = palette[st.variant];
+        const cls = `btn btn-${st.outline ? 'outline-' : ''}${st.variant}${st.size ? ' ' + st.size : ''}`;
+        btnPrev.textContent = `Bootstrap Button (${st.variant})`;
+        Object.assign(btnPrev.style, {
+          borderRadius: '8px', cursor: 'pointer', fontWeight: '600', transition: 'all .15s',
+          border: `1.5px solid ${col}`,
+          background: st.outline ? 'transparent' : col,
+          color: st.outline ? col : ((st.variant === 'warning' || st.variant === 'info') ? '#000' : '#fff'),
+          padding: st.size === 'btn-lg' ? '12px 24px' : st.size === 'btn-sm' ? '4px 10px' : '8px 16px',
+          fontSize: st.size === 'btn-lg' ? '18px' : st.size === 'btn-sm' ? '13px' : '15px',
+        });
+        status.textContent = `<button class="${cls}">...</button>`;
+      }
+      draw();
+      wrap.append(
+        stage, status,
+        makeLabel('Contextual Color'), makeSeg(Object.keys(palette), st.variant, v => { st.variant = v; draw(); }),
+        makeLabel('Size'), makeSeg([['Default', ''], ['Large (btn-lg)', 'btn-lg'], ['Small (btn-sm)', 'btn-sm']], st.size, v => { st.size = v; draw(); }),
+        el('div', 'vis-controls', makeToggle('btn-outline-*', st.outline, v => { st.outline = v; draw(); }))
+      );
+      return wrap;
+    },
+  };
+
+  window.InteractiveLabs = {
+    build(lessonId, topicIdx) {
+      const fn = LABS[`${lessonId}:${topicIdx}`];
+      return fn ? fn() : null;
+    },
+  };
+})();

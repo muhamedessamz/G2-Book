@@ -89,12 +89,20 @@ with sync_playwright() as p:
     # Verify visual lab widgets render & respond across all 4 units
     for v_url, btn_label in [
         ("http://localhost:8765/web-dev-g2/#unit9/u9l1/0", "Next Request Step →"),
+        ("http://localhost:8765/web-dev-g2/#unit9/u9l2/2", 'colspan="2"'),
+        ("http://localhost:8765/web-dev-g2/#unit9/u9l2/3", "<iframe>"),
+        ("http://localhost:8765/web-dev-g2/#unit9/u9l4/2", "absolute"),
+        ("http://localhost:8765/web-dev-g2/#unit10/u10l3/2", "Mobile Stack"),
+        ("http://localhost:8765/web-dev-g2/#unit11/u11l1/8", "==="),
+        ("http://localhost:8765/web-dev-g2/#unit11/u11l3/1", '.push("DOM")'),
         ("http://localhost:8765/web-dev-g2/#unit11/u11l4/2", 'box.classList.toggle("pill")'),
         ("http://localhost:8765/web-dev-g2/#unit12/u12l2/1", "Mobile (xs < 576px)"),
+        ("http://localhost:8765/web-dev-g2/#unit12/u12l3/3", "btn-outline-*"),
     ]:
         page.goto(v_url, wait_until="domcontentloaded")
         page.wait_for_timeout(120)
-        page.get_by_role("button", name=btn_label).click()
+        assert page.locator(".vis-lab").is_visible(), f"Missing .vis-lab at {v_url}"
+        page.locator(".vis-lab").get_by_role("button", name=btn_label).first.click()
 
     page.goto("http://localhost:8765/web-dev-g2/", wait_until="networkidle")
     meta = page.evaluate("""

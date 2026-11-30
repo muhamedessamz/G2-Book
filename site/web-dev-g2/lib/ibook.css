@@ -889,6 +889,253 @@ input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 .bs-sim-row { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
 .bs-sim-col { background: var(--accent); color: #ffffff; border-radius: 8px; padding: 12px 6px; text-align: center; font-size: 12.5px; font-weight: 700; }
 
+.vis-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 10px 0 4px;
+}
+
+.vis-tgl {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 1.5px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.vis-tgl:hover { border-color: var(--accent); }
+.vis-tgl.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.vis-sw {
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  position: relative;
+  display: inline-block;
+  transition: background 0.18s ease;
+}
+.vis-sw::after {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.18s ease;
+}
+.vis-tgl.on .vis-sw { background: var(--accent); }
+.vis-tgl.on .vis-sw::after { transform: translateX(13px); }
+
+.vis-status {
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 10px 0;
+  border: 1px solid var(--line2);
+  background: var(--card2);
+  color: var(--ink);
+}
+.vis-status.on { background: var(--green-bg); border-color: #bbf7d0; color: var(--green); }
+.vis-status.warn { background: var(--amber-bg); border-color: #fde68a; color: var(--amber); }
+.vis-status.bad { background: var(--red-bg); border-color: #fecaca; color: var(--red); }
+
+.vis-code-live {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+  margin: 10px 0 0;
+  white-space: pre;
+}
+
+.vis-mini-tab {
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 9px 9px 0 0;
+}
+.vis-mini-page {
+  background: #ffffff;
+  border: 1px solid var(--line2);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  padding: 14px;
+}
+
+.vis-demo-input {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  font: inherit;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+}
+.vis-split2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+@media (max-width: 600px) { .vis-split2 { grid-template-columns: 1fr; } }
+.vis-opt-lbl { display: block; font-size: 14.5px; margin: 5px 0; cursor: pointer; }
+
+.vis-tbl {
+  width: 100%;
+  background: #ffffff;
+  border: 1.5px solid var(--line);
+  font-size: 13.5px;
+}
+.vis-tbl caption {
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.vis-tbl th, .vis-tbl td {
+  border: 1px solid var(--line);
+  text-align: center;
+}
+.vis-tbl th { background: var(--card); font-weight: 700; }
+.vis-tbl .hl-cell { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+.vis-media-container {
+  max-width: 100%;
+  margin: 0 auto;
+  border: 2px dashed var(--line);
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 10px;
+  overflow-x: auto;
+  transition: width 0.15s ease;
+}
+.vis-media-elem {
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #ffffff;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  border: 2px solid var(--accent);
+  transition: width 0.12s ease, height 0.12s ease;
+}
+.vis-media-elem.overflowing {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.25);
+}
+.vis-media-title { font-weight: 700; font-size: 14px; }
+.vis-media-badges { display: flex; gap: 5px; flex-wrap: wrap; }
+.vis-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.16);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.vis-swatch-stage { display: flex; justify-content: center; }
+.vis-swatch {
+  width: 100%;
+  padding: 22px;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 16px;
+  border: 1px solid var(--line2);
+}
+
+.vis-pos-stage {
+  position: relative;
+  min-height: 150px;
+}
+.vis-pos-box {
+  width: 145px;
+  padding: 14px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #ffffff;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+}
+.vis-pos-box.a { background: var(--blue); }
+.vis-pos-box.b {
+  position: relative;
+  top: -12px;
+  left: 65px;
+  z-index: 1;
+  background: #0f172a;
+}
+
+.vis-mq-frame {
+  margin: 0 auto;
+  display: grid;
+  gap: 8px;
+  border: 2px dashed var(--line);
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 10px;
+  transition: max-width 0.15s ease;
+}
+.vis-mq-card {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  padding: 16px 8px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.vis-op-stage { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.vis-branch {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line2);
+  background: #ffffff;
+  margin: 5px 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.vis-branch.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.vis-bubble-outer {
+  background: #ffffff;
+  border: 2px dashed var(--accent);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
 /* ---------- Scorebar & Assessments ---------- */
 .scorebar {
   background: #ffffff;
