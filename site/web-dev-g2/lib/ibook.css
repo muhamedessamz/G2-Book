@@ -3101,3 +3101,24 @@ html[data-theme="dark"] .elc-kicker { color: #34d399; }
   .landing-main { padding: 12px 14px 48px; }
   .landing-hero { padding: 24px 16px; }
 }
+
+.coming-soon-card {
+  text-align: center;
+  padding: 44px 24px;
+  margin-top: 18px;
+  border-radius: 20px;
+  border: 1px dashed var(--line);
+  background: var(--surface);
+}
+.coming-soon-card h1 {
+  margin: 4px auto 10px;
+  font-size: clamp(1.45rem, 2.8vw, 2.1rem);
+}
+.coming-soon-card .lede {
+  max-width: 580px;
+  margin: 0 auto 22px;
+}
+html[data-theme="dark"] .coming-soon-card {
+  background: var(--surface);
+  border-color: var(--line);
+}

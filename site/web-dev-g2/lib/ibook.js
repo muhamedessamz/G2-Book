@@ -271,7 +271,7 @@
     const searchIndex = [
       { kind: 'Home', title: 'Landing Page', sub: 'Choose Textbook, General Topics, or Curriculum Extras', go: () => navigateTo('home') },
       { kind: 'Page', title: 'Book Overview', sub: 'Official Textbook · Units 9–12', go: () => navigateTo('overview') },
-      { kind: 'General', title: 'General Web & Programming Topics (8)', sub: 'Beyond the Book · DNS, Git, Accessibility, SEO, Deploy...', go: () => navigateTo('general') },
+      { kind: 'General', title: 'General Web & Programming Topics', sub: 'Beyond the Book · Coming Soon', go: () => navigateTo('general') },
       { kind: 'Extras', title: 'Curriculum Extra Topics (12)', sub: 'Optional Deep-Dives Extending Units 9–12', go: () => navigateTo('extras') },
       { kind: 'Page', title: 'Field Training & Build It (10 Projects)', sub: '12 Lab Sessions + Git Simulator', go: () => navigateTo('training') },
       { kind: 'Page', title: 'Exams, Bug Hunt (22) & Predict Output (20)', sub: 'Unit 9–12 Assessments & Assignments', go: () => navigateTo('exams') },
@@ -745,8 +745,9 @@
 
         const beyondRows = [];
         if (window.BEYOND_BOOK) {
-          if (!q || 'general topics beyond dns git seo accessibility deploy devtools'.includes(q)) {
-            beyondRows.push(makeNavRow('general', 'General Topics', String(window.BEYOND_BOOK.generalTopics.length), 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 6v4l3 3'));
+          if (!q || 'general topics beyond soon'.includes(q)) {
+            const gCnt = window.BEYOND_BOOK.generalTopics.length;
+            beyondRows.push(makeNavRow('general', 'General Topics', gCnt ? String(gCnt) : 'Soon', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 6v4l3 3'));
           }
           if (!q || 'extra curriculum deep dives clamp fetch localstorage container offcanvas'.includes(q)) {
             beyondRows.push(makeNavRow('extras', 'Curriculum Extras', String(window.BEYOND_BOOK.curriculumExtras.length), 'M13 2L3 14h9l-1 8 10-12h-9l1-8z'));
@@ -1636,9 +1637,11 @@
           'BEYOND THE BOOK · PART 1',
           'General Web Topics',
           'مواضيع عامة مجمّعة في البرمجة والويب',
-          'Essential developer knowledge outside the textbook: DNS & HTTPS, Git & GitHub, Accessibility, SEO, Free Deployment, Clean Code, and DevTools.',
-          `${genCount} General Topics · Arabic + Live Code`,
-          'Explore General →',
+          genCount
+            ? 'Essential developer knowledge outside the textbook with Arabic explanations and live examples.'
+            : 'Curated general web & programming topics outside the textbook are being prepared and will be added soon.',
+          genCount ? `${genCount} General Topics · Arabic + Live Code` : 'Coming Soon · قريباً',
+          genCount ? 'Explore General →' : 'Coming Soon →',
           () => navigateTo('general'),
           'lp-general'
         ),
@@ -1790,8 +1793,35 @@
         if (found) return renderBeyondDetailPage(found, false);
       }
       const list = window.BEYOND_BOOK.generalTopics;
-      const cats = ['All', ...Array.from(new Set(list.map(g => g.category)))];
       const wrap = el('div', 'wrap');
+
+      if (!list.length) {
+        const arNote = el('p', 'beyond-ar-title', 'قريباً — جاري تجهيز مجموعة المواضيع العامة المختارة خارج الكتاب الدراسي.');
+        arNote.dir = 'rtl';
+        arNote.lang = 'ar';
+
+        const backHome = el('button', 'btn ghost', '← Back to Home');
+        backHome.type = 'button';
+        backHome.onclick = () => navigateTo('home');
+        const toExtras = el('button', 'btn', 'Explore Curriculum Extras (12) →');
+        toExtras.type = 'button';
+        toExtras.onclick = () => navigateTo('extras');
+        const toBook = el('button', 'btn ghost', 'Open Official Textbook →');
+        toBook.type = 'button';
+        toBook.onclick = () => navigateTo('overview');
+
+        const csCard = el('section', 'coming-soon-card', [
+          el('span', 'landing-pill', 'COMING SOON · قريباً'),
+          el('h1', '', 'General Web & Programming Topics'),
+          arNote,
+          el('p', 'lede', 'This section will gather curated general programming and web development topics beyond the Grade 2 textbook. Stay tuned — topics are on the way!'),
+          el('div', 'landing-cta-row', [toExtras, toBook, backHome]),
+        ]);
+        wrap.append(csCard, el('footer', '', 'Beyond the Book · General Topics · WebDev G2'));
+        return wrap;
+      }
+
+      const cats = ['All', ...Array.from(new Set(list.map(g => g.category)))];
 
       const arIntro = el('p', 'beyond-ar-title', 'مجموعة مواضيع عامة مهمة لأي مطور ويب — خارج إطار الكتاب الدراسي لتوسيع مداركك.');
       arIntro.dir = 'rtl';

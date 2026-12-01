@@ -17,14 +17,10 @@ with sync_playwright() as p:
     assert page.locator(".landing-paths .lp-card").count() == 3, "Expected 3 pathway cards on Landing Page"
     assert page.locator(".sidebar").count() == 0, "Sidebar should not clutter Landing Page"
 
-    # Verify General Topics Hub (#general) & Detail Page
+    # Verify General Topics Hub (#general -> Coming Soon state)
     page.goto("http://localhost:8765/web-dev-g2/#general", wait_until="domcontentloaded")
     page.wait_for_timeout(120)
-    assert page.locator(".beyond-card").count() == 8, f"Expected 8 general topics, got {page.locator('.beyond-card').count()}"
-    page.locator(".beyond-card").first.click()
-    page.wait_for_timeout(140)
-    assert page.locator(".return-bar").count() >= 1, "Missing return bar on General Topic detail page"
-    assert page.locator(".lc-card").is_visible(), "Missing live compiler on General Topic detail page"
+    assert page.locator(".coming-soon-card").is_visible(), "Expected Coming Soon card in #general"
 
     # Verify Curriculum Extras Hub (#extras) + Topic Bottom Card -> Extra -> Exact Return Flow
     page.goto("http://localhost:8765/web-dev-g2/#extras", wait_until="domcontentloaded")
