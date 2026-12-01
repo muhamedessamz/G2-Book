@@ -102,17 +102,25 @@ with sync_playwright() as p:
     page.get_by_role("button", name="◐ Dark").click()
     assert "dark-ed" in (page.locator(".lc-card").get_attribute("class") or "")
 
-    # Verify Activities (Grid Garden & Flexbox Pond)
+    # Verify All 5 Activities (Selector Target, Grid Garden, Flexbox Pond, JS Code Bot, Bootstrap Grid)
     page.goto("http://localhost:8765/web-dev-g2/#activities", wait_until="domcontentloaded")
     page.wait_for_timeout(150)
+    assert page.locator(".act-card").count() == 5, "Expected 5 coding games in #activities"
+    assert page.locator(".sel-stage").is_visible(), "Missing Selector Target stage"
     assert page.locator(".gg-board").is_visible(), "Missing Grid Garden board"
     assert page.locator(".fx-board").is_visible(), "Missing Flexbox Pond board"
-    page.locator(".act-card").nth(0).get_by_role("button", name="Show Solution").click()
-    page.wait_for_timeout(150)
-    assert "Level Cleared" in page.locator(".act-card").nth(0).locator(".vis-status").inner_text()
-    page.locator(".act-card").nth(1).get_by_role("button", name="Show Solution").click()
-    page.wait_for_timeout(150)
-    assert "Level Cleared" in page.locator(".act-card").nth(1).locator(".vis-status").inner_text()
+    assert page.locator(".bot-board").is_visible(), "Missing JS Code Bot board"
+    for idx, wait_ms, expected_txt in [
+        (0, 150, "Exact Match"),
+        (1, 150, "Level Cleared"),
+        (2, 150, "Level Cleared"),
+        (3, 850, "Goal Reached"),
+        (4, 150, "Responsive Grid Perfect"),
+    ]:
+        page.locator(".act-card").nth(idx).get_by_role("button", name="Show Solution").click()
+        page.wait_for_timeout(wait_ms)
+        st_txt = page.locator(".act-card").nth(idx).locator(".vis-status").inner_text()
+        assert expected_txt in st_txt, f"Game {idx} expected '{expected_txt}', got '{st_txt}'"
 
     # Verify VS Code Extensions & Emmet section
     page.goto("http://localhost:8765/web-dev-g2/#extensions", wait_until="domcontentloaded")

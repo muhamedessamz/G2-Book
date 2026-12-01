@@ -317,8 +317,8 @@
         if (!q || 'overview home'.includes(q)) {
           navList.append(makeNavRow('overview', 'Book Overview', '', 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'));
         }
-        if (!q || 'activities games grid garden flexbox'.includes(q)) {
-          navList.append(makeNavRow('activities', 'Coding Games', '10 lvls', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
+        if (!q || 'activities games grid garden flexbox selector bot bootstrap'.includes(q)) {
+          navList.append(makeNavRow('activities', 'Coding Games', '20 lvls', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
         }
         if (!q || 'extensions vscode emmet live server prettier'.includes(q)) {
           navList.append(makeNavRow('extensions', 'VS Code Extensions', '10', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'));

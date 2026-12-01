@@ -444,31 +444,69 @@
   function renderActivitiesPage(onNavUnit) {
     const clearedMap = loadCleared();
     const wrap = el('div', 'wrap');
+    const ex = window.ExtraActivities || null;
 
-    const totalLevels = GRID_LEVELS.length + FLEX_LEVELS.length;
-    const countWon = () => [...GRID_LEVELS, ...FLEX_LEVELS].filter(l => clearedMap[l.id]).length;
+    const totalLevels = GRID_LEVELS.length + FLEX_LEVELS.length + (ex ? (ex.SEL_COUNT + ex.BOT_COUNT + ex.BS_COUNT) : 0);
+    const countWon = () => Object.keys(clearedMap).filter(k => clearedMap[k]).length;
+
     const progressLine = el('div', 'hero-actions');
-    const progPill = el('span', 'ctx-chip', `${countWon()} / ${totalLevels} Game Levels Cleared`);
-    const goGridLesson = el('button', 'btn ghost', 'Study CSS Grid Lesson →');
+    const progPill = el('span', 'ctx-chip', `${countWon()} / ${totalLevels} Levels Cleared`);
+    const goGridLesson = el('button', 'btn ghost', 'Study Unit 10 (CSS Grid) →');
     goGridLesson.type = 'button';
     goGridLesson.onclick = () => onNavUnit && onNavUnit('unit10', 1, 0);
     progressLine.append(progPill, goGridLesson);
 
     const hero = el('div', 'hero', [
-      el('div', 'eyebrow', 'INTERACTIVE CHALLENGES · GAMIFIED LEARNING'),
+      el('div', 'eyebrow', 'INTERACTIVE CHALLENGES · UNITS 9–12'),
       el('h1', '', 'Coding Games & Activities'),
-      el('p', 'lede', 'Master CSS Grid and Flexbox through real interactive games inspired by CSS Grid Garden and Flexbox Froggy. Edit live CSS rules and watch elements respond immediately.'),
+      el('p', 'lede', 'Hands-on visual challenges for CSS Selectors, Grid Garden, Flexbox Pond, JavaScript Loops & Logic Bot, and Bootstrap 5 Responsive Grids.'),
       progressLine,
     ]);
 
     const updateCount = () => {
-      progPill.textContent = `${countWon()} / ${totalLevels} Game Levels Cleared`;
+      progPill.textContent = `${countWon()} / ${totalLevels} Levels Cleared`;
     };
+
+    const gamesList = el('div');
+    const tabs = [
+      ['All (5 Games)', 'all'],
+      ['CSS Selectors (U9–10)', 'sel'],
+      ['Grid Garden (U10)', 'grid'],
+      ['Flexbox Pond (U10)', 'flex'],
+      ['JS Code Bot (U11)', 'bot'],
+      ['Bootstrap Grid (U12)', 'bs'],
+    ];
+    let curTab = 'all';
+    const filterSeg = el('div', 'seg');
+    filterSeg.style.marginTop = '16px';
+
+    function drawGames() {
+      const blocks = [];
+      if ((curTab === 'all' || curTab === 'sel') && ex) blocks.push(el('section', 'block', [ex.renderSelectorGame(clearedMap, saveCleared, updateCount)]));
+      if (curTab === 'all' || curTab === 'grid') blocks.push(el('section', 'block', [renderGridGarden(clearedMap, updateCount)]));
+      if (curTab === 'all' || curTab === 'flex') blocks.push(el('section', 'block', [renderFlexboxPond(clearedMap, updateCount)]));
+      if ((curTab === 'all' || curTab === 'bot') && ex) blocks.push(el('section', 'block', [ex.renderBotMaze(clearedMap, saveCleared, updateCount)]));
+      if ((curTab === 'all' || curTab === 'bs') && ex) blocks.push(el('section', 'block', [ex.renderBootstrapBuilder(clearedMap, saveCleared, updateCount)]));
+      gamesList.replaceChildren(...blocks);
+    }
+
+    tabs.forEach(([lbl, key]) => {
+      const b = el('button', key === curTab ? 'on' : '', lbl);
+      b.type = 'button';
+      b.onclick = () => {
+        curTab = key;
+        filterSeg.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        drawGames();
+      };
+      filterSeg.append(b);
+    });
+    drawGames();
 
     wrap.append(
       hero,
-      el('section', 'block', [renderGridGarden(clearedMap, updateCount)]),
-      el('section', 'block', [renderFlexboxPond(clearedMap, updateCount)]),
+      filterSeg,
+      gamesList,
       el('footer', '', 'Web & Programming Development · Grade 2 · Interactive Activities')
     );
     return wrap;
