@@ -670,6 +670,11 @@ code {
   padding: 28px 28px;
   box-shadow: var(--shadow);
 }
+.hero-card h1 {
+  font-size: clamp(23px, 2.9vw, 33px);
+  line-height: 1.18;
+  text-wrap: balance;
+}
 .hero-brand-bar {
   display: flex;
   align-items: center;

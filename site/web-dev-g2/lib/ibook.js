@@ -629,12 +629,12 @@
 
       const hero = el('div', 'hero-card', [
         brandBar,
-        el('h1', '', bookMeta.title || 'Web & Programming Development'),
-        el('p', 'lede', 'Your open interactive Grade 2 reference & learning book. Browse any Unit, Lesson, or Topic freely, switch on Arabic explanations whenever you want, experiment in the live compiler, and practice with real coding games.'),
+        el('h1', '', (bookMeta.title || 'Web & Programming Development').replace(/Grade 2$/, 'Grade\u00A02')),
+        el('p', 'lede', 'Your open interactive Grade\u00A02 reference & learning book. Browse any Unit, Lesson, or Topic freely, switch on Arabic explanations whenever you want, experiment in the live compiler, and practice with real coding games.'),
         el('div', 'hero-actions', heroActs),
         spectrum,
         el('div', 'stats-row', [
-          ['4 Units', 'HTML5 · CSS3 · JS · Bootstrap 5'],
+          ['4 Units', 'HTML5 · CSS3 · JS · Bootstrap\u00A05'],
           ['20 Lessons', 'Step-by-step guided chapters'],
           [`${totals.totalTopics} Topics`, 'Open reference + live labs'],
           [`${totals.totalQuestions} Questions`, 'Theory & practical practice'],
