@@ -216,11 +216,15 @@ body.lc-fs-open {
 
 .lc-main.stacked {
   grid-template-columns: 1fr;
-  grid-template-rows: 260px 320px;
+  grid-template-rows: minmax(210px, 255px) minmax(260px, 340px);
+  min-height: 0;
 }
 .lc-main.stacked .lc-editor-pane {
   border-right: 0;
   border-bottom: 6px solid #e7e9eb;
+}
+.lc-card.fullscreen .lc-main.stacked {
+  grid-template-rows: 1fr 1fr;
 }
 
 /* Light W3Schools-style Code Editor (default) */
@@ -304,12 +308,13 @@ body.lc-fs-open {
 }
 
 .lc-gutter {
-  width: 38px;
-  padding: 12px 6px 12px 0;
+  width: 40px;
+  padding: 12px 8px 12px 0;
   text-align: right;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13.5px;
   line-height: 1.55;
+  white-space: pre;
   color: #94a3b8;
   background: #f8fafc;
   border-right: 1px solid #e2e8f0;

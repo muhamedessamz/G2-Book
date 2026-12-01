@@ -101,7 +101,7 @@ setTimeout(function() {
       solved: false,
       fullscreen: false,
       darkEditor: false,
-      stacked: false,
+      stacked: cfg.stacked !== undefined ? !!cfg.stacked : true,
     };
 
     const tabsAllowed = cfg.tabs || ['html', 'css', 'js'];
@@ -119,9 +119,9 @@ setTimeout(function() {
     const bReset = el('button', 'lc-btn', '↺ Reset');
     bReset.type = 'button';
 
-    const bOrient = el('button', 'lc-btn lc-icon-btn', '⊟ Stack');
+    const bOrient = el('button', 'lc-btn lc-icon-btn', state.stacked ? '◫ Side' : '⊟ Stack');
     bOrient.type = 'button';
-    bOrient.title = 'Toggle Horizontal / Vertical layout';
+    bOrient.title = 'Toggle Top/Bottom vs Side-by-Side layout';
 
     const bTheme = el('button', 'lc-btn lc-icon-btn', '◐ Dark');
     bTheme.type = 'button';
@@ -254,7 +254,7 @@ setTimeout(function() {
     consoleBox.append(consoleHead, consoleLogs);
 
     const previewPane = el('div', 'lc-preview-pane', [browserBar, stageWrap, consoleBox]);
-    const main = el('div', 'lc-main', [editorPane, previewPane]);
+    const main = el('div', `lc-main ${state.stacked ? 'stacked' : ''}`.trim(), [editorPane, previewPane]);
     main.dataset.pane = 'split';
 
     card.append(top, paneSwitch, checksBar, hintBox, main);

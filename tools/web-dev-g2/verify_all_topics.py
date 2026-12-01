@@ -88,13 +88,17 @@ with sync_playwright() as p:
 
     page.set_viewport_size({"width": 1440, "height": 900})
 
-    # Verify W3Schools Tryit features (Run, Stack, Dark toggle)
+    # Verify W3Schools Tryit features (default stacked, Side toggle, gutter white-space, Run, Dark toggle)
     page.goto("http://localhost:8765/web-dev-g2/#unit9/u9l1/0", wait_until="domcontentloaded")
     page.wait_for_timeout(150)
+    assert "stacked" in (page.locator(".lc-main").get_attribute("class") or ""), "Expected stacked layout by default in book"
+    ws = page.evaluate("getComputedStyle(document.querySelector('.lc-gutter')).whiteSpace")
+    assert ws == "pre", f"Expected gutter whiteSpace pre, got {ws}"
     page.get_by_role("button", name="Run ❯").click()
+    page.get_by_role("button", name="◫ Side").click()
+    assert "stacked" not in (page.locator(".lc-main").get_attribute("class") or "")
     page.get_by_role("button", name="⊟ Stack").click()
     assert "stacked" in (page.locator(".lc-main").get_attribute("class") or "")
-    page.get_by_role("button", name="◫ Side").click()
     page.get_by_role("button", name="◐ Dark").click()
     assert "dark-ed" in (page.locator(".lc-card").get_attribute("class") or "")
 
