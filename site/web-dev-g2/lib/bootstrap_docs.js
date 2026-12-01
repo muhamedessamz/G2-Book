@@ -404,6 +404,48 @@
     },
   ];
 
+  const BS_CODE_AR = {
+    starter: 'يبدأ القالب بـ `<!doctype html>` ووسم `viewport` للتجاوب، ثم يربط ملف `bootstrap.min.css` في `<head>` وملف `bootstrap.bundle.min.js` (يحتوي على Popper بدون jQuery) قبل نهاية `<body>`.',
+    breakpoints: '`.container` يوسّط المحتوى بعرض ثابت يتغير عند كل نقطة كسر، بينما `.container-fluid` يمتد بعرض الشاشة `100%` دائماً.',
+    grid: 'الصف الأول يقسّم الـ 12 عموداً إلى 3 أعمدة متساوية `.col-md-4` مع فراغ `.g-2`، والصف الثاني يثبّت عموداً بالمنتصف `.col-6` ويترك `.col` يتقاسمان المساحة المتبقية تلقائياً.',
+    'offset-order': '`.offset-3` يزيح العمود 3 أعمدة لليمين لتوسيطه، و`.order-1` ينقل العنصر الثاني في HTML ليظهر أولاً بصرياً.',
+    typography: '`.display-6` يعطي عنواناً بارزاً كبيراً، و`.lead` يبرز الفقرة التمهيدية، و`.text-uppercase` و`.fw-semibold` يضبطان حالة الأحرف والسمك.',
+    utilities: 'حاوية `d-flex flex-wrap gap-2` ترتب العناصر بمرونة، وكل شارة تستخدم `.p-2` للمسافة الداخلية و`.rounded-3` للحواف و`.text-bg-*` لضمان تباين النص مع الخلفية.',
+    tables: '`.table-responsive` يمنع خروج الجدول عن شاشة الموبايل، و`.table-striped` و`.table-hover` و`.table-bordered` يضيفون خطوطاً وتظليلاً عند التمرير، و`.table-success` يبرز الصف الأخضر.',
+    'list-group': 'حاوية `.list-group` تجمع روابط `.list-group-item-action` بتأثير Hover و`.active` لتمييز العنصر النشط مع `.d-flex justify-content-between` لدفع الشارة للطرف.',
+    forms: '`.input-group` يدمج رمز `@` مع حقل `.form-control`، و`.form-select` ينسق القائمة المنسدلة، و`.form-check.form-switch` يحوّل مربع الاختيار لمفتاح تبديل أنيق.',
+    buttons: 'يعرض أزراراً ممتلئة (`.btn-primary`) ومفرغة (`.btn-outline-success`) وصغيرة (`.btn-sm`)، ثم `.btn-group` لدمج عدة أزرار متلاصقة معاً.',
+    cards: '`.card` مع `.shadow-sm` تبني البطاقة، و`.card-header` للرأس، و`.card-body` للمحتوى الداخلي مع `.card-title` و`.card-text` وزر `.btn-sm`.',
+    'alerts-badges': '`.alert-dismissible` مع زر `.btn-close` وسمة `data-bs-dismiss="alert"` يتيح إغلاق الرسالة بنقرة، وتحتها شارات `.badge` بخلفيات `.text-bg-*`.',
+    navbar: '`.navbar-expand-sm` يبقي الروابط ظاهرة على الشاشات الأكبر ويحولها لقائمة قابلة للفتح عبر `.navbar-toggler` المرتبط بـ `#demoNav` عبر `data-bs-toggle="collapse"`.',
+    modal: 'الزر يفتح النافذة عبر `data-bs-toggle="modal"` و`data-bs-target="#docsModal"`، والنافذة تتبع الهيكل القياسي `.modal > .modal-dialog > .modal-content` وتُغلق بـ `data-bs-dismiss="modal"`.',
+    'accordion-dropdown': 'القائمة المنسدلة تعمل بـ `data-bs-toggle="dropdown"`، والأكورديون يربط كل زر `.accordion-button` بالإجابة عبر `data-bs-target` و`data-bs-parent="#docsAcc"` لإغلاق باقي العناصر تلقائياً.',
+    carousel: '`.carousel.slide` مع `data-bs-ride="carousel"` يشغل العرض، وأول شريحة تحمل `.active` لتظهر فوراً، وأزرار السابق والتالي ترتبط عبر `data-bs-target="#docsCar"` و`data-bs-slide`.',
+  };
+
+  function buildBsCodeArToggle(text) {
+    if (!text) return null;
+    let open = false;
+    const wrap = el('div', 'ar-wrap');
+    const btn = el('button', 'ar-tgl', 'شرح الكود بالعربي');
+    btn.type = 'button';
+    btn.setAttribute('aria-pressed', 'false');
+    const box = el('div', 'ar-box');
+    box.dir = 'rtl';
+    box.lang = 'ar';
+    box.hidden = true;
+    box.append(el('p', 'ar-text', renderRich(text)));
+    btn.onclick = () => {
+      open = !open;
+      box.hidden = !open;
+      btn.classList.toggle('on', open);
+      btn.setAttribute('aria-pressed', String(open));
+      btn.textContent = open ? 'إخفاء الشرح العربي' : 'شرح الكود بالعربي';
+    };
+    wrap.append(btn, box);
+    return wrap;
+  }
+
   function buildBsPreviewDoc(htmlSnippet) {
     return `<!doctype html>
 <html lang="en">
@@ -509,6 +551,8 @@ ${htmlSnippet}
 
         const pre = el('pre', 'syntax-pre bs-doc-pre', s.code);
         bodyParts.push(el('div', 'code-card', [el('div', 'code-card-head', el('span', '', 'OFFICIAL BOOTSTRAP 5.3 HTML')), pre]));
+        const arToggle = buildBsCodeArToggle(BS_CODE_AR[s.id]);
+        if (arToggle) bodyParts.push(arToggle);
 
         if (s.note) {
           bodyParts.push(el('div', 'note watch-callout', [el('b', '', 'Docs Note'), renderRich(s.note)]));

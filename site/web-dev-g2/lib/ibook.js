@@ -943,6 +943,9 @@
 
       if (tp.syntax) {
         sec.append(buildSyntaxBlock(tp.syntax));
+        const codeAr = tp.syntax_ar || (window.CODE_EXPLANATIONS_AR && window.CODE_EXPLANATIONS_AR[topicKey]);
+        const arCodeBlock = buildArabicToggleBlock(codeAr, false, 'شرح الكود بالعربي');
+        if (arCodeBlock) sec.append(arCodeBlock);
       }
 
       // Step 2: See (visual / animation)

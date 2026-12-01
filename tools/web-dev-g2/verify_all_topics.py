@@ -252,6 +252,11 @@ with sync_playwright() as p:
         page.locator("section.block .ar-tgl").first.click()
         page.wait_for_timeout(80)
         assert page.locator('section.block .ar-box[dir="rtl"]:visible').first.is_visible(), f"RTL Arabic box did not expand at {ar_url}"
+        code_ar_btn = page.get_by_role("button", name="شرح الكود بالعربي")
+        assert code_ar_btn.is_visible(), f"Missing Arabic code explanation button at {ar_url}"
+        code_ar_btn.click()
+        page.wait_for_timeout(60)
+        assert page.locator('section.block .ar-box[dir="rtl"]:visible').count() >= 2, f"Arabic code explanation did not open at {ar_url}"
         if "unit12" not in ar_url:
             assert page.locator("section.video-slot iframe").is_visible(), f"Expected embedded YouTube video at {ar_url}"
             if page.locator(".vid-tabs button").count() >= 2:
