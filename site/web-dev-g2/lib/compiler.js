@@ -136,13 +136,17 @@ setTimeout(function() {
     const bVerify = cfg.verify ? el('button', 'lc-btn verify', '✓ Check Code') : null;
     if (bVerify) bVerify.type = 'button';
 
+    const bSave = el('button', 'lc-btn', '⬇ .html');
+    bSave.type = 'button';
+    bSave.title = 'Download standalone index.html file';
+
     const bExpand = cfg.hideExpand ? null : el('button', 'lc-btn', '⛶ Expand');
     if (bExpand) {
       bExpand.type = 'button';
       bExpand.title = 'Toggle fullscreen workspace';
     }
 
-    const acts = el('div', 'lc-actions', [bRun, bVerify, bSol, bHint, bReset, bOrient, bTheme, bExpand]);
+    const acts = el('div', 'lc-actions', [bRun, bVerify, bSol, bHint, bReset, bOrient, bTheme, bSave, bExpand]);
     const top = el('div', 'lc-top', [head, acts]);
 
     // Mobile view-mode bar (Split / Code Editor / Live Preview)
@@ -436,6 +440,19 @@ setTimeout(function() {
       };
     }
     if (bVerify) bVerify.onclick = runVerification;
+    bSave.onclick = () => {
+      state[state.activeTab] = textarea.value;
+      const bsCdnCss = state.bootstrap ? '\n<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">' : '';
+      const bsCdnJs = state.bootstrap ? '\n<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"><\/script>' : '';
+      const fullHtml = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>My Grade 2 Web Project</title>${bsCdnCss}\n<style>\n${state.css || ''}\n</style>\n</head>\n<body>\n${state.html || ''}${bsCdnJs}\n<script>\n${state.js || ''}\n<\/script>\n</body>\n</html>\n`;
+      const blob = new Blob([fullHtml], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'project.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
     if (bExpand) bExpand.onclick = () => setFullscreen(!state.fullscreen);
 
     function cleanup() {

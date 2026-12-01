@@ -164,7 +164,7 @@
     }
 
     function syncHash() {
-      if (['overview', 'glossary', 'activities', 'extensions'].includes(state.tab)) {
+      if (['overview', 'glossary', 'activities', 'extensions', 'training', 'exams'].includes(state.tab)) {
         history.replaceState(null, '', `#${state.tab}`);
       } else {
         const u = findUnit(state.tab);
@@ -182,7 +182,7 @@
     function readHash() {
       const h = (location.hash || '').replace(/^#/, '');
       if (!h || h === 'overview') { state.tab = 'overview'; return; }
-      if (['glossary', 'activities', 'extensions'].includes(h)) { state.tab = h; return; }
+      if (['glossary', 'activities', 'extensions', 'training', 'exams'].includes(h)) { state.tab = h; return; }
       const [uid, lid, tidx] = h.split('/');
       const u = findUnit(uid);
       if (!u) { state.tab = 'overview'; return; }
@@ -317,6 +317,12 @@
         if (!q || 'overview home'.includes(q)) {
           navList.append(makeNavRow('overview', 'Book Overview', '', 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'));
         }
+        if (!q || 'field training labs sessions git deployment'.includes(q)) {
+          navList.append(makeNavRow('training', 'Field Training', '12 labs', 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3'));
+        }
+        if (!q || 'exams debug bug output true false match'.includes(q)) {
+          navList.append(makeNavRow('exams', 'Exams & Bug Hunt', '4 exams', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'));
+        }
         if (!q || 'activities games grid garden flexbox selector bot bootstrap'.includes(q)) {
           navList.append(makeNavRow('activities', 'Coding Games', '20 lvls', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
         }
@@ -427,8 +433,12 @@
       let rightChipText = `${pct}% Complete`;
       if (state.tab === 'glossary') {
         crumbText = `Glossary (${GLOSSARY.length} terms)`;
+      } else if (state.tab === 'training') {
+        crumbText = 'Field Training Guide (12 Lab Sessions + Git)';
+      } else if (state.tab === 'exams') {
+        crumbText = 'Unit Exams, Spot & Fix Bugs & Predict Output';
       } else if (state.tab === 'activities') {
-        crumbText = 'Coding Games & Activities (Grid Garden · Flexbox Pond)';
+        crumbText = 'Coding Games & Activities (5 Games · 20 Levels)';
       } else if (state.tab === 'extensions') {
         crumbText = 'Useful VS Code Extensions & Emmet';
       } else if (state.tab.startsWith('unit')) {
@@ -474,13 +484,16 @@
         resBtn.onclick = () => navigateTo(prog.lastLoc.unitId, prog.lastLoc.lessonIdx || 0, prog.lastLoc.topicIdx ?? 0);
         heroActs.push(resBtn);
       }
-      const actBtn = el('button', 'btn ghost', 'Play Grid Garden & Flexbox →');
+      const ftBtn = el('button', 'btn ghost', 'Field Training (12 Labs) →');
+      ftBtn.type = 'button';
+      ftBtn.onclick = () => navigateTo('training');
+      const exBtn = el('button', 'btn ghost', 'Exams & Bug Hunt →');
+      exBtn.type = 'button';
+      exBtn.onclick = () => navigateTo('exams');
+      const actBtn = el('button', 'btn ghost', 'Coding Games (20 lvls) →');
       actBtn.type = 'button';
       actBtn.onclick = () => navigateTo('activities');
-      const extBtn = el('button', 'btn ghost', 'VS Code Extensions →');
-      extBtn.type = 'button';
-      extBtn.onclick = () => navigateTo('extensions');
-      heroActs.push(actBtn, extBtn);
+      heroActs.push(ftBtn, exBtn, actBtn);
 
       const hero = el('div', 'hero-card', [
         el('div', 'eyebrow', 'WE Applied Technology Schools · Grade 2 · Semester 1'),
@@ -662,6 +675,24 @@
 
       const vis = buildVisualWidget(lesson.id, idx);
       if (vis) sec.append(vis);
+
+      const GAME_CALLOUTS = {
+        'u9l4:0': ['Practice CSS Selectors in Selector Target Game →', 'activities'],
+        'u10l1:1': ['Practice Flexbox in Flexbox Pond Game →', 'activities'],
+        'u10l2:2': ['Practice CSS Grid in Grid Garden Game →', 'activities'],
+        'u11l2:4': ['Practice JS Loops in Code Bot Maze →', 'activities'],
+        'u12l2:1': ['Practice Responsive Grid in Bootstrap Architect →', 'activities'],
+      };
+      const gc = GAME_CALLOUTS[topicKey];
+      if (gc) {
+        const gBtn = el('button', 'btn small', gc[0]);
+        gBtn.type = 'button';
+        gBtn.onclick = () => navigateTo(gc[1]);
+        sec.append(el('div', 'lesson-game-cta', [
+          el('span', 'small sub', 'Want a hands-on level challenge for this topic?'),
+          gBtn,
+        ]));
+      }
 
       const lab = tp.lab || {};
       const exp = el('div', 'exp');
@@ -896,6 +927,8 @@
       const ctxbar = renderCtxBar(shell);
       let page;
       if (state.tab === 'glossary') page = renderGlossary();
+      else if (state.tab === 'training' && window.FieldTrainingModule) page = window.FieldTrainingModule.renderFieldTrainingPage(state.compInsts);
+      else if (state.tab === 'exams' && window.AssessmentsModule) page = window.AssessmentsModule.renderExamsAndDebugPage(state.compInsts);
       else if (state.tab === 'activities' && window.InteractiveActivities) page = window.InteractiveActivities.renderActivitiesPage(navigateTo);
       else if (state.tab === 'extensions' && window.InteractiveActivities) page = window.InteractiveActivities.renderExtensionsPage();
       else if (state.tab.startsWith('unit')) page = renderUnitPage();

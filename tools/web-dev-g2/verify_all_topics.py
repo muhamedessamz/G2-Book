@@ -54,6 +54,8 @@ with sync_playwright() as p:
         for url in [
             "http://localhost:8765/web-dev-g2/#overview",
             "http://localhost:8765/web-dev-g2/#unit10/u10l1/1",
+            "http://localhost:8765/web-dev-g2/#training",
+            "http://localhost:8765/web-dev-g2/#exams",
             "http://localhost:8765/web-dev-g2/#activities",
             "http://localhost:8765/web-dev-g2/#extensions",
             "http://localhost:8765/web-dev-g2/#glossary",
@@ -101,6 +103,37 @@ with sync_playwright() as p:
     assert "stacked" in (page.locator(".lc-main").get_attribute("class") or "")
     page.get_by_role("button", name="◐ Dark").click()
     assert "dark-ed" in (page.locator(".lc-card").get_attribute("class") or "")
+    assert page.get_by_role("button", name="⬇ .html").is_visible(), "Missing .html download button"
+
+    # Verify Field Training (Git simulator + all 12 Sessions solutions pass)
+    page.goto("http://localhost:8765/web-dev-g2/#training", wait_until="domcontentloaded")
+    page.wait_for_timeout(200)
+    page.get_by_role("button", name="Run Next Git Step →").click()
+    ft_count = page.locator(".lc-card").count()
+    assert ft_count == 12, f"Expected 12 Field Training labs, got {ft_count}"
+    for i in range(ft_count):
+        page.locator(".lc-card").nth(i).get_by_role("button", name="Show Solution").click()
+        page.wait_for_timeout(150)
+        cls = page.locator(".lc-card").nth(i).locator(".lc-fb").get_attribute("class") or ""
+        assert "ok" in cls.split(), f"Field Lab {i} solution failed: {page.locator('.lc-card').nth(i).locator('.lc-fb').inner_text()}"
+
+    # Verify Exams, Spot & Fix Bug (8/8) & Predict Output
+    page.goto("http://localhost:8765/web-dev-g2/#exams", wait_until="domcontentloaded")
+    page.wait_for_timeout(150)
+    page.locator(".tf-row .opt").first.click()
+    page.get_by_role("button", name="Check Matches ✓").click()
+    page.get_by_role("button", name="Spot & Fix the Bug (8)").click()
+    page.wait_for_timeout(200)
+    dbg_count = page.locator(".lc-card").count()
+    assert dbg_count == 8, f"Expected 8 Debug labs, got {dbg_count}"
+    for i in range(dbg_count):
+        page.locator(".lc-card").nth(i).get_by_role("button", name="Show Solution").click()
+        page.wait_for_timeout(150)
+        cls = page.locator(".lc-card").nth(i).locator(".lc-fb").get_attribute("class") or ""
+        assert "ok" in cls.split(), f"Debug Lab {i} solution failed: {page.locator('.lc-card').nth(i).locator('.lc-fb').inner_text()}"
+    page.get_by_role("button", name="Predict the Output (6)").click()
+    page.wait_for_timeout(100)
+    assert page.locator(".q").count() == 6
 
     # Verify All 5 Activities (Selector Target, Grid Garden, Flexbox Pond, JS Code Bot, Bootstrap Grid)
     page.goto("http://localhost:8765/web-dev-g2/#activities", wait_until="domcontentloaded")
