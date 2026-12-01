@@ -27,7 +27,6 @@
     const bsScript = useBootstrap ? `<script src="${BS_JS}"><\/script>` : '';
     const runId = opts.runId || 0;
 
-    // Bridge console & runtime errors back to the compiler UI via postMessage
     const bridge = `<script>
 (function(){
   const RID = ${JSON.stringify(runId)};
@@ -93,7 +92,7 @@ setTimeout(function() {
   function createCompilerUI(cfg, handlers = {}) {
     const state = {
       html: cfg.html ?? '<h1>Hello Web!</h1>\n<p>Edit this code and click Run.</p>',
-      css: cfg.css ?? 'body {\n  font-family: sans-serif;\n}\nh1 {\n  color: #0071e3;\n}',
+      css: cfg.css ?? 'body {\n  font-family: sans-serif;\n}\nh1 {\n  color: #04AA6D;\n}',
       js: cfg.js ?? '// Write JavaScript here\nconsole.log("Ready!");',
       activeTab: cfg.defaultTab || (cfg.tabs && cfg.tabs[0]) || 'html',
       bootstrap: !!cfg.bootstrap,
@@ -101,25 +100,39 @@ setTimeout(function() {
       runId: 0,
       solved: false,
       fullscreen: false,
+      darkEditor: false,
+      stacked: false,
     };
 
     const tabsAllowed = cfg.tabs || ['html', 'css', 'js'];
-    const card = el('div', 'lc-card');
+    const card = el('div', 'lc-card tryit');
 
-    // Top bar
-    const kicker = el('p', 'lc-kicker', cfg.kicker || 'Hands-On Code Lab');
-    const promptEl = el('p', 'lc-prompt', cfg.prompt || 'Write and run HTML, CSS, and JavaScript right inside the lesson.');
+    // W3Schools Try-it-Yourself style top bar
+    const kicker = el('span', 'lc-kicker', cfg.kicker || 'Try it Yourself');
+    const promptEl = el('p', 'lc-prompt', cfg.prompt || 'Edit the code and click Run ❯ to view the result.');
     const head = el('div', 'lc-head', [kicker, promptEl]);
 
-    const bRun = el('button', 'lc-btn run', '▶ Run');
+    const bRun = el('button', 'lc-btn run', 'Run ❯');
     bRun.type = 'button';
     bRun.title = 'Run code (Ctrl+Enter)';
+
     const bReset = el('button', 'lc-btn', '↺ Reset');
     bReset.type = 'button';
+
+    const bOrient = el('button', 'lc-btn lc-icon-btn', '⊟ Stack');
+    bOrient.type = 'button';
+    bOrient.title = 'Toggle Horizontal / Vertical layout';
+
+    const bTheme = el('button', 'lc-btn lc-icon-btn', '◐ Dark');
+    bTheme.type = 'button';
+    bTheme.title = 'Toggle Light / Dark code editor';
+
     const bHint = cfg.hint ? el('button', 'lc-btn', '💡 Hint') : null;
     if (bHint) bHint.type = 'button';
+
     const bSol = cfg.solution ? el('button', 'lc-btn', 'Show Solution') : null;
     if (bSol) bSol.type = 'button';
+
     const bVerify = cfg.verify ? el('button', 'lc-btn verify', '✓ Check Code') : null;
     if (bVerify) bVerify.type = 'button';
 
@@ -129,10 +142,10 @@ setTimeout(function() {
       bExpand.title = 'Toggle fullscreen workspace';
     }
 
-    const acts = el('div', 'lc-actions', [bRun, bReset, bHint, bSol, bVerify, bExpand]);
+    const acts = el('div', 'lc-actions', [bRun, bVerify, bSol, bHint, bReset, bOrient, bTheme, bExpand]);
     const top = el('div', 'lc-top', [head, acts]);
 
-    // Mobile view-mode bar (Split / Code / Preview on <= 860px)
+    // Mobile view-mode bar (Split / Code Editor / Live Preview)
     const paneSwitch = el('div', 'lc-pane-switch');
     [['Split', 'split'], ['Code Editor', 'code'], ['Live Preview', 'preview']].forEach(([lbl, mode], idx) => {
       const btn = el('button', `lc-pane-btn ${idx === 0 ? 'active' : ''}`, lbl);
@@ -205,10 +218,9 @@ setTimeout(function() {
     const codeWrap = el('div', 'lc-code-wrap', [gutter, textarea]);
     const editorPane = el('div', 'lc-editor-pane', [tabBar, codeWrap]);
 
-    // Preview & Console pane
-    const dots = el('div', 'lc-dots', [el('span'), el('span'), el('span')]);
-    const liveBadge = el('span', 'lc-live-dot', 'Live');
-    const urlLabel = el('div', 'lc-url', state.bootstrap ? 'preview://bootstrap-5.html' : 'preview://sandbox.html');
+    // Result / Preview & Console pane
+    const resTitle = el('span', 'lc-res-label', state.bootstrap ? 'Result (Bootstrap 5):' : 'Result:');
+    const liveBadge = el('span', 'lc-live-dot', 'Auto-run');
     const vpBtns = el('div', 'lc-vp-btns');
     const iframe = el('iframe', 'lc-iframe');
     iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-modals');
@@ -224,7 +236,7 @@ setTimeout(function() {
       };
       vpBtns.append(vb);
     });
-    const browserBar = el('div', 'lc-browser-bar', [dots, liveBadge, urlLabel, vpBtns]);
+    const browserBar = el('div', 'lc-browser-bar', [resTitle, liveBadge, vpBtns]);
     const stageWrap = el('div', 'lc-stage-wrap', iframe);
 
     // Console
@@ -247,7 +259,6 @@ setTimeout(function() {
 
     card.append(top, paneSwitch, checksBar, hintBox, main);
 
-    // Sync gutter lines
     function updateGutter() {
       const lines = (textarea.value.match(/\n/g) || []).length + 1;
       let s = '';
@@ -389,6 +400,16 @@ setTimeout(function() {
     textarea.addEventListener('scroll', () => { gutter.scrollTop = textarea.scrollTop; });
 
     bRun.onclick = () => runCode();
+    bOrient.onclick = () => {
+      state.stacked = !state.stacked;
+      main.classList.toggle('stacked', state.stacked);
+      bOrient.textContent = state.stacked ? '◫ Side' : '⊟ Stack';
+    };
+    bTheme.onclick = () => {
+      state.darkEditor = !state.darkEditor;
+      card.classList.toggle('dark-ed', state.darkEditor);
+      bTheme.textContent = state.darkEditor ? '☀ Light' : '◐ Dark';
+    };
     bReset.onclick = () => {
       state.html = cfg.html ?? '';
       state.css = cfg.css ?? '';
@@ -403,9 +424,7 @@ setTimeout(function() {
       runCode();
       handlers.onReset && handlers.onReset();
     };
-    if (bHint) {
-      bHint.onclick = () => { hintBox.hidden = !hintBox.hidden; };
-    }
+    if (bHint) bHint.onclick = () => { hintBox.hidden = !hintBox.hidden; };
     if (bSol && cfg.solution) {
       bSol.onclick = () => {
         if (cfg.solution.html != null) state.html = cfg.solution.html;

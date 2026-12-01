@@ -1,28 +1,28 @@
 /* Interactive Theory & Practice Book — Modern Sidebar Editorial Layout */
 :root {
-  --bg: #f8fafc;
+  --bg: #fafbfc;
   --surface: #ffffff;
   --ink: #0f172a;
   --sub: #475569;
   --faint: #64748b;
-  --blue: #0071e3;
-  --blue-d: #005bb5;
+  --blue: #04AA6D;
+  --blue-d: #059862;
   --accent: #0071e3;
   --accent-soft: #eef5ff;
   --card: #f1f5f9;
   --card2: #f8fafc;
   --line: #cbd5e1;
   --line2: #e2e8f0;
-  --green: #15803d;
+  --green: #047857;
   --green-bg: #ecfdf5;
   --red: #dc2626;
   --red-bg: #fef2f2;
   --amber: #b45309;
   --amber-bg: #fffbeb;
-  --sidebar-w: 300px;
-  --shadow: 0 4px 20px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
-  --shadow-hover: 0 12px 28px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --r: 16px;
+  --sidebar-w: 290px;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  --shadow-hover: 0 8px 20px rgba(15, 23, 42, 0.06);
+  --r: 14px;
 }
 
 /* Unit accent palette */
@@ -1231,6 +1231,210 @@ footer {
   padding: 28px 16px 8px;
   border-top: 1px solid var(--line2);
   margin-top: 42px;
+}
+
+/* ---------- Interactive Coding Games (Grid Garden & Flexbox Pond) ---------- */
+.act-card {
+  background: #ffffff;
+  border: 1px solid var(--line2);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+.act-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.act-lvl-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.act-lvl-btn {
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--sub);
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 2rem;
+}
+.act-lvl-btn:hover { border-color: #04AA6D; color: #04AA6D; }
+.act-lvl-btn.on { background: #0f172a; border-color: #0f172a; color: #ffffff; }
+.act-lvl-btn.done:not(.on) { border-color: #04AA6D; background: #ecfdf5; color: #047857; }
+
+.act-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+@media (max-width: 840px) {
+  .act-split { grid-template-columns: 1fr; }
+}
+
+.gg-editor {
+  display: flex;
+  flex-direction: column;
+  background: #f8fafc;
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  padding: 12px;
+}
+.gg-code-ro {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475569;
+  white-space: pre-wrap;
+}
+.gg-input {
+  width: 100%;
+  margin: 6px 0;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.gg-input:focus { border-color: #04AA6D; outline: none; }
+
+.act-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.gg-board {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  max-height: 360px;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 3px solid #6b4423;
+  background: #8b5a2b;
+}
+.gg-soil, .gg-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 20%);
+  grid-template-rows: repeat(5, 20%);
+}
+.gg-cell {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.gg-carrot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  z-index: 2;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+.gg-water {
+  background: rgba(14, 165, 233, 0.72);
+  border: 2px solid #38bdf8;
+  border-radius: 8px;
+  margin: 4px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.gg-water.won {
+  background: rgba(4, 170, 109, 0.78);
+  border-color: #6ee7b7;
+}
+
+.fx-board {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #0284c7;
+  background: linear-gradient(135deg, #0ea5e9, #0369a1);
+}
+.fx-layer {
+  position: absolute;
+  inset: 14px;
+  gap: 10px;
+}
+.fx-pad {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(22, 163, 74, 0.85);
+  border: 2px dashed #bbf7d0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+.fx-frog {
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  z-index: 2;
+  transition: transform 0.2s ease;
+}
+.fx-frog.won { transform: scale(1.16); }
+
+/* ---------- VS Code Extensions Section ---------- */
+.ext-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ext-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ext-top h4 { margin: 0; }
+.ext-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: #ecfdf5;
+  color: #047857;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.ext-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  align-items: center;
+}
+.btn.small {
+  padding: 5px 12px;
+  font-size: 12.5px;
+  min-height: 1.9rem;
 }
 
 /* ---------- Responsive Breakpoints ---------- */

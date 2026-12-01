@@ -54,6 +54,8 @@ with sync_playwright() as p:
         for url in [
             "http://localhost:8765/web-dev-g2/#overview",
             "http://localhost:8765/web-dev-g2/#unit10/u10l1/1",
+            "http://localhost:8765/web-dev-g2/#activities",
+            "http://localhost:8765/web-dev-g2/#extensions",
             "http://localhost:8765/web-dev-g2/#glossary",
             "http://localhost:8765/web-dev-g2/playground.html",
         ]:
@@ -85,6 +87,38 @@ with sync_playwright() as p:
             page.get_by_role("button", name="✕ Exit Fullscreen").click()
 
     page.set_viewport_size({"width": 1440, "height": 900})
+
+    # Verify W3Schools Tryit features (Run, Stack, Dark toggle)
+    page.goto("http://localhost:8765/web-dev-g2/#unit9/u9l1/0", wait_until="domcontentloaded")
+    page.wait_for_timeout(150)
+    page.get_by_role("button", name="Run ❯").click()
+    page.get_by_role("button", name="⊟ Stack").click()
+    assert "stacked" in (page.locator(".lc-main").get_attribute("class") or "")
+    page.get_by_role("button", name="◫ Side").click()
+    page.get_by_role("button", name="◐ Dark").click()
+    assert "dark-ed" in (page.locator(".lc-card").get_attribute("class") or "")
+
+    # Verify Activities (Grid Garden & Flexbox Pond)
+    page.goto("http://localhost:8765/web-dev-g2/#activities", wait_until="domcontentloaded")
+    page.wait_for_timeout(150)
+    assert page.locator(".gg-board").is_visible(), "Missing Grid Garden board"
+    assert page.locator(".fx-board").is_visible(), "Missing Flexbox Pond board"
+    page.locator(".act-card").nth(0).get_by_role("button", name="Show Solution").click()
+    page.wait_for_timeout(150)
+    assert "Level Cleared" in page.locator(".act-card").nth(0).locator(".vis-status").inner_text()
+    page.locator(".act-card").nth(1).get_by_role("button", name="Show Solution").click()
+    page.wait_for_timeout(150)
+    assert "Level Cleared" in page.locator(".act-card").nth(1).locator(".vis-status").inner_text()
+
+    # Verify VS Code Extensions & Emmet section
+    page.goto("http://localhost:8765/web-dev-g2/#extensions", wait_until="domcontentloaded")
+    page.wait_for_timeout(150)
+    ext_total = page.locator(".ext-card").count()
+    assert ext_total == 10, f"Expected 10 extensions, got {ext_total}"
+    page.get_by_role("button", name="JavaScript", exact=True).click()
+    assert page.locator(".ext-card").count() == 2
+    page.get_by_role("button", name="ul>li*3", exact=True).click()
+    assert "<ul>" in page.locator(".vis-code-live").inner_text()
 
     # Verify visual lab widgets render & respond across all 4 units
     for v_url, btn_label in [

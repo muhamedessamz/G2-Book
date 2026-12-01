@@ -164,7 +164,7 @@
     }
 
     function syncHash() {
-      if (state.tab === 'overview' || state.tab === 'glossary') {
+      if (['overview', 'glossary', 'activities', 'extensions'].includes(state.tab)) {
         history.replaceState(null, '', `#${state.tab}`);
       } else {
         const u = findUnit(state.tab);
@@ -182,7 +182,7 @@
     function readHash() {
       const h = (location.hash || '').replace(/^#/, '');
       if (!h || h === 'overview') { state.tab = 'overview'; return; }
-      if (h === 'glossary') { state.tab = 'glossary'; return; }
+      if (['glossary', 'activities', 'extensions'].includes(h)) { state.tab = h; return; }
       const [uid, lid, tidx] = h.split('/');
       const u = findUnit(uid);
       if (!u) { state.tab = 'overview'; return; }
@@ -371,6 +371,26 @@
           navList.append(grp);
         });
 
+        if (!q || 'activities games grid garden flexbox'.includes(q)) {
+          const actBtn = el('button', `sb-item ${state.tab === 'activities' ? 'on' : ''}`, [
+            el('span', '', 'Coding Games'),
+            el('span', 'sb-l-cnt', 'Grid & Flex'),
+          ]);
+          actBtn.type = 'button';
+          actBtn.onclick = () => navigateTo('activities');
+          navList.append(actBtn);
+        }
+
+        if (!q || 'extensions vscode emmet live server prettier'.includes(q)) {
+          const extBtn = el('button', `sb-item ${state.tab === 'extensions' ? 'on' : ''}`, [
+            el('span', '', 'VS Code Extensions'),
+            el('span', 'sb-l-cnt', '10 tools'),
+          ]);
+          extBtn.type = 'button';
+          extBtn.onclick = () => navigateTo('extensions');
+          navList.append(extBtn);
+        }
+
         if (!q || 'glossary'.includes(q)) {
           const glBtn = el('button', `sb-item ${state.tab === 'glossary' ? 'on' : ''}`, [
             el('span', '', 'Terminology Glossary'),
@@ -412,6 +432,10 @@
       let rightChipText = `${pct}% Complete`;
       if (state.tab === 'glossary') {
         crumbText = `Glossary (${GLOSSARY.length} terms)`;
+      } else if (state.tab === 'activities') {
+        crumbText = 'Coding Games & Activities (Grid Garden · Flexbox Pond)';
+      } else if (state.tab === 'extensions') {
+        crumbText = 'Useful VS Code Extensions & Emmet';
       } else if (state.tab.startsWith('unit')) {
         const u = findUnit(state.tab);
         const l = u && u.lessons[state.lessonIdx];
@@ -455,9 +479,13 @@
         resBtn.onclick = () => navigateTo(prog.lastLoc.unitId, prog.lastLoc.lessonIdx || 0, prog.lastLoc.topicIdx ?? 0);
         heroActs.push(resBtn);
       }
-      const sandboxLink = el('a', 'btn ghost', '</> Open Free Compiler');
-      sandboxLink.href = 'playground.html';
-      heroActs.push(sandboxLink);
+      const actBtn = el('button', 'btn ghost', 'Play Grid Garden & Flexbox →');
+      actBtn.type = 'button';
+      actBtn.onclick = () => navigateTo('activities');
+      const extBtn = el('button', 'btn ghost', 'VS Code Extensions →');
+      extBtn.type = 'button';
+      extBtn.onclick = () => navigateTo('extensions');
+      heroActs.push(actBtn, extBtn);
 
       const hero = el('div', 'hero-card', [
         el('div', 'eyebrow', 'WE Applied Technology Schools · Grade 2 · Semester 1'),
@@ -873,6 +901,8 @@
       const ctxbar = renderCtxBar(shell);
       let page;
       if (state.tab === 'glossary') page = renderGlossary();
+      else if (state.tab === 'activities' && window.InteractiveActivities) page = window.InteractiveActivities.renderActivitiesPage(navigateTo);
+      else if (state.tab === 'extensions' && window.InteractiveActivities) page = window.InteractiveActivities.renderExtensionsPage();
       else if (state.tab.startsWith('unit')) page = renderUnitPage();
       else page = renderOverview();
 
