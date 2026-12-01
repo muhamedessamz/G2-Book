@@ -199,33 +199,6 @@ code {
   outline: none;
 }
 
-.sb-prog {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.sb-prog-top {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--faint);
-}
-.sb-prog-top b { color: var(--blue); font-weight: 700; }
-.sb-prog-bar {
-  height: 4px;
-  background: var(--line2);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.sb-prog-bar i {
-  display: block;
-  height: 100%;
-  background: #04AA6D;
-  border-radius: 999px;
-  transition: width 0.35s ease;
-}
-
 .sb-nav {
   flex: 1;
   overflow-y: auto;

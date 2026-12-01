@@ -259,9 +259,6 @@
     }
 
     function renderSidebar(shell) {
-      const doneTopics = Object.keys(prog.topicsDone).length;
-      const pct = totals.totalTopics ? Math.round((doneTopics / totals.totalTopics) * 100) : 0;
-
       const sb = el('aside', 'sidebar');
       sb.setAttribute('aria-label', 'Book Navigation');
 
@@ -284,13 +281,6 @@
         applyShellClasses(shell);
       };
 
-      const barFill = el('i');
-      barFill.style.width = `${pct}%`;
-      const progBox = el('div', 'sb-prog', [
-        el('div', 'sb-prog-top', [el('span', '', `${doneTopics}/${totals.totalTopics} topics`), el('b', '', `${pct}%`)]),
-        el('div', 'sb-prog-bar', barFill),
-      ]);
-
       const searchInp = document.createElement('input');
       searchInp.className = 'sb-search';
       searchInp.type = 'search';
@@ -305,7 +295,6 @@
       const head = el('div', 'sb-head', [
         el('div', 'sb-brand-row', [brand, closeBtn]),
         searchWrap,
-        progBox,
       ]);
 
       const navList = el('nav', 'sb-nav');
