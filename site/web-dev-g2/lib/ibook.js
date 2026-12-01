@@ -269,7 +269,10 @@
 
     // Build global search index for Ctrl+K Command Palette
     const searchIndex = [
-      { kind: 'Page', title: 'Book Overview', sub: 'Home · Units 9–12', go: () => navigateTo('overview') },
+      { kind: 'Home', title: 'Landing Page', sub: 'Choose Textbook, General Topics, or Curriculum Extras', go: () => navigateTo('home') },
+      { kind: 'Page', title: 'Book Overview', sub: 'Official Textbook · Units 9–12', go: () => navigateTo('overview') },
+      { kind: 'General', title: 'General Web & Programming Topics (8)', sub: 'Beyond the Book · DNS, Git, Accessibility, SEO, Deploy...', go: () => navigateTo('general') },
+      { kind: 'Extras', title: 'Curriculum Extra Topics (12)', sub: 'Optional Deep-Dives Extending Units 9–12', go: () => navigateTo('extras') },
       { kind: 'Page', title: 'Field Training & Build It (10 Projects)', sub: '12 Lab Sessions + Git Simulator', go: () => navigateTo('training') },
       { kind: 'Page', title: 'Exams, Bug Hunt (22) & Predict Output (20)', sub: 'Unit 9–12 Assessments & Assignments', go: () => navigateTo('exams') },
       { kind: 'Games', title: 'Coding Games & Activities (11 Studios)', sub: 'Selectors, Grid Garden, Flexbox Pond, Shape Battle, JS Bot...', go: () => navigateTo('activities') },
@@ -278,6 +281,26 @@
       { kind: 'Ref', title: `Glossary (${GLOSSARY.length} Terms)`, sub: 'Quick web development definitions', go: () => navigateTo('glossary') },
       { kind: 'Studio', title: 'WebDev G2 Studio · Free Code Compiler', sub: 'HTML · CSS · JS · Bootstrap 5 sandbox', go: () => { location.href = 'playground.html'; } },
     ];
+    if (window.BEYOND_BOOK) {
+      window.BEYOND_BOOK.generalTopics.forEach(g => {
+        searchIndex.push({
+          kind: 'General',
+          title: g.title,
+          sub: `${g.category} · ${g.arTitle}`,
+          hay: `${g.title} ${g.arTitle} ${g.category} ${g.summary}`.toLowerCase(),
+          go: () => openGeneralTopic(g.id),
+        });
+      });
+      window.BEYOND_BOOK.curriculumExtras.forEach(x => {
+        searchIndex.push({
+          kind: `Extra U${x.unitNumber}`,
+          title: x.title,
+          sub: `Extends ${x.parentRoute.label}`,
+          hay: `${x.title} ${x.arTitle} ${x.summary} ${x.parentRoute.label}`.toLowerCase(),
+          go: () => openExtraTopic(x.id, null),
+        });
+      });
+    }
     BOOK.units.forEach(u => {
       u.lessons.forEach((l, li) => {
         l.topics.forEach((tp, ti) => {
@@ -396,7 +419,11 @@
     });
 
     const state = {
-      tab: 'overview',
+      tab: 'home',
+      subId: null,
+      returnTo: null,
+      genCat: 'All',
+      extraUnit: 'All',
       lessonIdx: 0,
       topicIdx: 0,
       glossCat: 'All',
@@ -415,7 +442,14 @@
     }
 
     function syncHash() {
-      if (['overview', 'glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap'].includes(state.tab)) {
+      if (state.tab === 'home') {
+        history.replaceState(null, '', '#home');
+      } else if (state.tab === 'general' && state.subId) {
+        history.replaceState(null, '', `#general/${state.subId}`);
+      } else if (state.tab === 'extra' && state.subId) {
+        const suffix = state.returnTo ? `?from=${state.returnTo.unitId}/${state.returnTo.lessonIdx}/${state.returnTo.topicIdx}` : '';
+        history.replaceState(null, '', `#extra/${state.subId}${suffix}`);
+      } else if (['overview', 'glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap', 'general', 'extras'].includes(state.tab)) {
         history.replaceState(null, '', `#${state.tab}`);
       } else {
         const u = findUnit(state.tab);
@@ -431,12 +465,42 @@
     }
 
     function readHash() {
-      const h = (location.hash || '').replace(/^#/, '');
-      if (!h || h === 'overview') { state.tab = 'overview'; return; }
-      if (['glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap'].includes(h)) { state.tab = h; return; }
+      const raw = (location.hash || '').replace(/^#/, '');
+      const [h, qs] = raw.split('?');
+      state.subId = null;
+      if (!h || h === 'home') { state.tab = 'home'; return; }
+      if (h === 'overview') { state.tab = 'overview'; return; }
+      if (['glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap', 'general', 'extras'].includes(h)) {
+        state.tab = h;
+        return;
+      }
+      if (h.startsWith('general/')) {
+        state.tab = 'general';
+        state.subId = h.slice('general/'.length);
+        return;
+      }
+      if (h.startsWith('extra/')) {
+        state.tab = 'extra';
+        state.subId = h.slice('extra/'.length);
+        if (qs && qs.startsWith('from=')) {
+          const [fUid, fLi, fTi] = qs.slice(5).split('/');
+          const fu = findUnit(fUid);
+          const li = parseInt(fLi || '0', 10);
+          const ti = parseInt(fTi || '0', 10);
+          if (fu && fu.lessons[li] && fu.lessons[li].topics[ti]) {
+            state.returnTo = {
+              unitId: fu.id,
+              lessonIdx: li,
+              topicIdx: ti,
+              label: `Unit ${fu.number} · L${fu.lessons[li].lessonNumber} · ${fu.lessons[li].topics[ti].title.replace(/^\d+\.\s*/, '')}`,
+            };
+          }
+        }
+        return;
+      }
       const [uid, lid, tidx] = h.split('/');
       const u = findUnit(uid);
-      if (!u) { state.tab = 'overview'; return; }
+      if (!u) { state.tab = 'home'; return; }
       state.tab = u.id;
       state.openUnits = { [u.id]: true };
       const li = lid ? u.lessons.findIndex(l => l.id === lid) : 0;
@@ -452,9 +516,29 @@
 
     function navigateTo(tab, lessonIdx = 0, topicIdx = 0) {
       state.tab = tab;
+      state.subId = null;
       state.lessonIdx = lessonIdx;
       state.topicIdx = topicIdx;
       if (tab.startsWith('unit')) state.openUnits = { [tab]: true };
+      state.sbMobileOpen = false;
+      syncHash();
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function openGeneralTopic(id) {
+      state.tab = 'general';
+      state.subId = id;
+      state.sbMobileOpen = false;
+      syncHash();
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function openExtraTopic(id, returnTo) {
+      state.tab = 'extra';
+      state.subId = id;
+      state.returnTo = returnTo || null;
       state.sbMobileOpen = false;
       syncHash();
       render();
@@ -509,7 +593,7 @@
         ]),
       ]);
       brand.type = 'button';
-      brand.onclick = () => navigateTo('overview');
+      brand.onclick = () => navigateTo('home');
 
       const closeBtn = el('button', 'sb-close-btn', '✕');
       closeBtn.type = 'button';
@@ -568,8 +652,11 @@
         const q = state.sbQuery.trim().toLowerCase();
         navList.replaceChildren();
 
-        if (!q || 'overview home'.includes(q)) {
-          navList.append(makeNavRow('overview', 'Book Overview', '', 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'));
+        if (!q || 'home landing start'.includes(q)) {
+          navList.append(makeNavRow('home', 'Home', '', 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'));
+        }
+        if (!q || 'overview book units'.includes(q)) {
+          navList.append(makeNavRow('overview', 'Book Overview', 'U9–12', 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z'));
         }
 
         const unitMatches = [];
@@ -656,6 +743,20 @@
           });
         }
 
+        const beyondRows = [];
+        if (window.BEYOND_BOOK) {
+          if (!q || 'general topics beyond dns git seo accessibility deploy devtools'.includes(q)) {
+            beyondRows.push(makeNavRow('general', 'General Topics', String(window.BEYOND_BOOK.generalTopics.length), 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 6v4l3 3'));
+          }
+          if (!q || 'extra curriculum deep dives clamp fetch localstorage container offcanvas'.includes(q)) {
+            beyondRows.push(makeNavRow('extras', 'Curriculum Extras', String(window.BEYOND_BOOK.curriculumExtras.length), 'M13 2L3 14h9l-1 8 10-12h-9l1-8z'));
+          }
+        }
+        if (beyondRows.length) {
+          navList.append(el('div', 'sb-sec-lbl', 'Beyond the Book'));
+          beyondRows.forEach(r => navList.append(r));
+        }
+
         const practiceRows = [];
         if (!q || 'field training labs sessions git deployment projects'.includes(q)) {
           practiceRows.push(makeNavRow('training', 'Field Training', '12 labs', 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3'));
@@ -729,6 +830,12 @@
         crumbText = 'Useful VS Code Extensions & Emmet';
       } else if (state.tab === 'bootstrap') {
         crumbText = 'Bootstrap 5 Official Docs Cheat Sheet (v5.3.3)';
+      } else if (state.tab === 'general') {
+        const g = state.subId && window.BEYOND_BOOK ? window.BEYOND_BOOK.findGeneral(state.subId) : null;
+        crumbText = g ? `General Topics › ${g.title}` : 'Beyond the Book › General Topics';
+      } else if (state.tab === 'extras' || state.tab === 'extra') {
+        const ex = state.subId && window.BEYOND_BOOK ? window.BEYOND_BOOK.findExtra(state.subId) : null;
+        crumbText = ex ? `Curriculum Extra › ${ex.title}` : 'Beyond the Book › Curriculum Extras';
       } else if (state.tab.startsWith('unit')) {
         const u = findUnit(state.tab);
         const l = u && u.lessons[state.lessonIdx];
@@ -1200,6 +1307,28 @@
 
       if (tp.videoPosition !== 'beforeLab') sec.append(videoSlot);
 
+      // Subtle optional "Beyond the Book" card linking to related Curriculum Extra topic(s)
+      const linkedExtras = window.BEYOND_BOOK ? window.BEYOND_BOOK.getExtrasForTopic(topicKey) : [];
+      linkedExtras.forEach(ex => {
+        const goBtn = el('button', 'btn ghost small', 'Explore Extra Topic →');
+        goBtn.type = 'button';
+        goBtn.onclick = () => openExtraTopic(ex.id, {
+          unitId: unit.id,
+          lessonIdx: state.lessonIdx,
+          topicIdx: idx,
+          label: `Unit ${unit.number} · L${lesson.lessonNumber} · ${tp.title.replace(/^\d+\.\s*/, '')}`,
+        });
+        const card = el('aside', 'extra-link-card', [
+          el('div', 'elc-body', [
+            el('div', 'elc-kicker', 'BEYOND THE BOOK · OPTIONAL EXTRA · خارج المنهج'),
+            el('b', 'elc-title', ex.title),
+            el('p', 'elc-sub sub small', ex.summary),
+          ]),
+          goBtn,
+        ]);
+        sec.append(card);
+      });
+
       return sec;
     }
 
@@ -1405,8 +1534,379 @@
       return wrap;
     }
 
+    function renderLandingPage() {
+      const page = el('div', 'landing-shell');
+
+      // Lightweight top bar
+      const cmdkBtn = el('button', 'ctx-pref-btn ctx-cmdk-btn', [
+        document.createTextNode('Search '),
+        el('kbd', 'ctx-kbd', 'Ctrl K'),
+      ]);
+      cmdkBtn.type = 'button';
+      cmdkBtn.onclick = () => openCommandPalette();
+
+      const themeBtn = el('button', 'ctx-pref-btn', prefs.darkMode ? '☀️ Light' : '🌙 Dark');
+      themeBtn.type = 'button';
+      themeBtn.setAttribute('aria-label', 'Toggle dark theme');
+      themeBtn.onclick = () => {
+        prefs.darkMode = !prefs.darkMode;
+        if (prefs.darkMode) document.documentElement.dataset.theme = 'dark';
+        else delete document.documentElement.dataset.theme;
+        savePrefs(prefs);
+        render();
+      };
+
+      const openBookBtn = el('button', 'btn small', 'Open Textbook →');
+      openBookBtn.type = 'button';
+      openBookBtn.onclick = () => navigateTo('overview');
+
+      const nav = el('header', 'landing-nav', [
+        el('div', 'landing-nav-in', [
+          el('div', 'landing-brand', [
+            brandLogoMark(34),
+            el('div', '', [
+              el('b', 'landing-brand-name', [document.createTextNode('WebDev '), el('span', 'sb-brand-pill', 'G2')]),
+              el('div', 'sub small', 'Grade 2 Interactive Reference'),
+            ]),
+          ]),
+          el('div', 'landing-nav-r', [cmdkBtn, themeBtn, openBookBtn]),
+        ]),
+      ]);
+
+      // Calm hero
+      const startBtn = el('button', 'btn', 'Open Official Textbook (Units 9–12) →');
+      startBtn.type = 'button';
+      startBtn.onclick = () => navigateTo('overview');
+
+      const compBtn = el('a', 'btn ghost', 'Live Code Compiler ↗');
+      compBtn.href = 'playground.html';
+
+      const heroActions = [startBtn, compBtn];
+      if (prefs.lastLoc) {
+        const contBtn = el('button', 'btn ghost', `Continue: ${prefs.lastLoc.label} →`);
+        contBtn.type = 'button';
+        contBtn.onclick = () => navigateTo(prefs.lastLoc.unitId, prefs.lastLoc.lessonIdx, prefs.lastLoc.topicIdx);
+        heroActions.push(contBtn);
+      }
+
+      const hero = el('section', 'landing-hero', [
+        el('span', 'landing-pill', 'APPLIED TECHNOLOGY SCHOOLS · GRADE 2 · UNITS 9–12'),
+        el('h1', '', 'Web & Programming Development — Grade 2'),
+        el('p', 'landing-lede', 'Choose your learning track: study the official Grade 2 textbook with Arabic explanations and live labs, explore general web topics beyond the book, or dive into optional curriculum extensions.'),
+        el('p', 'landing-ar', 'اختر مسارك بكل هدوء: المنهج الرسمي الكامل (الوحدات 9–12)، أو مواضيع عامة مجمّعة في البرمجة والويب، أو إضافات اختيارية مكملة لدروس الكتاب.'),
+        el('div', 'landing-cta-row', heroActions),
+      ]);
+      hero.querySelector('.landing-ar').dir = 'rtl';
+      hero.querySelector('.landing-ar').lang = 'ar';
+
+      const genCount = window.BEYOND_BOOK ? window.BEYOND_BOOK.generalTopics.length : 0;
+      const exCount = window.BEYOND_BOOK ? window.BEYOND_BOOK.curriculumExtras.length : 0;
+
+      // 3 Primary Pathway Cards
+      const makePathCard = (kicker, title, arSub, desc, meta, btnLabel, onClick, accentCls) => {
+        const b = el('button', 'btn ghost small lp-btn', btnLabel);
+        b.type = 'button';
+        b.onclick = onClick;
+        const arEl = el('div', 'lp-ar', arSub);
+        arEl.dir = 'rtl';
+        arEl.lang = 'ar';
+        const c = el('article', `lp-card ${accentCls || ''}`, [
+          el('div', 'lp-kicker', kicker),
+          el('h2', '', title),
+          arEl,
+          el('p', 'sub small', desc),
+          el('div', 'lp-foot', [el('span', 'lp-meta', meta), b]),
+        ]);
+        c.onclick = e => { if (e.target.tagName !== 'BUTTON') onClick(); };
+        return c;
+      };
+
+      const paths = el('section', 'landing-paths', [
+        makePathCard(
+          'OFFICIAL CURRICULUM',
+          'Grade 2 Textbook',
+          'المنهج الدراسي الرسمي (الوحدات 9–12)',
+          'All 20 lessons & 109 topics with Student Guide theory, Arabic explanations, embedded videos, visual labs, and live code compiler.',
+          `4 Units · ${totals.totalTopics} Topics · ${totals.totalQuestions} Qs`,
+          'Enter Textbook →',
+          () => navigateTo('overview'),
+          'lp-primary'
+        ),
+        makePathCard(
+          'BEYOND THE BOOK · PART 1',
+          'General Web Topics',
+          'مواضيع عامة مجمّعة في البرمجة والويب',
+          'Essential developer knowledge outside the textbook: DNS & HTTPS, Git & GitHub, Accessibility, SEO, Free Deployment, Clean Code, and DevTools.',
+          `${genCount} General Topics · Arabic + Live Code`,
+          'Explore General →',
+          () => navigateTo('general'),
+          'lp-general'
+        ),
+        makePathCard(
+          'BEYOND THE BOOK · PART 2',
+          'Curriculum Extra Topics',
+          'مواضيع إضافية مكملة لدروس المنهج',
+          'Optional deep-dives extending specific lessons without cluttering the book: CSS variables, clamp(), @container, fetch(), localStorage, and BS5 Dark Mode.',
+          `${exCount} Extra Deep-Dives · Linked to Units 9–12`,
+          'Browse Extras →',
+          () => navigateTo('extras'),
+          'lp-extras'
+        ),
+      ]);
+
+      // Quick tools strip
+      const quickLinks = [
+        ['Coding Games (11)', () => navigateTo('activities')],
+        ['Bootstrap 5 Docs (16)', () => navigateTo('bootstrap')],
+        ['Field Training (12 Labs)', () => navigateTo('training')],
+        ['Exams & Bug Hunt', () => navigateTo('exams')],
+        [`Glossary (${GLOSSARY.length})`, () => navigateTo('glossary')],
+      ].map(([lbl, fn]) => {
+        const b = el('button', 'landing-qchip', lbl);
+        b.type = 'button';
+        b.onclick = fn;
+        return b;
+      });
+
+      const quickSec = el('section', 'landing-quick', [
+        el('div', 'landing-quick-lbl', 'Quick Practice & Reference'),
+        el('div', 'landing-quick-row', quickLinks),
+      ]);
+
+      const main = el('main', 'landing-main', [
+        hero,
+        paths,
+        quickSec,
+        el('footer', '', 'Web & Programming Development · Grade 2 — Applied Technology Schools'),
+      ]);
+
+      page.append(nav, main);
+      return page;
+    }
+
+    function renderBeyondDetailPage(item, isExtra) {
+      const wrap = el('div', 'wrap');
+      const backTarget = isExtra
+        ? (state.returnTo || item.parentRoute)
+        : null;
+
+      const makeReturnBar = () => {
+        const bar = el('div', 'return-bar');
+        const primaryBack = el('button', 'btn small', isExtra
+          ? `← Back to ${backTarget.label}`
+          : '← Back to General Topics');
+        primaryBack.type = 'button';
+        primaryBack.onclick = () => {
+          if (isExtra && backTarget) {
+            navigateTo(backTarget.unitId, backTarget.lessonIdx, backTarget.topicIdx);
+          } else {
+            navigateTo('general');
+          }
+        };
+        bar.append(primaryBack);
+
+        if (isExtra) {
+          const allEx = el('button', 'btn ghost small', 'All Curriculum Extras');
+          allEx.type = 'button';
+          allEx.onclick = () => navigateTo('extras');
+          bar.append(allEx);
+        } else {
+          const homeBtn = el('button', 'btn ghost small', 'Home');
+          homeBtn.type = 'button';
+          homeBtn.onclick = () => navigateTo('home');
+          bar.append(homeBtn);
+        }
+        return bar;
+      };
+
+      const arTitleEl = el('p', 'beyond-ar-title', item.arTitle);
+      arTitleEl.dir = 'rtl';
+      arTitleEl.lang = 'ar';
+
+      const hero = el('div', 'hero', [
+        el('div', 'eyebrow', isExtra
+          ? `CURRICULUM EXTRA · EXTENDS UNIT ${item.unitNumber} · خارج المنهج`
+          : `GENERAL TOPIC · ${item.category.toUpperCase()} · خارج الكتاب`),
+        el('h1', '', item.title),
+        arTitleEl,
+        el('p', 'lede', item.summary),
+      ]);
+
+      const sec = el('section', 'block');
+      sec.append(
+        el('div', 'step-pill', '1. Learn'),
+        el('p', '', [renderRichText(item.explanation)])
+      );
+      const arExp = buildArabicToggleBlock(item.arExplanation, prefs.showArabicAll, 'شرح بالعربي');
+      if (arExp) sec.append(arExp);
+
+      if (item.keyPoints && item.keyPoints.length) {
+        sec.append(
+          el('h4', '', 'Key Takeaways'),
+          el('ul', 'tight', item.keyPoints.map(k => el('li', '', [renderRichText(k)])))
+        );
+        const arPts = buildArabicToggleBlock(item.arKeyPoints, prefs.showArabicAll, 'ملخص النقاط بالعربي');
+        if (arPts) sec.append(arPts);
+      }
+
+      if (item.code) {
+        sec.append(el('div', 'step-pill', '2. Try It Live'));
+        const compInst = LiveCompiler.createCompilerUI({
+          kicker: `Live Example · ${item.title}`,
+          hideKicker: true,
+          hidePrompt: true,
+          html: item.code.html || '',
+          css: item.code.css || '',
+          js: item.code.js || '',
+          tabs: item.code.tabs || ['html', 'css', 'js'],
+          defaultTab: item.code.defaultTab || 'html',
+          bootstrap: !!item.code.bootstrap,
+          showConsole: !!item.code.showConsole,
+        });
+        state.compInsts.push(compInst);
+        sec.append(compInst.el);
+        const arCode = buildArabicToggleBlock(item.arCode, prefs.showArabicAll, 'شرح الكود بالعربي');
+        if (arCode) sec.append(arCode);
+      }
+
+      if (item.tip) {
+        sec.append(el('div', 'note watch-callout', [el('b', '', 'Pro Tip: '), renderRichText(item.tip)]));
+      }
+
+      wrap.append(
+        makeReturnBar(),
+        hero,
+        sec,
+        makeReturnBar(),
+        el('footer', '', 'Beyond the Book · WebDev G2 Interactive Reference')
+      );
+      return wrap;
+    }
+
+    function renderGeneralHub() {
+      if (!window.BEYOND_BOOK) return renderOverview();
+      if (state.subId) {
+        const found = window.BEYOND_BOOK.findGeneral(state.subId);
+        if (found) return renderBeyondDetailPage(found, false);
+      }
+      const list = window.BEYOND_BOOK.generalTopics;
+      const cats = ['All', ...Array.from(new Set(list.map(g => g.category)))];
+      const wrap = el('div', 'wrap');
+
+      const arIntro = el('p', 'beyond-ar-title', 'مجموعة مواضيع عامة مهمة لأي مطور ويب — خارج إطار الكتاب الدراسي لتوسيع مداركك.');
+      arIntro.dir = 'rtl';
+      arIntro.lang = 'ar';
+
+      wrap.append(el('div', 'hero', [
+        el('div', 'eyebrow', 'BEYOND THE BOOK · PART 1'),
+        el('h1', '', `General Web & Programming Topics (${list.length})`),
+        arIntro,
+        el('p', 'lede', 'Standalone practical topics every web developer should know: DNS & HTTPS, Git & GitHub, Accessibility, SEO, Free Deployment, Clean Code, and DevTools.'),
+      ]));
+
+      const grid = el('div', 'beyond-grid');
+      const draw = () => {
+        const filtered = state.genCat === 'All' ? list : list.filter(g => g.category === state.genCat);
+        grid.replaceChildren(...filtered.map(g => {
+          const arT = el('div', 'bc-ar', g.arTitle);
+          arT.dir = 'rtl';
+          arT.lang = 'ar';
+          const btn = el('button', 'btn ghost small', 'Open Topic →');
+          btn.type = 'button';
+          btn.onclick = () => openGeneralTopic(g.id);
+          const card = el('article', 'beyond-card', [
+            el('span', 'gh-badge', g.category),
+            el('h3', '', g.title),
+            arT,
+            el('p', 'sub small', g.summary),
+            el('div', 'bc-foot', btn),
+          ]);
+          card.onclick = e => { if (e.target.tagName !== 'BUTTON') openGeneralTopic(g.id); };
+          return card;
+        }));
+      };
+      const filterBar = el('div', 'gloss-filters', makeSegGroup(cats, state.genCat, c => { state.genCat = c; draw(); }));
+      draw();
+
+      const backHome = el('button', 'btn ghost', '← Back to Home');
+      backHome.type = 'button';
+      backHome.onclick = () => navigateTo('home');
+      const toExtras = el('button', 'btn dark', 'Explore Curriculum Extras →');
+      toExtras.type = 'button';
+      toExtras.onclick = () => navigateTo('extras');
+
+      wrap.append(filterBar, grid, el('div', 'pagenav', [backHome, toExtras]), el('footer', '', 'Beyond the Book · General Topics · WebDev G2'));
+      return wrap;
+    }
+
+    function renderExtrasHub() {
+      if (!window.BEYOND_BOOK) return renderOverview();
+      if (state.tab === 'extra' && state.subId) {
+        const found = window.BEYOND_BOOK.findExtra(state.subId);
+        if (found) return renderBeyondDetailPage(found, true);
+      }
+      const list = window.BEYOND_BOOK.curriculumExtras;
+      const units = ['All', 'Unit 9', 'Unit 10', 'Unit 11', 'Unit 12'];
+      const wrap = el('div', 'wrap');
+
+      const arIntro = el('p', 'beyond-ar-title', 'مواضيع إضافية مكملة لدروس المنهج (خارج الكتاب) — مربوطة مباشرة بنهاية الدروس المرتبطة بها بدون تشتيت.');
+      arIntro.dir = 'rtl';
+      arIntro.lang = 'ar';
+
+      wrap.append(el('div', 'hero', [
+        el('div', 'eyebrow', 'BEYOND THE BOOK · PART 2'),
+        el('h1', '', `Curriculum Extra Topics (${list.length})`),
+        arIntro,
+        el('p', 'lede', 'Optional modern extensions to Units 9–12. Each extra topic also appears as a subtle card at the bottom of its matching textbook topic, with a one-click return button.'),
+      ]));
+
+      const grid = el('div', 'beyond-grid');
+      const draw = () => {
+        const filtered = state.extraUnit === 'All'
+          ? list
+          : list.filter(x => `Unit ${x.unitNumber}` === state.extraUnit);
+        grid.replaceChildren(...filtered.map(x => {
+          const arT = el('div', 'bc-ar', x.arTitle);
+          arT.dir = 'rtl';
+          arT.lang = 'ar';
+          const openBtn = el('button', 'btn ghost small', 'Explore Extra →');
+          openBtn.type = 'button';
+          openBtn.onclick = () => openExtraTopic(x.id, null);
+          const card = el('article', 'beyond-card', [
+            el('div', 'bc-top', [
+              el('span', 'gh-badge', `Extends Unit ${x.unitNumber}`),
+              el('span', 'sub small', x.parentRoute.label.split('·').slice(1).join('·').trim()),
+            ]),
+            el('h3', '', x.title),
+            arT,
+            el('p', 'sub small', x.summary),
+            el('div', 'bc-foot', openBtn),
+          ]);
+          card.onclick = e => { if (e.target.tagName !== 'BUTTON') openExtraTopic(x.id, null); };
+          return card;
+        }));
+      };
+      const filterBar = el('div', 'gloss-filters', makeSegGroup(units, state.extraUnit, u => { state.extraUnit = u; draw(); }));
+      draw();
+
+      const backHome = el('button', 'btn ghost', '← Back to Home');
+      backHome.type = 'button';
+      backHome.onclick = () => navigateTo('home');
+      const toBook = el('button', 'btn dark', 'Open Official Textbook →');
+      toBook.type = 'button';
+      toBook.onclick = () => navigateTo('overview');
+
+      wrap.append(filterBar, grid, el('div', 'pagenav', [backHome, toBook]), el('footer', '', 'Beyond the Book · Curriculum Extras · WebDev G2'));
+      return wrap;
+    }
+
     function render() {
       destroyCompilers();
+
+      if (state.tab === 'home') {
+        root.replaceChildren(renderLandingPage());
+        return;
+      }
 
       const shell = el('div', 'shell');
       if (state.tab.startsWith('unit')) {
@@ -1424,6 +1924,8 @@
       const ctxbar = renderCtxBar(shell);
       let page;
       if (state.tab === 'glossary') page = renderGlossary();
+      else if (state.tab === 'general') page = renderGeneralHub();
+      else if (state.tab === 'extras' || state.tab === 'extra') page = renderExtrasHub();
       else if (state.tab === 'training' && window.FieldTrainingModule) page = window.FieldTrainingModule.renderFieldTrainingPage(state.compInsts);
       else if (state.tab === 'exams' && window.AssessmentsModule) page = window.AssessmentsModule.renderExamsAndDebugPage(state.compInsts);
       else if (state.tab === 'activities' && window.InteractiveActivities) page = window.InteractiveActivities.renderActivitiesPage(navigateTo);

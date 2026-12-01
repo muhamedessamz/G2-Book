@@ -11,6 +11,37 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(f"PAGEERROR: {e}"))
     page.on("response", lambda r: errors.append(f"HTTP_{r.status}: {r.url}") if r.status >= 400 and not r.url.endswith("favicon.ico") else None)
 
+    # Verify Light Landing Page (root URL -> #home without sidebar)
+    page.goto("http://localhost:8765/web-dev-g2/", wait_until="networkidle")
+    assert page.locator(".landing-shell").is_visible(), "Root URL should open Light Landing Page"
+    assert page.locator(".landing-paths .lp-card").count() == 3, "Expected 3 pathway cards on Landing Page"
+    assert page.locator(".sidebar").count() == 0, "Sidebar should not clutter Landing Page"
+
+    # Verify General Topics Hub (#general) & Detail Page
+    page.goto("http://localhost:8765/web-dev-g2/#general", wait_until="domcontentloaded")
+    page.wait_for_timeout(120)
+    assert page.locator(".beyond-card").count() == 8, f"Expected 8 general topics, got {page.locator('.beyond-card').count()}"
+    page.locator(".beyond-card").first.click()
+    page.wait_for_timeout(140)
+    assert page.locator(".return-bar").count() >= 1, "Missing return bar on General Topic detail page"
+    assert page.locator(".lc-card").is_visible(), "Missing live compiler on General Topic detail page"
+
+    # Verify Curriculum Extras Hub (#extras) + Topic Bottom Card -> Extra -> Exact Return Flow
+    page.goto("http://localhost:8765/web-dev-g2/#extras", wait_until="domcontentloaded")
+    page.wait_for_timeout(120)
+    assert page.locator(".beyond-card").count() == 12, f"Expected 12 curriculum extras, got {page.locator('.beyond-card').count()}"
+
+    page.goto("http://localhost:8765/web-dev-g2/#unit10/u10l3/0", wait_until="domcontentloaded")
+    page.wait_for_timeout(140)
+    assert page.locator(".extra-link-card").is_visible(), "Missing subtle Extra Topic card at bottom of u10l3/0"
+    page.locator(".extra-link-card").get_by_role("button", name="Explore Extra Topic →").click()
+    page.wait_for_timeout(140)
+    assert "#extra/ex-fluid-clamp" in page.url, f"Expected #extra/ex-fluid-clamp, got {page.url}"
+    assert page.locator(".lc-card").is_visible(), "Missing live compiler on Extra Topic page"
+    page.locator(".return-bar button").first.click()
+    page.wait_for_timeout(140)
+    assert "#unit10/u10l3/0" in page.url, f"Return button did not go back to #unit10/u10l3/0, got {page.url}"
+
     page.goto("http://localhost:8765/web-dev-g2/#overview", wait_until="networkidle")
     assert page.locator(".hero-card h1, .hero h1").first.is_visible(), "Missing overview hero h1"
     unit_cards = page.locator("#overview .card, .wrap .grid .card").count()
@@ -72,7 +103,11 @@ with sync_playwright() as p:
     ]:
         page.set_viewport_size(vp)
         for url in [
+            "http://localhost:8765/web-dev-g2/#home",
             "http://localhost:8765/web-dev-g2/#overview",
+            "http://localhost:8765/web-dev-g2/#general",
+            "http://localhost:8765/web-dev-g2/#extras",
+            "http://localhost:8765/web-dev-g2/#extra/ex-fluid-clamp",
             "http://localhost:8765/web-dev-g2/#unit10/u10l1/1",
             "http://localhost:8765/web-dev-g2/#training",
             "http://localhost:8765/web-dev-g2/#exams",
