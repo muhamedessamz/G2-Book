@@ -37,7 +37,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -57,10 +57,10 @@ h4 { font-size: 16px; font-weight: 700; margin: 0 0 6px; }
 p { margin: 0 0 12px; }
 .sub { color: var(--sub); }
 .small { font-size: 13.5px; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
 code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.87em;
   background: var(--card);
   border: 1px solid var(--line2);
@@ -126,17 +126,30 @@ code {
 }
 
 .sb-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: #0f172a;
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 11.5px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  overflow: hidden;
+}
+.brand-svg {
+  display: block;
+  border-radius: 9px;
+}
+.sb-brand-pill {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  vertical-align: 1px;
 }
 
 .sb-brand-txt {
@@ -648,13 +661,53 @@ code {
 }
 
 .hero-card {
-  margin-top: 24px;
-  background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+  margin-top: 20px;
+  background-color: var(--surface);
+  background-image: radial-gradient(var(--line2) 1px, transparent 1px);
+  background-size: 20px 20px;
   border: 1px solid var(--line2);
-  border-radius: 22px;
-  padding: 30px 28px;
+  border-radius: 20px;
+  padding: 28px 28px;
   box-shadow: var(--shadow);
 }
+.hero-brand-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.hero-brand-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.hero-brand-name {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.hero-brand-name span {
+  color: #10b981;
+}
+.hero-brand-bar .eyebrow {
+  align-self: flex-start;
+  margin: 0;
+}
+.brand-spectrum {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  height: 3px;
+  max-width: 180px;
+  margin-top: 18px;
+}
+.brand-spectrum span { border-radius: 999px; display: block; height: 100%; }
+.brand-spectrum .bs-u9  { background: #0071e3; }
+.brand-spectrum .bs-u10 { background: #6d28d9; }
+.brand-spectrum .bs-u11 { background: #d97706; }
+.brand-spectrum .bs-u12 { background: #15803d; }
 
 .hero { padding: 26px 0 8px; }
 .eyebrow {
@@ -1941,10 +1994,16 @@ html[data-theme="dark"] .q,
 html[data-theme="dark"] .stat-card,
 html[data-theme="dark"] .picker-box,
 html[data-theme="dark"] .note,
-html[data-theme="dark"] .hero-card,
 html[data-theme="dark"] .opt,
 html[data-theme="dark"] .topic-pill {
   background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .hero-card {
+  background-color: var(--surface);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 20px 20px;
   color: var(--ink);
   border-color: var(--line);
 }

@@ -313,15 +313,25 @@
       shell.classList.toggle('sb-open-mobile', isMobileViewport() && state.sbMobileOpen);
     }
 
+    function brandLogoMark(size = 32) {
+      const img = document.createElement('img');
+      img.src = 'img/logo.svg?v=22';
+      img.alt = '';
+      img.width = size;
+      img.height = size;
+      img.className = 'brand-svg';
+      return img;
+    }
+
     function renderSidebar(shell) {
       const sb = el('aside', 'sidebar');
       sb.setAttribute('aria-label', 'Book Navigation');
 
       const brand = el('button', 'sb-brand', [
-        el('span', 'sb-logo', '</>'),
+        el('span', 'sb-logo', brandLogoMark(32)),
         el('span', 'sb-brand-txt', [
-          el('b', '', 'Web & Programming'),
-          el('span', '', 'Grade 2 · Reference Book'),
+          el('b', '', [document.createTextNode('WebDev '), el('span', 'sb-brand-pill', 'G2')]),
+          el('span', '', 'Interactive Textbook · U9–12'),
         ]),
       ]);
       brand.type = 'button';
@@ -597,11 +607,27 @@
       actBtn.onclick = () => navigateTo('activities');
       heroActs.push(ftBtn, actBtn);
 
+      const spectrum = el('div', 'brand-spectrum', [
+        el('span', 'bs-u9'),
+        el('span', 'bs-u10'),
+        el('span', 'bs-u11'),
+        el('span', 'bs-u12'),
+      ]);
+
+      const brandBar = el('div', 'hero-brand-bar', [
+        brandLogoMark(42),
+        el('div', 'hero-brand-meta', [
+          el('div', 'hero-brand-name', [document.createTextNode('WebDev '), el('span', '', 'G2')]),
+          el('div', 'eyebrow', bookMeta.subtitle || 'WE Applied Technology Schools · Grade 2 · Semester 1'),
+        ]),
+      ]);
+
       const hero = el('div', 'hero-card', [
-        el('div', 'eyebrow', bookMeta.subtitle || 'WE Applied Technology Schools · Grade 2 · Semester 1'),
+        brandBar,
         el('h1', '', bookMeta.title || 'Web & Programming Development'),
-        el('p', 'lede', 'Your open interactive Grade 2 reference & learning book. Browse any Unit, Lesson, or Topic freely, switch on Egyptian Arabic explanations whenever you want, experiment in the live compiler, and practice with real coding games.'),
+        el('p', 'lede', 'Your open interactive Grade 2 reference & learning book. Browse any Unit, Lesson, or Topic freely, switch on Arabic explanations whenever you want, experiment in the live compiler, and practice with real coding games.'),
         el('div', 'hero-actions', heroActs),
+        spectrum,
         el('div', 'stats-row', [
           ['4 Units', 'HTML5 · CSS3 · JS · Bootstrap 5'],
           ['20 Lessons', 'Step-by-step guided chapters'],
