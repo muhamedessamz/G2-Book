@@ -681,6 +681,28 @@
       compInsts.forEach(c => c.cleanup());
       compInsts.length = 0;
 
+      if (mode === 'assign') {
+        const blocks = UNIT_ASSIGNMENTS.map(a => {
+          const sec = el('section', 'block');
+          sec.append(el('div', 'ft-head', [
+            el('div', '', [el('div', 'kicker', `UNIT ${a.unit} ASSIGNMENT · ELZERO-STYLE PRACTICE`), el('h2', '', a.title), el('p', 'sub small', a.prompt)]),
+            el('span', 'ft-badge', `Unit ${a.unit}`),
+          ]));
+          const inst = window.LiveCompiler.createCompilerUI({
+            kicker: `Assignment · Unit ${a.unit}`,
+            prompt: a.prompt,
+            html: a.html, css: a.css, js: a.js,
+            bootstrap: !!a.bootstrap, showConsole: !!a.showConsole, defaultTab: a.defaultTab,
+            checks: a.checks, hint: a.hint, solution: a.solution, verify: a.verify,
+          });
+          compInsts.push(inst);
+          sec.append(inst.el);
+          return sec;
+        });
+        host.replaceChildren(...blocks);
+        return;
+      }
+
       if (mode === 'debug') {
         const blocks = DEBUG_LABS.map(d => {
           const sec = el('section', 'block');
@@ -862,7 +884,146 @@
       host.replaceChildren(unitPicker, examWrap);
     }
 
-    [['Unit Mastery Exams (4)', 'exams'], [`Spot & Fix the Bug (${DEBUG_LABS.length})`, 'debug'], [`Predict the Output (${PREDICT_ITEMS.length})`, 'predict']].forEach(([lbl, k]) => {
+    const UNIT_ASSIGNMENTS = [
+      {
+        id: 'asg9_1', unit: 9, title: 'Assignment 1 (Unit 9): Personal Profile Card',
+        prompt: 'Build an accessible semantic card with `<header>`, `<img>` (`alt` text), `<p>`, and `box-sizing: border-box`.',
+        html: '<header>\n  <h2>Student Bio</h2>\n</header>\n<!-- Add an <img> with alt and a <p class="bio"> -->',
+        css: '.bio { width: 260px; padding: 14px; border: 2px solid #2563eb; border-radius: 10px; /* Add box-sizing: border-box */ }',
+        js: '', defaultTab: 'html',
+        checks: ['Has <header>', '<img> has alt', '.bio box-sizing: border-box'],
+        hint: 'Add <img src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\'/%3E" alt="Avatar"> and <p class="bio">...</p> plus box-sizing: border-box; in CSS.',
+        solution: { html: '<header><h2>Student Bio</h2></header>\n<img src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'40\' height=\'40\'/%3E" alt="Avatar">\n<p class="bio">Building semantic HTML5 websites!</p>', css: '.bio { width: 260px; box-sizing: border-box; padding: 14px; border: 2px solid #2563eb; border-radius: 10px; }' },
+        verify: ({ doc, win }) => {
+          const img = doc && doc.querySelector('img');
+          const bio = doc && doc.querySelector('.bio');
+          const c1 = !!(doc && doc.querySelector('header'));
+          const c2 = !!(img && (img.getAttribute('alt') || '').trim());
+          const c3 = !!(bio && win && win.getComputedStyle(bio).boxSizing === 'border-box');
+          return { ok: c1 && c2 && c3, checks: [c1, c2, c3], msg: c1 && c2 && c3 ? 'Assignment 1 verified!' : 'Check header, img alt, and .bio border-box.' };
+        },
+      },
+      {
+        id: 'asg9_2', unit: 9, title: 'Assignment 2 (Unit 9): Feedback Table & Media Frame',
+        prompt: 'Build a `<table>` with `<caption>` and `<th colspan="2">` plus a `<video controls muted>` element.',
+        html: '<table>\n  <!-- Add caption and th colspan="2" -->\n  <tr><td>Topic</td><td>Done</td></tr>\n</table>\n<video width="220" controls></video>',
+        css: 'table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #94a3b8; padding: 6px; }',
+        js: '', defaultTab: 'html',
+        checks: ['table caption', 'th[colspan="2"]', 'video[controls][muted]'],
+        hint: 'Place <caption>Feedback</caption><tr><th colspan="2">Summary</th></tr> inside <table> and add muted to <video>.',
+        solution: { html: '<table>\n  <caption>Feedback</caption>\n  <tr><th colspan="2">Summary</th></tr>\n  <tr><td>Topic</td><td>Done</td></tr>\n</table>\n<video width="220" controls muted></video>' },
+        verify: ({ doc }) => {
+          const c1 = !!(doc && doc.querySelector('table caption'));
+          const c2 = !!(doc && doc.querySelector('table th[colspan="2"]'));
+          const c3 = !!(doc && doc.querySelector('video[controls][muted]'));
+          return { ok: c1 && c2 && c3, checks: [c1, c2, c3], msg: c1 && c2 && c3 ? 'Assignment 2 verified!' : 'Add caption, th colspan="2", and muted video.' };
+        },
+      },
+      {
+        id: 'asg10_1', unit: 10, title: 'Assignment 3 (Unit 10): Flexbox Centered Toolbar',
+        prompt: 'Lay out `.bar` horizontally with `justify-content: space-between; align-items: center;` and custom `:root --accent` color.',
+        html: '<div class="bar"><b>WE Labs</b><button>Start</button></div>',
+        css: ':root { /* Define --accent: #04AA6D; */ }\n.bar { display: flex; padding: 10px 14px; background: #0f172a; color: #fff; border-radius: 8px; }\nbutton { border: 0; color: #fff; padding: 6px 12px; border-radius: 6px; background: var(--accent, #64748b); }',
+        js: '', defaultTab: 'css',
+        checks: ['space-between', 'align-items: center', '--accent defined'],
+        hint: 'Define --accent: #04AA6D; in :root and add justify-content: space-between; align-items: center; in .bar.',
+        solution: { css: ':root { --accent: #04AA6D; }\n.bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #0f172a; color: #fff; border-radius: 8px; }\nbutton { border: 0; color: #fff; padding: 6px 12px; border-radius: 6px; background: var(--accent); }' },
+        verify: ({ doc, win }) => {
+          const b = doc && doc.querySelector('.bar');
+          const cs = b && win ? win.getComputedStyle(b) : null;
+          const acc = doc && win ? win.getComputedStyle(doc.documentElement).getPropertyValue('--accent').trim() : '';
+          const c1 = !!(cs && cs.justifyContent === 'space-between');
+          const c2 = !!(cs && cs.alignItems === 'center');
+          const c3 = acc.length > 0;
+          return { ok: c1 && c2 && c3, checks: [c1, c2, c3], msg: c1 && c2 && c3 ? 'Assignment 3 verified!' : 'Define --accent and set space-between + center.' };
+        },
+      },
+      {
+        id: 'asg10_2', unit: 10, title: 'Assignment 4 (Unit 10): Responsive Auto-Fit Portfolio Grid',
+        prompt: 'Make `.grid` wrap cleanly with `repeat(auto-fit, minmax(120px, 1fr))` and `gap: 12px;`.',
+        html: '<div class="grid"><div class="c">1</div><div class="c">2</div><div class="c">3</div><div class="c">4</div></div>',
+        css: '.grid { display: grid; grid-template-columns: 1fr; }\n.c { background: #ddd6fe; padding: 14px; border-radius: 8px; text-align: center; font-weight: 700; }',
+        js: '', defaultTab: 'css',
+        checks: ['repeat(auto-fit, minmax(...))', 'gap >= 10px'],
+        hint: 'Set grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px;.',
+        solution: { css: '.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }\n.c { background: #ddd6fe; padding: 14px; border-radius: 8px; text-align: center; font-weight: 700; }' },
+        verify: ({ css, doc, win }) => {
+          const cl = css.replace(/\/\*[\s\S]*?\*\//g, '');
+          const g = doc && doc.querySelector('.grid');
+          const c1 = /repeat\s*\(\s*auto-fit\s*,\s*minmax/.test(cl);
+          const c2 = !!(g && win && parseFloat(win.getComputedStyle(g).gap) >= 10);
+          return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Assignment 4 verified!' : 'Use repeat(auto-fit, minmax(...)) with gap >= 10px.' };
+        },
+      },
+      {
+        id: 'asg11_1', unit: 11, title: 'Assignment 5 (Unit 11): Array Filter, Map & Total Reduce',
+        prompt: 'Take `prices = [50, 120, 80, 200]`, filter items `>= 80`, add `10` tax to each via `.map()`, and sum via `.reduce()`. Render sum in `#tot`.',
+        html: '<p id="tot"></p>',
+        css: '',
+        js: 'const prices = [50, 120, 80, 200];\n// Calculate total of (>=80 with +10 tax) and set #tot.textContent',
+        defaultTab: 'js', showConsole: true,
+        checks: ['Uses filter, map, reduce', '#tot shows 430'],
+        hint: 'const total = prices.filter(p => p >= 80).map(p => p + 10).reduce((a, b) => a + b, 0); document.getElementById("tot").textContent = total;',
+        solution: { js: 'const prices = [50, 120, 80, 200];\nconst total = prices.filter(p => p >= 80).map(p => p + 10).reduce((a, b) => a + b, 0);\ndocument.getElementById("tot").textContent = total;\nconsole.log("Total:", total);' },
+        verify: ({ js, doc }) => {
+          const c1 = /\.filter\s*\(/.test(js) && /\.map\s*\(/.test(js) && /\.reduce\s*\(/.test(js);
+          const c2 = (doc ? doc.getElementById('tot')?.textContent.trim() : '') === '430';
+          return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Assignment 5 verified! (130+90+210 = 430)' : 'Chain .filter(), .map(), .reduce() and show 430 in #tot.' };
+        },
+      },
+      {
+        id: 'asg11_2', unit: 11, title: 'Assignment 6 (Unit 11): Safe Live DOM Counter',
+        prompt: 'Wire `#inc` click button to increment `count` (`let`) and display it cleanly via `#val.textContent`.',
+        html: '<span id="val">0</span> <button id="inc">+1</button>',
+        css: '',
+        js: 'let count = 0;\n// Wire #inc click listener updating #val.textContent',
+        defaultTab: 'js',
+        checks: ['Updates #val on click'],
+        hint: 'document.getElementById("inc").addEventListener("click", () => { count++; document.getElementById("val").textContent = count; });',
+        solution: { js: 'let count = 0;\ndocument.getElementById("inc").addEventListener("click", () => {\n  count += 1;\n  document.getElementById("val").textContent = count;\n});' },
+        verify: ({ doc }) => {
+          const btn = doc && doc.getElementById('inc');
+          const v = doc && doc.getElementById('val');
+          if (!btn || !v) return { ok: false, checks: [false], msg: 'Missing elements.' };
+          const before = +v.textContent;
+          btn.click();
+          const after = +v.textContent;
+          return { ok: after === before + 1, checks: [after === before + 1], msg: after === before + 1 ? 'Assignment 6 verified!' : 'Increment count and update #val on click.' };
+        },
+      },
+      {
+        id: 'asg12_1', unit: 12, title: 'Assignment 7 (Unit 12): Bootstrap 5 Feature Strip',
+        prompt: 'Create `.container > .row` with 3 responsive `.col-md-4` columns each holding a `.card.p-3`.',
+        bootstrap: true,
+        html: '<div class="container py-3">\n  <!-- Add .row with 3 .col-md-4 > .card.p-3 -->\n</div>',
+        css: '', js: '', defaultTab: 'html',
+        checks: ['.container .row', '3 .col-md-4 cards'],
+        hint: '<div class="row g-2"><div class="col-md-4"><div class="card p-3">1</div></div>...</div>',
+        solution: { html: '<div class="container py-3"><div class="row g-2">\n  <div class="col-md-4"><div class="card p-3">Fast</div></div>\n  <div class="col-md-4"><div class="card p-3">Clean</div></div>\n  <div class="col-md-4"><div class="card p-3">Responsive</div></div>\n</div></div>' },
+        verify: ({ doc }) => {
+          const c1 = !!(doc && doc.querySelector('.container .row'));
+          const c2 = (doc ? doc.querySelectorAll('.row .col-md-4 .card').length : 0) >= 3;
+          return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Assignment 7 verified!' : 'Add 3 .col-md-4 > .card inside .container .row.' };
+        },
+      },
+      {
+        id: 'asg12_2', unit: 12, title: 'Assignment 8 (Unit 12): Accessible Collapse Card',
+        prompt: 'Connect `<button data-bs-toggle="collapse" data-bs-target="#det">` to `<div id="det" class="collapse">`.',
+        bootstrap: true,
+        html: '<div class="container py-3">\n  <button class="btn btn-primary">Toggle Details</button>\n  <div id="det" class="mt-2 card p-3">Details inside!</div>\n</div>',
+        css: '', js: '', defaultTab: 'html',
+        checks: ['data-bs-toggle="collapse"', 'data-bs-target="#det"', '#det.collapse'],
+        hint: 'Add data-bs-toggle="collapse" data-bs-target="#det" on button and class="collapse mt-2 card p-3" on #det.',
+        solution: { html: '<div class="container py-3">\n  <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#det">Toggle Details</button>\n  <div id="det" class="collapse mt-2 card p-3">Details inside!</div>\n</div>' },
+        verify: ({ doc }) => {
+          const b = doc && doc.querySelector('button[data-bs-toggle="collapse"][data-bs-target="#det"]');
+          const d = doc && doc.querySelector('#det.collapse');
+          return { ok: !!(b && d), checks: [!!b, !!d], msg: (b && d) ? 'Assignment 8 verified!' : 'Wire Data API attributes and .collapse class.' };
+        },
+      },
+    ];
+
+    [['Unit Mastery Exams (4)', 'exams'], [`Spot & Fix the Bug (${DEBUG_LABS.length})`, 'debug'], [`Predict the Output (${PREDICT_ITEMS.length})`, 'predict'], [`Unit Assignments (${UNIT_ASSIGNMENTS.length})`, 'assign']].forEach(([lbl, k]) => {
       const b = el('button', k === mode ? 'on' : '', lbl);
       b.type = 'button';
       b.onclick = () => {

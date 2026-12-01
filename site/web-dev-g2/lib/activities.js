@@ -495,19 +495,21 @@
     const hero = el('div', 'hero', [
       el('div', 'eyebrow', 'INTERACTIVE CHALLENGES · UNITS 9–12'),
       el('h1', '', 'Coding Games & Activities'),
-      el('p', 'lede', '9 interactive visual studios for CSS Selectors, Grid Garden, Flexbox Pond, Declaration Deck, Shape Battle (Slide & Compare), Specificity Showdown, Fix the Page, JS Code Bot, and Bootstrap 5 Responsive Grids. Every level is open — practice freely.'),
+      el('p', 'lede', '11 interactive visual studios inspired by top web playgrounds: CSS Selectors, Grid Garden, Flexbox Pond, Declaration Deck, Shape Battle (Slide & Compare), Specificity Showdown, Eyeball Estimator, Render Match, Fix the Page, JS Code Bot, and Bootstrap Grids.'),
       progressLine,
     ]);
 
     const gamesList = el('div');
     const tabs = [
-      ['All (9 Games)', 'all'],
+      ['All (11 Games)', 'all'],
       ['CSS Selectors (U9–10)', 'sel'],
       ['Grid Garden (U10)', 'grid'],
       ['Flexbox Pond (U10)', 'flex'],
       ['Declaration Deck (U9–10)', 'deck'],
       ['Shape Battle (U9–10)', 'battle'],
       ['Specificity Showdown (U9–10)', 'spec'],
+      ['Eyeball (U9–10)', 'eye'],
+      ['Render Match (U9–12)', 'match'],
       ['Fix the Page (U9–12)', 'fix'],
       ['JS Code Bot (U11)', 'bot'],
       ['Bootstrap Grid (U12)', 'bs'],
@@ -527,6 +529,8 @@
       if ((curTab === 'all' || curTab === 'deck') && ex && ex.renderDeclarationDeckGame) blocks.push(el('section', 'block', [ex.renderDeclarationDeckGame()]));
       if ((curTab === 'all' || curTab === 'battle') && ex && ex.renderShapeBattleGame) blocks.push(el('section', 'block', [ex.renderShapeBattleGame()]));
       if ((curTab === 'all' || curTab === 'spec') && ex && ex.renderSpecificityShowdownGame) blocks.push(el('section', 'block', [ex.renderSpecificityShowdownGame()]));
+      if ((curTab === 'all' || curTab === 'eye') && ex && ex.renderEyeballGame) blocks.push(el('section', 'block', [ex.renderEyeballGame()]));
+      if ((curTab === 'all' || curTab === 'match') && ex && ex.renderMatchGame) blocks.push(el('section', 'block', [ex.renderMatchGame()]));
       gamesList.replaceChildren(...blocks);
     }
 
@@ -632,6 +636,55 @@
     });
     emmetCard.append(emSeg, emOut);
 
+    // Uiverse-inspired Copyable Starter UI Component Kit
+    const UI_KIT = [
+      {
+        title: 'Gradient CTA Pill Button',
+        cat: 'Unit 9–10 · CSS3',
+        preview: '<button style="padding:10px 22px;border:0;border-radius:999px;background:linear-gradient(135deg,#2563eb,#04AA6D);color:#fff;font-weight:700;cursor:pointer;">Start Learning →</button>',
+        code: '<button class="cta-pill">Start Learning</button>\n<style>\n.cta-pill {\n  padding: 10px 22px; border: 0; border-radius: 999px;\n  background: linear-gradient(135deg, #2563eb, #04AA6D);\n  color: #fff; font-weight: 700;\n}\n</style>',
+      },
+      {
+        title: 'Border-Box Pricing / Course Card',
+        cat: 'Unit 9 · Box Model',
+        preview: '<div style="box-sizing:border-box;max-width:210px;padding:14px;border:2px solid #04AA6D;border-radius:12px;background:#ecfdf5;color:#065f46;font-weight:700;">★ Web Track Card</div>',
+        code: '<div class="course-card">★ Web Track Card</div>\n<style>\n.course-card {\n  box-sizing: border-box; max-width: 240px; padding: 14px;\n  border: 2px solid #04AA6D; border-radius: 12px;\n  background: #ecfdf5; color: #065f46; font-weight: 700;\n}\n</style>',
+      },
+      {
+        title: 'Flexbox Sticky Top Navbar',
+        cat: 'Unit 10 · Flexbox',
+        preview: '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-radius:8px;background:#0f172a;color:#fff;"><b>WE Portal</b><span style="font-size:13px;">Home · Labs</span></div>',
+        code: '<nav class="flex-nav"><b>WE Portal</b><div><a href="#">Home</a> <a href="#">Labs</a></div></nav>\n<style>\n.flex-nav { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #0f172a; color: #fff; }\n</style>',
+      },
+      {
+        title: 'Responsive Bootstrap Alert + Badge',
+        cat: 'Unit 12 · Bootstrap 5',
+        preview: '<div style="padding:10px 14px;border-radius:8px;background:#cff4fc;color:#055160;font-weight:600;"><span style="background:#055160;color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;margin-right:6px;">NEW</span> Responsive Ready!</div>',
+        code: '<div class="alert alert-info d-flex align-items-center gap-2">\n  <span class="badge rounded-pill bg-dark">NEW</span>\n  <span>Responsive Ready!</span>\n</div>',
+      },
+    ];
+
+    const kitGrid = el('div', 'uikit-grid', UI_KIT.map(item => {
+      const box = el('div', 'card white uikit-card');
+      const prev = el('div', 'uikit-prev');
+      prev.innerHTML = item.preview;
+      const copyCodeBtn = el('button', 'code-copy-btn', 'Copy Starter Code');
+      copyCodeBtn.type = 'button';
+      copyCodeBtn.onclick = () => {
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(item.code).catch(() => {});
+        copyCodeBtn.textContent = 'Copied ✓';
+        setTimeout(() => { copyCodeBtn.textContent = 'Copy Starter Code'; }, 1100);
+      };
+      box.append(
+        el('div', 'kicker', item.cat),
+        el('h4', '', item.title),
+        prev,
+        el('pre', 'vis-code-live small', item.code),
+        copyCodeBtn
+      );
+      return box;
+    }));
+
     wrap.append(
       hero,
       el('section', 'block', [
@@ -641,6 +694,12 @@
         grid,
       ]),
       el('section', 'block', [emmetCard]),
+      el('section', 'block', [
+        el('div', 'kicker', 'UIVERSE-STYLE STARTER SNIPPETS'),
+        el('h2', '', 'Starter UI Component Library'),
+        el('p', 'sub small', 'Preview ready-to-adapt HTML5, CSS3, Flexbox, and Bootstrap 5 components and copy clean starter code straight into VS Code.'),
+        kitGrid,
+      ]),
       el('footer', '', 'Web & Programming Development · Grade 2 · Extensions & Productivity')
     );
     return wrap;

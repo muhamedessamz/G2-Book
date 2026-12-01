@@ -159,11 +159,22 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Predict the Output (20)").click()
     page.wait_for_timeout(100)
     assert page.locator(".q").count() == 20
+    page.get_by_role("button", name="Unit Assignments (8)").click()
+    page.wait_for_timeout(160)
+    asg_count = page.locator(".lc-card").count()
+    assert asg_count == 8, f"Expected 8 Unit Assignments, got {asg_count}"
+    for i in range(asg_count):
+        page.locator(".lc-card").nth(i).get_by_role("button", name="✓ Check Code").click()
+        page.wait_for_timeout(130)
+        assert "ok" not in (page.locator(".lc-card").nth(i).locator(".lc-fb").get_attribute("class") or "").split(), f"Assignment {i} starter passed unexpectedly"
+        page.locator(".lc-card").nth(i).get_by_role("button", name="Show Solution").click()
+        page.wait_for_timeout(140)
+        assert "ok" in (page.locator(".lc-card").nth(i).locator(".lc-fb").get_attribute("class") or "").split(), f"Assignment {i} solution failed"
 
-    # Verify All 9 Activities (Selector Target, Grid Garden, Flexbox Pond, JS Code Bot, Bootstrap Grid, Fix Page, Declaration Deck, Shape Battle, Specificity Showdown)
+    # Verify All 11 Activities (Selector Target, Grid Garden, Flexbox Pond, JS Code Bot, Bootstrap Grid, Fix Page, Declaration Deck, Shape Battle, Specificity Showdown, Eyeball, Render Match)
     page.goto("http://localhost:8765/web-dev-g2/#activities", wait_until="domcontentloaded")
     page.wait_for_timeout(150)
-    assert page.locator(".act-card").count() == 9, f"Expected 9 coding games in #activities, got {page.locator('.act-card').count()}"
+    assert page.locator(".act-card").count() == 11, f"Expected 11 coding games in #activities, got {page.locator('.act-card').count()}"
     assert page.locator(".sel-stage").is_visible(), "Missing Selector Target stage"
     assert page.locator(".gg-board").is_visible(), "Missing Grid Garden board"
     assert page.locator(".fx-board").is_visible(), "Missing Flexbox Pond board"
@@ -177,6 +188,8 @@ with sync_playwright() as p:
         (5, 150, "Page Fixed"),
         (6, 150, "Declaration Deck Matched"),
         (7, 150, "Shape Matched Target"),
+        (9, 120, "Matched"),
+        (10, 120, "All 4 pairs matched"),
     ]:
         page.locator(".act-card").nth(idx).get_by_role("button", name="Show Solution").click()
         page.wait_for_timeout(wait_ms)
@@ -187,15 +200,16 @@ with sync_playwright() as p:
     page.wait_for_timeout(120)
     assert "Rule A wins" in page.locator(".act-card").nth(8).locator(".vis-status").inner_text()
 
-    # Verify VS Code Extensions & Emmet section
+    # Verify VS Code Extensions, Emmet & UI Component Kit
     page.goto("http://localhost:8765/web-dev-g2/#extensions", wait_until="domcontentloaded")
     page.wait_for_timeout(150)
     ext_total = page.locator(".ext-card").count()
     assert ext_total == 10, f"Expected 10 extensions, got {ext_total}"
+    assert page.locator(".uikit-card").count() == 4, "Expected 4 UI Component Kit cards"
     page.get_by_role("button", name="JavaScript", exact=True).click()
     assert page.locator(".ext-card").count() == 2
     page.get_by_role("button", name="ul>li*3", exact=True).click()
-    assert "<ul>" in page.locator(".vis-code-live").inner_text()
+    assert "<ul>" in page.locator(".vis-code-live").first.inner_text()
 
     # Verify Arabic toggle (EN | عربي) across all 4 units
     for ar_url in [

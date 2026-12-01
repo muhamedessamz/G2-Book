@@ -1163,6 +1163,268 @@
     return card;
   }
 
+  // ==================== 8. EYEBALL ESTIMATOR (CSS INTUITION — 5 ROUNDS) ====================
+  const EYEBALL_ROUNDS = [
+    {
+      id: 'eye1',
+      title: 'Round 1: Estimate Pixel Width',
+      prompt: 'Look closely at the blue block below inside its 240px ruler frame. Slide your estimate of its exact `width` in `px`.',
+      prop: 'width', unit: 'px', min: 40, max: 220, targetVal: 140, tolerance: 12,
+      renderBox: (val, isTarget) => `<div style="width:${val}px;height:44px;background:${isTarget ? 'rgba(37,99,235,.22)' : '#2563eb'};border:${isTarget ? '2px dashed #1d4ed8' : '0'};color:#fff;border-radius:8px;display:grid;place-items:center;font-weight:700;">${isTarget ? 'Target' : val + 'px'}</div>`,
+    },
+    {
+      id: 'eye2',
+      title: 'Round 2: Estimate Rotation Angle',
+      prompt: 'Estimate the `transform: rotate(?deg)` angle of the amber badge below.',
+      prop: 'rotate', unit: 'deg', min: 0, max: 90, targetVal: 35, tolerance: 6,
+      renderBox: (val, isTarget) => `<div style="width:92px;height:52px;margin:18px auto;background:${isTarget ? 'rgba(217,119,6,.2)' : '#f59e0b'};border:${isTarget ? '2px dashed #b45309' : '0'};color:#0f172a;border-radius:10px;display:grid;place-items:center;font-weight:700;transform:rotate(${val}deg);">${isTarget ? 'Target' : val + '°'}</div>`,
+    },
+    {
+      id: 'eye3',
+      title: 'Round 3: Estimate Corner border-radius',
+      prompt: 'Estimate the rounded corner `border-radius` in pixels (`0px` square to `60px` circle on a 120px card).',
+      prop: 'border-radius', unit: 'px', min: 0, max: 60, targetVal: 24, tolerance: 6,
+      renderBox: (val, isTarget) => `<div style="width:120px;height:120px;margin:0 auto;background:${isTarget ? 'rgba(4,170,109,.18)' : '#04AA6D'};border:${isTarget ? '2px dashed #047857' : '0'};color:#fff;border-radius:${val}px;display:grid;place-items:center;font-weight:700;">${isTarget ? 'Target' : val + 'px'}</div>`,
+    },
+    {
+      id: 'eye4',
+      title: 'Round 4: Estimate Flexbox gap',
+      prompt: 'Look at the spacing between these 3 Flexbox pills and estimate the container `gap` in pixels.',
+      prop: 'gap', unit: 'px', min: 0, max: 40, targetVal: 22, tolerance: 4,
+      renderBox: (val, isTarget) => `<div style="display:flex;justify-content:center;gap:${val}px;padding:10px;border-radius:8px;${isTarget ? 'border:1.5px dashed #7c3aed;' : ''}">${[1, 2, 3].map(n => `<span style="padding:8px 14px;border-radius:8px;background:${isTarget ? 'rgba(124,58,237,.2)' : '#7c3aed'};color:${isTarget ? '#4c1d95' : '#fff'};font-weight:700;">${n}</span>`).join('')}</div>`,
+    },
+    {
+      id: 'eye5',
+      title: 'Round 5: Estimate Font Size',
+      prompt: 'How large is this heading `font-size` in pixels?',
+      prop: 'font-size', unit: 'px', min: 12, max: 44, targetVal: 28, tolerance: 4,
+      renderBox: (val, isTarget) => `<div style="font-size:${val}px;font-weight:800;text-align:center;color:${isTarget ? 'rgba(15,23,42,.35)' : '#0f172a'};">${isTarget ? 'Sample (Target)' : 'Sample (' + val + 'px)'}</div>`,
+    },
+  ];
+
+  function renderEyeballGame() {
+    let idx = 0;
+    const card = el('div', 'act-card');
+
+    function drawRound() {
+      const r = EYEBALL_ROUNDS[idx];
+      let guess = Math.round((r.min + r.max) / 2);
+      card.replaceChildren();
+
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'EYEBALL ESTIMATOR · CSS INTUITION STUDIO (U9–10)'),
+          el('h2', '', r.title),
+          el('p', 'sub small', r.prompt),
+        ]),
+        el('div', 'act-lvl-pills', EYEBALL_ROUNDS.map((_, i) => {
+          const b = el('button', `act-lvl-btn ${i === idx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.onclick = () => { idx = i; drawRound(); };
+          return b;
+        })),
+      ]);
+
+      const stage = el('div', 'vis-stage');
+      const targetSlot = el('div', 'eye-ruler');
+      targetSlot.innerHTML = r.renderBox(r.targetVal, true);
+      const userSlot = el('div', 'eye-ruler');
+      userSlot.style.marginTop = '10px';
+      const valBadge = el('span', 'val mono', `${guess}${r.unit}`);
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = String(r.min);
+      slider.max = String(r.max);
+      slider.value = String(guess);
+      slider.setAttribute('aria-label', `Estimate ${r.prop}`);
+
+      const status = el('div', 'vis-status', 'Move the slider so Your Preview matches Target Ghost above, then click Check Estimate.');
+      status.setAttribute('role', 'status');
+
+      function updatePreview() {
+        guess = +slider.value;
+        valBadge.textContent = `${guess}${r.unit}`;
+        userSlot.innerHTML = r.renderBox(guess, false);
+      }
+      slider.oninput = updatePreview;
+
+      const checkBtn = el('button', 'btn', 'Check Estimate');
+      checkBtn.type = 'button';
+      checkBtn.onclick = () => {
+        const diff = Math.abs(guess - r.targetVal);
+        if (diff <= r.tolerance) {
+          status.className = 'vis-status on';
+          status.textContent = `✓ Eyeball Matched! Your estimate ${guess}${r.unit} is within ±${diff}${r.unit} of ${r.targetVal}${r.unit}.`;
+        } else {
+          status.className = 'vis-status warn';
+          status.textContent = `Off by ${diff}${r.unit} — compare visually against the dashed target and adjust!`;
+        }
+      };
+
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      solBtn.onclick = () => {
+        slider.value = String(r.targetVal);
+        updatePreview();
+        status.className = 'vis-status on';
+        status.textContent = `✓ Exact Target = ${r.prop}: ${r.targetVal}${r.unit} (Matched!)`;
+      };
+
+      const nextBtn = el('button', 'btn ghost', idx < EYEBALL_ROUNDS.length - 1 ? 'Next Round →' : '↺ Round 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { idx = idx < EYEBALL_ROUNDS.length - 1 ? idx + 1 : 0; drawRound(); };
+
+      stage.append(el('div', 'picker-label', 'Target Ghost'), targetSlot, el('div', 'picker-label', 'Your Live Preview'), userSlot);
+      const sRow = el('div', 'slider-row', [el('label', '', r.prop), slider, valBadge]);
+      updatePreview();
+
+      card.append(header, stage, sRow, status, el('div', 'act-btn-row', [checkBtn, solBtn, nextBtn]));
+    }
+
+    drawRound();
+    return card;
+  }
+
+  // ==================== 9. RENDER MATCH (CSS/BOOTSTRAP CODE-TO-UI PAIRING — 3 ROUNDS) ====================
+  const MATCH_ROUNDS = [
+    {
+      id: 'rm1',
+      title: 'Round 1: CSS Layout & Visual Shapes',
+      pairs: [
+        { id: 'a', code: 'border-radius: 50%;', preview: '<div style="width:44px;height:44px;border-radius:50%;background:#04AA6D;margin:0 auto;"></div>' },
+        { id: 'b', code: 'border: 3px dashed #dc2626;', preview: '<div style="width:68px;height:36px;border:3px dashed #dc2626;margin:0 auto;"></div>' },
+        { id: 'c', code: 'transform: rotate(25deg);', preview: '<div style="width:46px;height:32px;background:#7c3aed;transform:rotate(25deg);margin:6px auto;border-radius:6px;"></div>' },
+        { id: 'd', code: 'linear-gradient(90deg,#2563eb,#04AA6D)', preview: '<div style="width:82px;height:36px;background:linear-gradient(90deg,#2563eb,#04AA6D);border-radius:8px;margin:0 auto;"></div>' },
+      ],
+    },
+    {
+      id: 'rm2',
+      title: 'Round 2: Flexbox & CSS Grid Patterns',
+      pairs: [
+        { id: 'a', code: 'justify-content: space-between;', preview: '<div style="display:flex;justify-content:space-between;background:#f1f5f9;padding:6px;border-radius:6px;"><span style="background:#2563eb;width:16px;height:16px;border-radius:4px;"></span><span style="background:#2563eb;width:16px;height:16px;border-radius:4px;"></span></div>' },
+        { id: 'b', code: 'flex-direction: column;', preview: '<div style="display:flex;flex-direction:column;align-items:center;gap:4px;"><span style="background:#f59e0b;width:36px;height:10px;border-radius:3px;"></span><span style="background:#f59e0b;width:36px;height:10px;border-radius:3px;"></span></div>' },
+        { id: 'c', code: 'grid-template-columns: repeat(3, 1fr);', preview: '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;"><span style="background:#16a34a;height:20px;"></span><span style="background:#16a34a;height:20px;"></span><span style="background:#16a34a;height:20px;"></span></div>' },
+        { id: 'd', code: 'grid-column: 1 / -1; (span full row)', preview: '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;"><span style="grid-column:1 / -1;background:#9333ea;height:16px;"></span><span style="background:#ddd6fe;height:12px;"></span><span style="background:#ddd6fe;height:12px;"></span></div>' },
+      ],
+    },
+    {
+      id: 'rm3',
+      title: 'Round 3: Bootstrap 5 Classes & Grid',
+      pairs: [
+        { id: 'a', code: 'class="btn btn-outline-primary"', preview: '<span style="display:inline-block;padding:4px 12px;border:1.5px solid #0d6efd;color:#0d6efd;border-radius:6px;font-weight:700;">Button</span>' },
+        { id: 'b', code: 'class="badge rounded-pill bg-success"', preview: '<span style="display:inline-block;padding:3px 12px;background:#198754;color:#fff;border-radius:999px;font-size:12px;font-weight:700;">NEW</span>' },
+        { id: 'c', code: 'class="col-md-6 offset-md-3"', preview: '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;"><span style="grid-column:2/4;background:#0d6efd;height:20px;border-radius:3px;"></span></div>' },
+        { id: 'd', code: 'class="alert alert-warning"', preview: '<div style="background:#fff3cd;border:1px solid #ffecb5;color:#664d03;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:600;">⚠ Notice</div>' },
+      ],
+    },
+  ];
+
+  function renderMatchGame() {
+    let idx = 0;
+    const card = el('div', 'act-card');
+
+    function drawRound() {
+      const r = MATCH_ROUNDS[idx];
+      let pickedCode = null;
+      const solved = new Set();
+      card.replaceChildren();
+
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'RENDER MATCH · CODE-TO-UI MEMORY PAIRING (U9–12)'),
+          el('h2', '', r.title),
+          el('p', 'sub small', 'Select a CSS/Bootstrap snippet on the left, then click its matching live render on the right.'),
+        ]),
+        el('div', 'act-lvl-pills', MATCH_ROUNDS.map((_, i) => {
+          const b = el('button', `act-lvl-btn ${i === idx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.onclick = () => { idx = i; drawRound(); };
+          return b;
+        })),
+      ]);
+
+      const cols = el('div', 'rm-cols');
+      const leftCol = el('div', '', [el('div', 'picker-label', 'Code Snippets')]);
+      const rightCol = el('div', '', [el('div', 'picker-label', 'Live Visual Renders')]);
+      const status = el('div', 'vis-status', 'Pair all 4 snippets with their visual outputs.');
+      status.setAttribute('role', 'status');
+
+      const codeBtns = {};
+      const prevBtns = {};
+      const orderPrev = [r.pairs[2], r.pairs[0], r.pairs[3], r.pairs[1]];
+
+      r.pairs.forEach(p => {
+        const b = el('button', 'rm-card mono small', p.code);
+        b.type = 'button';
+        b.onclick = () => {
+          if (solved.has(p.id)) return;
+          pickedCode = p.id;
+          Object.values(codeBtns).forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          status.className = 'vis-status';
+          status.textContent = `Selected "${p.code}" — now click its matching preview on the right!`;
+        };
+        codeBtns[p.id] = b;
+        leftCol.append(b);
+      });
+
+      orderPrev.forEach(p => {
+        const b = el('button', 'rm-card rm-prev-btn', '');
+        b.type = 'button';
+        b.innerHTML = p.preview;
+        b.onclick = () => {
+          if (solved.has(p.id)) return;
+          if (!pickedCode) {
+            status.className = 'vis-status warn';
+            status.textContent = 'First pick a code snippet on the left column!';
+            return;
+          }
+          if (pickedCode === p.id) {
+            solved.add(p.id);
+            codeBtns[p.id].classList.remove('active');
+            codeBtns[p.id].classList.add('matched');
+            b.classList.add('matched');
+            pickedCode = null;
+            if (solved.size === r.pairs.length) {
+              status.className = 'vis-status on';
+              status.textContent = '✓ All 4 pairs matched cleanly!';
+            } else {
+              status.className = 'vis-status on';
+              status.textContent = `✓ Match! ${solved.size} / ${r.pairs.length} paired.`;
+            }
+          } else {
+            status.className = 'vis-status warn';
+            status.textContent = 'Not quite — inspect that visual shape closely and try another preview!';
+          }
+        };
+        prevBtns[p.id] = b;
+        rightCol.append(b);
+      });
+
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      solBtn.onclick = () => {
+        r.pairs.forEach(p => {
+          solved.add(p.id);
+          codeBtns[p.id].classList.remove('active');
+          codeBtns[p.id].classList.add('matched');
+          prevBtns[p.id].classList.add('matched');
+        });
+        status.className = 'vis-status on';
+        status.textContent = '✓ All 4 pairs matched cleanly!';
+      };
+      const nextBtn = el('button', 'btn', idx < MATCH_ROUNDS.length - 1 ? 'Next Round →' : '↺ Round 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { idx = idx < MATCH_ROUNDS.length - 1 ? idx + 1 : 0; drawRound(); };
+
+      cols.append(leftCol, rightCol);
+      card.append(header, cols, status, el('div', 'act-btn-row', [solBtn, nextBtn]));
+    }
+
+    drawRound();
+    return card;
+  }
+
   window.ExtraActivities = {
     SEL_COUNT: SEL_LEVELS.length,
     BOT_COUNT: BOT_LEVELS.length,
@@ -1174,5 +1436,7 @@
     renderDeclarationDeckGame,
     renderShapeBattleGame,
     renderSpecificityShowdownGame,
+    renderEyeballGame,
+    renderMatchGame,
   };
 })();

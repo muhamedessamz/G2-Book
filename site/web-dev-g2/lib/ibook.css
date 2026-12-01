@@ -697,17 +697,31 @@ section.block:first-of-type { border-top: 0; margin-top: 16px; }
 }
 
 .note {
-  background: var(--surface);
+  background: var(--card2);
   border: 1px solid var(--line2);
-  border-radius: 14px;
+  border-radius: 10px;
   padding: 14px 18px;
   margin: 14px 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.note > b:first-child {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+  color: var(--sub);
 }
 
 .note.analogy {
-  background: var(--amber-bg);
-  border-color: #fde68a;
-  border-left: 4px solid var(--amber);
+  background: var(--card2);
+  border-color: var(--line2);
+}
+.note.analogy > b:first-child {
+  color: #92400e;
 }
 
 .code-card {
@@ -1656,59 +1670,73 @@ footer {
 
 .detail-block {
   margin: 10px 0;
-  padding-left: 12px;
-  border-left: 3px solid var(--accent);
+  padding-left: 14px;
+  border-left: 2px solid var(--line2);
 }
 .detail-block h4 { margin: 0 0 4px; font-size: 15.5px; color: var(--ink); }
 .detail-block p { margin: 0; color: var(--sub); }
 
 .note.mistake {
-  background: var(--red-bg);
-  border-color: #fecaca;
-  border-left: 4px solid var(--red);
+  background: var(--surface);
+  border-color: var(--line2);
   color: var(--ink);
+}
+.note.mistake > b:first-child {
+  color: #b91c1c;
 }
 
-.ar-wrap { margin: 8px 0 12px; }
+.ar-wrap { margin: 10px 0 4px; }
 .ar-tgl {
-  border: 1px solid var(--line);
-  background: var(--card2);
-  color: var(--ink);
-  border-radius: 999px;
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line2);
+  background: transparent;
+  color: var(--sub);
+  border-radius: 7px;
+  padding: 4px 11px;
   font-family: "Cairo", system-ui, sans-serif;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
-  min-height: 1.95rem;
+  min-height: 1.85rem;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.ar-tgl:hover { border-color: var(--accent); color: var(--accent); }
-.ar-tgl.on { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.ar-tgl:hover,
+.ar-tgl.on {
+  background: var(--card2);
+  border-color: var(--line);
+  color: var(--ink);
+}
+.ar-tgl:focus-visible {
+  outline: 2px solid var(--line);
+  outline-offset: 2px;
+}
 
 .ar-box {
   margin-top: 8px;
-  background: var(--accent-soft);
+  background: var(--surface);
   border: 1px solid var(--line2);
-  border-right: 4px solid var(--accent);
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 12px 16px;
   font-family: "Cairo", system-ui, -apple-system, sans-serif;
-  font-size: 15.5px;
-  line-height: 1.9;
+  font-size: 15px;
+  line-height: 1.85;
   color: var(--ink);
 }
-.ar-badge {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  background: var(--accent);
-  color: #ffffff;
-  padding: 1px 8px;
-  border-radius: 999px;
-  margin-bottom: 6px;
+.ar-box code {
+  background: var(--card2);
+  border-color: var(--line2);
+  color: var(--ink);
+  font-size: 0.84em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
 }
-.ar-text { margin: 4px 0 0; }
-.ar-list { margin: 4px 0 0; padding-right: 20px; }
+.ar-text { margin: 0; }
+.ar-list { margin: 0; padding-right: 18px; }
 .ar-list li { margin: 4px 0; }
 
 .q-head-row {
@@ -1886,10 +1914,18 @@ html[data-theme="dark"] .sb-unit-btn.active { background: var(--card); }
 
 /* ---------- Quick Reference Table & Watch Out Callout ---------- */
 .watch-callout {
-  background: rgba(14, 165, 233, 0.09);
-  border-left: 4px solid #0284c7;
+  background: var(--card2);
+  border-color: var(--line2);
   color: var(--ink);
 }
+.watch-callout > b:first-child {
+  color: #0369a1;
+}
+html[data-theme="dark"] .note.analogy > b:first-child { color: #fbbf24; }
+html[data-theme="dark"] .note.mistake > b:first-child { color: #f87171; }
+html[data-theme="dark"] .watch-callout > b:first-child { color: #38bdf8; }
+html[data-theme="dark"] .ar-box { background: var(--card2); border-color: var(--line); }
+html[data-theme="dark"] .ar-box code { background: var(--surface); border-color: var(--line); color: var(--ink); }
 .quick-ref-wrap {
   margin: 14px 0;
   overflow-x: auto;
@@ -2038,11 +2074,82 @@ html[data-theme="dark"] .sb-unit-btn.active { background: var(--card); }
 html[data-theme="dark"] .deck-pill,
 html[data-theme="dark"] .sb-swatch,
 html[data-theme="dark"] .spec-rule-btn,
-html[data-theme="dark"] .quick-ref-wrap {
+html[data-theme="dark"] .quick-ref-wrap,
+html[data-theme="dark"] .rm-card,
+html[data-theme="dark"] .uikit-prev {
   background: var(--card2);
   color: var(--ink);
   border-color: var(--line);
 }
 @media (max-width: 600px) {
-  .deck-compare-row, .spec-arena { grid-template-columns: 1fr; }
+  .deck-compare-row, .spec-arena, .rm-cols, .uikit-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Eyeball, Render Match & UI Component Kit ---------- */
+.eye-ruler {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  background: var(--card);
+}
+.rm-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 12px 0;
+}
+.rm-cols > div,
+.uikit-grid > div {
+  min-width: 0;
+}
+.rm-card {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  margin-top: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line2);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  transition: border-color 0.15s, background 0.15s;
+}
+.rm-card code {
+  white-space: normal;
+  word-break: break-word;
+}
+.rm-prev-btn {
+  text-align: center;
+  min-height: 54px;
+}
+.rm-card.active {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+}
+.rm-card.matched {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.12);
+}
+.uikit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+.uikit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.uikit-prev {
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  background: var(--card2);
 }

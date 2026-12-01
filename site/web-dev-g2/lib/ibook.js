@@ -151,11 +151,11 @@
     return seg;
   }
 
-  function buildArabicToggleBlock(arContent, globalOpen, labelText = 'عربي · شرح بالعامية') {
+  function buildArabicToggleBlock(arContent, globalOpen, labelText = 'شرح بالعامية') {
     if (!arContent) return null;
     let isOpen = !!globalOpen;
     const wrap = el('div', 'ar-wrap');
-    const tgl = el('button', `ar-tgl ${isOpen ? 'on' : ''}`, isOpen ? 'EN | إخفاء العربي' : `EN | ${labelText}`);
+    const tgl = el('button', `ar-tgl ${isOpen ? 'on' : ''}`, isOpen ? 'إخفاء الشرح العربي' : labelText);
     tgl.type = 'button';
     tgl.setAttribute('aria-pressed', String(isOpen));
 
@@ -165,8 +165,6 @@
     box.hidden = !isOpen;
     box.setAttribute('aria-live', 'polite');
 
-    const arBadge = el('span', 'ar-badge', 'عربي');
-    box.append(arBadge);
     if (Array.isArray(arContent)) {
       const ul = el('ul', 'ar-list', arContent.map(line => el('li', '', [renderRichText(line, true)])));
       box.append(ul);
@@ -179,7 +177,7 @@
       box.hidden = !isOpen;
       tgl.classList.toggle('on', isOpen);
       tgl.setAttribute('aria-pressed', String(isOpen));
-      tgl.textContent = isOpen ? 'EN | إخفاء العربي' : `EN | ${labelText}`;
+      tgl.textContent = isOpen ? 'إخفاء الشرح العربي' : labelText;
     };
 
     wrap.append(tgl, box);
@@ -382,8 +380,8 @@
         if (!q || 'exams debug bug output true false match'.includes(q)) {
           navList.append(makeNavRow('exams', 'Exams & Bug Hunt', '4 units', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'));
         }
-        if (!q || 'activities games grid garden flexbox selector bot bootstrap'.includes(q)) {
-          navList.append(makeNavRow('activities', 'Coding Games', '5 games', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
+        if (!q || 'activities games grid garden flexbox selector bot bootstrap eyeball match'.includes(q)) {
+          navList.append(makeNavRow('activities', 'Coding Games', '11 games', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
         }
         if (!q || 'extensions vscode emmet live server prettier'.includes(q)) {
           navList.append(makeNavRow('extensions', 'VS Code Extensions', '10 tools', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'));
@@ -514,18 +512,6 @@
         }
       }
 
-      // Global Arabic Explanations display preference toggle
-      const arGlobalBtn = el('button', `ctx-pref-btn ${prefs.showArabicAll ? 'on' : ''}`, prefs.showArabicAll ? 'عربي: ظاهر' : 'عربي: إظهار الكل');
-      arGlobalBtn.type = 'button';
-      arGlobalBtn.setAttribute('aria-pressed', String(prefs.showArabicAll));
-      arGlobalBtn.setAttribute('aria-label', 'Show Arabic explanations everywhere');
-      arGlobalBtn.title = 'Show Arabic explanations everywhere';
-      arGlobalBtn.onclick = () => {
-        prefs.showArabicAll = !prefs.showArabicAll;
-        savePrefs(prefs);
-        render();
-      };
-
       // Dark mode preference toggle
       const themeBtn = el('button', `ctx-pref-btn ${prefs.darkMode ? 'on' : ''}`, prefs.darkMode ? 'Light' : 'Dark');
       themeBtn.type = 'button';
@@ -545,7 +531,7 @@
       return el('header', 'ctxbar', [
         el('div', 'ctxbar-in', [
           el('div', 'ctx-left', [menuBtn, el('span', 'crumb', crumbText)]),
-          el('div', 'ctx-right', [arGlobalBtn, themeBtn, sbLink]),
+          el('div', 'ctx-right', [themeBtn, sbLink]),
         ]),
       ]);
     }
@@ -734,22 +720,22 @@
         });
       }
 
-      const arExp = buildArabicToggleBlock(tp.explanation_ar, prefs.showArabicAll, 'شرح بالعامية');
+      const arExp = buildArabicToggleBlock(tp.explanation_ar, false, 'شرح بالعامية');
       if (arExp) sec.append(arExp);
 
       if (tp.analogy) {
-        const anBox = el('div', 'note analogy', [el('b', '', 'Analogy: '), renderRichText(tp.analogy)]);
-        const arAn = buildArabicToggleBlock(tp.analogy_ar, prefs.showArabicAll, 'مثال بالعامية');
+        const anBox = el('div', 'note analogy', [el('b', '', 'Analogy'), renderRichText(tp.analogy)]);
+        const arAn = buildArabicToggleBlock(tp.analogy_ar, false, 'مثال بالعامية');
         if (arAn) anBox.append(arAn);
         sec.append(anBox);
       }
 
       if (tp.commonMistake) {
-        sec.append(el('div', 'note mistake', [el('b', '', 'Common Mistake: '), renderRichText(tp.commonMistake)]));
+        sec.append(el('div', 'note mistake', [el('b', '', 'Common Mistake'), renderRichText(tp.commonMistake)]));
       }
 
       if (tp.watchOut) {
-        sec.append(el('div', 'note watch-callout', [el('b', '', 'Accessibility & Watch Out: '), renderRichText(tp.watchOut)]));
+        sec.append(el('div', 'note watch-callout', [el('b', '', 'Accessibility & Watch Out'), renderRichText(tp.watchOut)]));
       }
 
       if (tp.points && tp.points.length) {
@@ -757,7 +743,7 @@
           el('div', 'point-card', [el('span', 'point-num', String(pi + 1)), el('span', '', [renderRichText(pt)])])
         ));
         sec.append(cards);
-        const arPts = buildArabicToggleBlock(tp.points_ar, prefs.showArabicAll, 'النقط الأساسية بالعامية');
+        const arPts = buildArabicToggleBlock(tp.points_ar, false, 'النقط الأساسية بالعامية');
         if (arPts) sec.append(arPts);
       }
 
