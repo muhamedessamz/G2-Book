@@ -115,6 +115,27 @@
     return span;
   }
 
+  function renderScannableParagraphs(str) {
+    const frag = document.createDocumentFragment();
+    const s = String(str || '').trim();
+    if (!s) return frag;
+    if (s.length <= 250) {
+      frag.append(el('p', '', [renderRichText(s)]));
+      return frag;
+    }
+    const sentences = s.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [s];
+    if (sentences.length <= 2) {
+      frag.append(el('p', '', [renderRichText(s)]));
+      return frag;
+    }
+    const mid = Math.ceil(sentences.length / 2);
+    const p1 = sentences.slice(0, mid).join('').trim();
+    const p2 = sentences.slice(mid).join('').trim();
+    if (p1) frag.append(el('p', '', [renderRichText(p1)]));
+    if (p2) frag.append(el('p', '', [renderRichText(p2)]));
+    return frag;
+  }
+
   function shuffleOrder(n) {
     const arr = Array.from({ length: n }, (_, i) => i);
     for (let i = n - 1; i > 0; i--) {
@@ -1010,7 +1031,7 @@
       return wrap;
     }
 
-    function renderQuestionList(items, qLabel) {
+    function renderQuestionList(items, qLabel, arContext) {
       const frag = document.createDocumentFragment();
       items.forEach((q, qi) => {
         const diff = q.difficulty || (qi === 0 ? 'Easy' : 'Medium');
@@ -1034,6 +1055,31 @@
           fb.replaceChildren(document.createTextNode(`Explanation: ${q.why}`));
         };
 
+        const qFootChildren = [explainBtn];
+        let arHelpBox = null;
+        if (q.why_ar || arContext) {
+          const arBtn = el('button', 'ar-tgl q-ar-btn', 'توضيح الفكرة بالعربي');
+          arBtn.type = 'button';
+          let openAr = false;
+          arHelpBox = el('div', 'ar-box');
+          arHelpBox.dir = 'rtl';
+          arHelpBox.lang = 'ar';
+          arHelpBox.hidden = true;
+          const arSrc = q.why_ar || arContext;
+          if (Array.isArray(arSrc)) {
+            arHelpBox.append(el('ul', 'ar-list', arSrc.slice(0, 3).map(line => el('li', '', [renderRichText(line, true)]))));
+          } else {
+            arHelpBox.append(el('p', 'ar-text', [renderRichText(arSrc, true)]));
+          }
+          arBtn.onclick = () => {
+            openAr = !openAr;
+            arHelpBox.hidden = !openAr;
+            arBtn.classList.toggle('on', openAr);
+            arBtn.textContent = openAr ? 'إخفاء التوضيح' : 'توضيح الفكرة بالعربي';
+          };
+          qFootChildren.push(arBtn);
+        }
+
         const order = shuffleOrder(q.options.length);
         order.forEach(origIdx => {
           const btn = el('button', 'opt', [renderRichText(q.options[origIdx])]);
@@ -1053,7 +1099,7 @@
           };
           opts.append(btn);
         });
-        box.append(opts, el('div', 'q-foot', [explainBtn]), fb);
+        box.append(opts, el('div', 'q-foot', qFootChildren), fb, arHelpBox);
         frag.append(box);
       });
       return frag;
@@ -1154,7 +1200,7 @@
 
       // Step 1: Read
       sec.append(el('div', 'step-pill', '1. Read'));
-      sec.append(el('p', '', [renderRichText(tp.explanation)]));
+      sec.append(renderScannableParagraphs(tp.explanation));
 
       if (tp.details && tp.details.length) {
         tp.details.forEach(d => {
@@ -1287,8 +1333,8 @@
       if (ths.length || pqs.length || fqs.length) {
         sec.append(el('div', 'step-pill', vis ? '4. Test Yourself' : '3. Test Yourself'));
         sec.append(el('h3', '', 'Check Your Understanding (Theory & Practical)'));
-        if (ths.length) sec.append(renderQuestionList(ths, 'THEORY CHECK'));
-        if (pqs.length) sec.append(renderQuestionList(pqs, 'PRACTICAL CHECK'));
+        if (ths.length) sec.append(renderQuestionList(ths, 'THEORY CHECK', tp.explanation_ar));
+        if (pqs.length) sec.append(renderQuestionList(pqs, 'PRACTICAL CHECK', tp.points_ar || tp.explanation_ar));
         if (fqs.length) sec.append(renderFillQuestions(fqs));
       }
 
@@ -1738,7 +1784,7 @@
       const sec = el('section', 'block');
       sec.append(
         el('div', 'step-pill', '1. Learn'),
-        el('p', '', [renderRichText(item.explanation)])
+        renderScannableParagraphs(item.explanation)
       );
       const arExp = buildArabicToggleBlock(item.arExplanation, prefs.showArabicAll, 'شرح بالعربي');
       if (arExp) sec.append(arExp);
