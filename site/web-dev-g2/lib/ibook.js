@@ -342,9 +342,22 @@
       searchInp.setAttribute('aria-label', 'Search lessons and topics');
       searchInp.value = state.sbQuery;
 
+      const searchClear = el('button', 'sb-search-clear', '✕');
+      searchClear.type = 'button';
+      searchClear.setAttribute('aria-label', 'Clear search');
+      searchClear.hidden = !state.sbQuery;
+      searchClear.onclick = () => {
+        state.sbQuery = '';
+        searchInp.value = '';
+        searchClear.hidden = true;
+        drawNavTree();
+        searchInp.focus();
+      };
+
       const searchWrap = el('div', 'sb-search-wrap', [
         el('span', 'sb-search-ico', sbIcon('M21 21l-4.35-4.35M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z')),
         searchInp,
+        searchClear,
       ]);
 
       const head = el('div', 'sb-head', [
@@ -357,8 +370,8 @@
       function makeNavRow(id, label, countText, iconPath) {
         const isCur = state.tab === id;
         const b = el('button', `sb-item ${isCur ? 'on' : ''}`, [
-          el('span', 'sb-item-l', [sbIcon(iconPath), el('span', '', label)]),
-          countText ? el('span', 'sb-l-cnt', countText) : null,
+          el('span', 'sb-item-l', [sbIcon(iconPath), el('span', 'sb-item-txt', label)]),
+          countText ? el('span', 'sb-cnt-pill', countText) : null,
         ]);
         b.type = 'button';
         if (isCur) b.setAttribute('aria-current', 'page');
@@ -370,28 +383,11 @@
         const q = state.sbQuery.trim().toLowerCase();
         navList.replaceChildren();
 
-        if (!q) navList.append(el('div', 'sb-sec-lbl', 'Explore'));
         if (!q || 'overview home'.includes(q)) {
           navList.append(makeNavRow('overview', 'Book Overview', '', 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'));
         }
-        if (!q || 'field training labs sessions git deployment'.includes(q)) {
-          navList.append(makeNavRow('training', 'Field Training', '12 labs', 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3'));
-        }
-        if (!q || 'exams debug bug output true false match'.includes(q)) {
-          navList.append(makeNavRow('exams', 'Exams & Bug Hunt', '4 units', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'));
-        }
-        if (!q || 'activities games grid garden flexbox selector bot bootstrap eyeball match'.includes(q)) {
-          navList.append(makeNavRow('activities', 'Coding Games', '11 games', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
-        }
-        if (!q || 'extensions vscode emmet live server prettier'.includes(q)) {
-          navList.append(makeNavRow('extensions', 'VS Code Extensions', '10 tools', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'));
-        }
-        if (!q || 'glossary'.includes(q)) {
-          navList.append(makeNavRow('glossary', 'Glossary', String(GLOSSARY.length), 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z'));
-        }
 
-        navList.append(el('div', 'sb-sec-lbl', 'Curriculum'));
-
+        const unitMatches = [];
         BOOK.units.forEach(u => {
           const uMatches = !q || u.title.toLowerCase().includes(q) || `unit ${u.number}`.includes(q);
           const matchingLessons = u.lessons.filter(l => {
@@ -401,74 +397,115 @@
               (t.explanation && t.explanation.toLowerCase().includes(q))
             );
           });
-          if (!matchingLessons.length) return;
-
-          const isOpen = q ? true : !!state.openUnits[u.id];
-          const grp = el('div', `sb-unit-group ${isOpen ? 'open' : ''}`);
-          grp.dataset.unit = String(u.number);
-
-          const uBtn = el('button', `sb-unit-btn ${state.tab === u.id ? 'active' : ''}`, [
-            el('span', 'sb-unit-dot'),
-            el('span', 'sb-unit-meta', [
-              el('span', 'sb-unit-kicker', [el('span', '', `Unit ${u.number}`), el('span', 'sb-l-cnt', `${u.lessons.length} lessons`)]),
-              el('span', 'sb-unit-title', u.title),
-            ]),
-            el('span', 'sb-chev', '▸'),
-          ]);
-          uBtn.type = 'button';
-          uBtn.setAttribute('aria-expanded', String(isOpen));
-          uBtn.onclick = () => {
-            if (state.tab !== u.id) {
-              navigateTo(u.id, 0, 0);
-            } else {
-              state.openUnits[u.id] = !state.openUnits[u.id];
-              drawNavTree();
-            }
-          };
-          grp.append(uBtn);
-
-          const lessonsBox = el('div', 'sb-lessons');
-          matchingLessons.forEach(l => {
-            const li = u.lessons.indexOf(l);
-            const isActiveLesson = state.tab === u.id && state.lessonIdx === li;
-            const lBtn = el('button', `sb-lesson-btn ${isActiveLesson ? 'on' : ''}`, [
-              el('span', '', `${l.lessonNumber}. ${l.title}`),
-              el('span', 'sb-l-cnt', `${l.topics.length}`),
-            ]);
-            lBtn.type = 'button';
-            lBtn.onclick = () => navigateTo(u.id, li, 0);
-            lessonsBox.append(lBtn);
-
-            if (isActiveLesson || q) {
-              const tList = el('div', 'sb-topics');
-              l.topics.forEach((tp, ti) => {
-                if (
-                  q &&
-                  !uMatches &&
-                  !l.title.toLowerCase().includes(q) &&
-                  !tp.title.toLowerCase().includes(q) &&
-                  !(tp.explanation && tp.explanation.toLowerCase().includes(q))
-                ) return;
-                const on = isActiveLesson && state.topicIdx === ti;
-                const tBtn = el('button', `sb-topic-btn ${on ? 'on' : ''}`.trim(), [
-                  el('span', 'sb-t-dot', '·'),
-                  el('span', '', tp.title),
-                ]);
-                tBtn.type = 'button';
-                if (on) tBtn.setAttribute('aria-current', 'page');
-                tBtn.onclick = () => navigateTo(u.id, li, ti);
-                tList.append(tBtn);
-              });
-              if (tList.childElementCount) lessonsBox.append(tList);
-            }
-          });
-          grp.append(lessonsBox);
-          navList.append(grp);
+          if (matchingLessons.length) unitMatches.push({ u, uMatches, matchingLessons });
         });
+
+        if (unitMatches.length) {
+          navList.append(el('div', 'sb-sec-lbl', 'Curriculum · Units 9–12'));
+          unitMatches.forEach(({ u, uMatches, matchingLessons }) => {
+            const isActiveUnit = state.tab === u.id;
+            const isOpen = q ? true : !!state.openUnits[u.id];
+            const grp = el('div', `sb-unit-group ${isOpen ? 'open' : ''} ${isActiveUnit ? 'current' : ''}`.trim());
+            grp.dataset.unit = String(u.number);
+
+            const uBtn = el('button', `sb-unit-btn ${isActiveUnit ? 'active' : ''}`, [
+              el('span', 'sb-unit-badge', `U${u.number}`),
+              el('span', 'sb-unit-meta', [
+                el('span', 'sb-unit-title', u.title),
+                el('span', 'sb-unit-sub', `${u.lessons.length} lessons`),
+              ]),
+              el('span', 'sb-chev', '▸'),
+            ]);
+            uBtn.type = 'button';
+            uBtn.setAttribute('aria-expanded', String(isOpen));
+            uBtn.onclick = () => {
+              if (state.tab !== u.id) {
+                navigateTo(u.id, 0, 0);
+              } else {
+                state.openUnits[u.id] = !state.openUnits[u.id];
+                drawNavTree();
+              }
+            };
+            grp.append(uBtn);
+
+            const lessonsBox = el('div', 'sb-lessons');
+            matchingLessons.forEach(l => {
+              const li = u.lessons.indexOf(l);
+              const isActiveLesson = isActiveUnit && state.lessonIdx === li;
+              const lBtn = el('button', `sb-lesson-btn ${isActiveLesson ? 'on' : ''}`, [
+                el('span', 'sb-lesson-num', `L${l.lessonNumber}`),
+                el('span', 'sb-lesson-title', l.title),
+                el('span', 'sb-l-cnt', String(l.topics.length)),
+              ]);
+              lBtn.type = 'button';
+              lBtn.onclick = () => navigateTo(u.id, li, 0);
+              lessonsBox.append(lBtn);
+
+              if (isActiveLesson || q) {
+                const tList = el('div', 'sb-topics');
+                l.topics.forEach((tp, ti) => {
+                  if (
+                    q &&
+                    !uMatches &&
+                    !l.title.toLowerCase().includes(q) &&
+                    !tp.title.toLowerCase().includes(q) &&
+                    !(tp.explanation && tp.explanation.toLowerCase().includes(q))
+                  ) return;
+                  const on = isActiveLesson && state.topicIdx === ti;
+                  const cleanTitle = tp.title.replace(/^\d+\.\s*/, '');
+                  const tBtn = el('button', `sb-topic-btn ${on ? 'on' : ''}`.trim(), [
+                    el('span', 'sb-t-num', String(ti + 1)),
+                    el('span', 'sb-t-title', cleanTitle),
+                  ]);
+                  tBtn.type = 'button';
+                  tBtn.title = tp.title;
+                  if (on) tBtn.setAttribute('aria-current', 'page');
+                  tBtn.onclick = () => navigateTo(u.id, li, ti);
+                  tList.append(tBtn);
+                });
+                if (tList.childElementCount) lessonsBox.append(tList);
+              }
+            });
+            grp.append(lessonsBox);
+            navList.append(grp);
+          });
+        }
+
+        const practiceRows = [];
+        if (!q || 'field training labs sessions git deployment projects'.includes(q)) {
+          practiceRows.push(makeNavRow('training', 'Field Training', '12 labs', 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3'));
+        }
+        if (!q || 'exams debug bug output true false match assignments'.includes(q)) {
+          practiceRows.push(makeNavRow('exams', 'Exams & Bug Hunt', '4 units', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'));
+        }
+        if (!q || 'activities games grid garden flexbox selector bot bootstrap eyeball match'.includes(q)) {
+          practiceRows.push(makeNavRow('activities', 'Coding Games', '11 games', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
+        }
+        if (practiceRows.length) {
+          navList.append(el('div', 'sb-sec-lbl', 'Practice & Labs'));
+          practiceRows.forEach(r => navList.append(r));
+        }
+
+        const refRows = [];
+        if (!q || 'extensions vscode emmet live server prettier ui kit components'.includes(q)) {
+          refRows.push(makeNavRow('extensions', 'VS Code & UI Kit', '10 tools', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'));
+        }
+        if (!q || 'glossary terms definitions'.includes(q)) {
+          refRows.push(makeNavRow('glossary', 'Glossary', String(GLOSSARY.length), 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z'));
+        }
+        if (refRows.length) {
+          navList.append(el('div', 'sb-sec-lbl', 'Tools & Reference'));
+          refRows.forEach(r => navList.append(r));
+        }
+
+        if (q && !navList.childElementCount) {
+          navList.append(el('div', 'sb-empty', `No lessons match "${state.sbQuery.trim()}"`));
+        }
       }
 
       searchInp.addEventListener('input', () => {
         state.sbQuery = searchInp.value;
+        searchClear.hidden = !state.sbQuery;
         drawNavTree();
       });
       drawNavTree();
