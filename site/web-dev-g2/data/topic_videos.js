@@ -844,5 +844,96 @@ window.TOPIC_VIDEOS = {
       "id": "3NZEb3uPLtM",
       "title": "Learn JavaScript In Arabic 2021 - #167 - Modules Import And Export"
     }
+  ],
+  "u12l1:0": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "9mdGUKFu5OQ",
+      "title": "Bootstrap 5 Design 01 Bondi - #01 - Introduction And Prepare The Project"
+    }
+  ],
+  "u12l1:3": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "9mdGUKFu5OQ",
+      "title": "Bootstrap 5 Design 01 Bondi - #01 - Introduction And Prepare The Project"
+    }
+  ],
+  "u12l1:5": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "pd5GcyT855U",
+      "title": "Bootstrap 5 Design 01 Bondi - #02 - Deal With Classes"
+    }
+  ],
+  "u12l2:1": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "YA6K7Fy-Ag4",
+      "title": "Bootstrap 5 Design 01 Bondi - #05 - Create Features Section"
+    }
+  ],
+  "u12l2:2": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "LRLldsJRI1I",
+      "title": "Bootstrap 5 Design 01 Bondi - #06 - Create Our Work Section"
+    }
+  ],
+  "u12l3:2": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "5buZrHDPwi0",
+      "title": "Bootstrap 5 Design 01 Bondi - #11 - Create Subscribe Section"
+    }
+  ],
+  "u12l3:4": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "zXONK2jske4",
+      "title": "Bootstrap 5 Design 01 Bondi - #10 - Create Blog Section"
+    }
+  ],
+  "u12l3:5": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "AaCrFePF7iU",
+      "title": "Bootstrap 5 Design 01 Bondi - #03 - Create Navbar"
+    }
+  ],
+  "u12l5:0": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "9mdGUKFu5OQ",
+      "title": "Bootstrap 5 Design 01 Bondi - #01 - Introduction And Prepare The Project"
+    }
+  ],
+  "u12l5:1": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "AaCrFePF7iU",
+      "title": "Bootstrap 5 Design 01 Bondi - #03 - Create Navbar"
+    }
+  ],
+  "u12l5:2": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "8lfpaed5HCk",
+      "title": "Bootstrap 5 Design 01 Bondi - #04 - Create Landing Section"
+    }
+  ],
+  "u12l5:3": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "YA6K7Fy-Ag4",
+      "title": "Bootstrap 5 Design 01 Bondi - #05 - Create Features Section"
+    }
+  ],
+  "u12l5:4": [
+    {
+      "instructor": "Elzero Web School",
+      "id": "1p-Sl4Tdwik",
+      "title": "Bootstrap 5 Design 01 Bondi - #12 - Create Footer And The End"
+    }
   ]
 };

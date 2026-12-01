@@ -1264,19 +1264,37 @@
       let ext = true, intl = true, inl = false;
       const stage = el('div', 'vis-stage');
       stage.style.textAlign = 'center';
+      const svgBox = el('div', 'vis-svg-box');
       const pill = el('div', '', 'Styled Heading');
-      pill.style.cssText = 'display:inline-block;padding:10px 20px;border-radius:8px;color:#fff;font-weight:700;';
+      pill.style.cssText = 'display:inline-block;padding:10px 20px;border-radius:8px;color:#fff;font-weight:700;margin-top:4px;';
       const status = el('div', 'vis-status on mono');
       function draw() {
-        let bg = '#64748b', winner = 'Browser Default';
-        if (ext) { bg = '#2563eb'; winner = 'External style.css (p { background: #2563eb; })'; }
-        if (intl) { bg = '#7c3aed'; winner = 'Internal <style> (loads after external -> overrides)'; }
-        if (inl) { bg = '#059669'; winner = 'Inline style="" attribute (highest priority!)'; }
+        let bg = '#64748b', winner = 'Browser Default', winKey = 'def';
+        if (ext) { bg = '#2563eb'; winner = 'External style.css (p { background: #2563eb; })'; winKey = 'ext'; }
+        if (intl) { bg = '#7c3aed'; winner = 'Internal <style> (loads after external -> overrides)'; winKey = 'intl'; }
+        if (inl) { bg = '#059669'; winner = 'Inline style="" attribute (highest priority!)'; winKey = 'inl'; }
+        const tier = (key, y, w, label, color, on) => {
+          const x = (520 - w) / 2;
+          const active = winKey === key;
+          const op = on ? 1 : 0.3;
+          return `<g opacity="${op}">
+            <rect x="${x}" y="${y}" width="${w}" height="30" rx="7" fill="${active ? color : 'var(--card2)'}" stroke="${active ? color : 'var(--line)'}" stroke-width="${active ? 2 : 1.2}"/>
+            <text x="260" y="${y + 19}" text-anchor="middle" font-size="12" font-weight="700" fill="${active ? '#ffffff' : 'var(--ink)'}">${label}${active ? '  ✓ WINNER' : ''}</text>
+          </g>`;
+        };
+        svgBox.innerHTML = `<svg viewBox="0 0 520 162" role="img" aria-label="CSS Cascade Priority Pyramid">
+          <text x="14" y="16" font-size="10.5" font-weight="700" fill="var(--faint)">HIGHEST PRIORITY</text>
+          <text x="14" y="154" font-size="10.5" font-weight="700" fill="var(--faint)">LOWEST PRIORITY</text>
+          ${tier('inl', 18, 220, '1. Inline style=""', '#059669', inl)}
+          ${tier('intl', 54, 290, '2. Internal <style> in <head>', '#7c3aed', intl)}
+          ${tier('ext', 90, 360, '3. External style.css (<link>)', '#2563eb', ext)}
+          ${tier('def', 126, 430, '4. Browser Default Stylesheet', '#64748b', true)}
+        </svg>`;
         pill.style.background = bg;
         status.textContent = `Winner: ${winner}`;
       }
       draw();
-      stage.append(pill);
+      stage.append(svgBox, pill);
       wrap.append(
         stage, status,
         el('div', 'vis-controls', [
@@ -1329,6 +1347,41 @@
       wrap.append(stage, status, makeSeg([['<header>', 'hdr'], ['<button>', 'btn'], ['<img>', 'img']], sel, v => { sel = v; draw(); }));
       return wrap;
     },
+    'u10l1:0': () => {
+      const wrap = makeLabCard('Flexbox Main Axis vs Cross Axis Diagram', 'Switch flex-direction between row and column to watch the Main Axis (justify-content) and Cross Axis (align-items) rotate.');
+      let dir = 'row';
+      const svgBox = el('div', 'vis-svg-box');
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        const isRow = dir === 'row';
+        const boxes = isRow
+          ? [0, 1, 2].map(i => `<rect x="${92 + i * 116}" y="72" width="96" height="58" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/><text x="${140 + i * 116}" y="106" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Item ${i + 1}</text>`).join('')
+          : [0, 1, 2].map(i => `<rect x="170" y="${42 + i * 44}" width="180" height="34" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/><text x="260" y="${64 + i * 44}" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">Item ${i + 1}</text>`).join('');
+        const axes = isRow
+          ? `<line x1="68" y1="36" x2="452" y2="36" stroke="#0071e3" stroke-width="2.5" marker-end="url(#arrM)"/>
+             <text x="260" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="#0071e3">MAIN AXIS → (justify-content)</text>
+             <line x1="48" y1="54" x2="48" y2="162" stroke="#d97706" stroke-width="2.5" marker-end="url(#arrC)"/>
+             <text x="58" y="168" font-size="11.5" font-weight="700" fill="#d97706">CROSS AXIS ↓ (align-items)</text>`
+          : `<line x1="62" y1="30" x2="62" y2="164" stroke="#0071e3" stroke-width="2.5" marker-end="url(#arrM)"/>
+             <text x="72" y="172" font-size="11.5" font-weight="700" fill="#0071e3">MAIN AXIS ↓ (justify-content)</text>
+             <line x1="120" y1="22" x2="420" y2="22" stroke="#d97706" stroke-width="2.5" marker-end="url(#arrC)"/>
+             <text x="270" y="15" text-anchor="middle" font-size="11.5" font-weight="700" fill="#d97706">CROSS AXIS → (align-items)</text>`;
+        svgBox.innerHTML = `<svg viewBox="0 0 520 184" role="img" aria-label="Flexbox Main and Cross Axis Diagram">
+          <defs>
+            <marker id="arrM" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0071e3"/></marker>
+            <marker id="arrC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/></marker>
+          </defs>
+          <rect x="74" y="34" width="380" height="140" rx="12" fill="none" stroke="var(--line)" stroke-dasharray="5 4" stroke-width="1.5"/>
+          ${boxes}${axes}
+        </svg>`;
+        status.textContent = isRow
+          ? 'flex-direction: row -> Main Axis is Horizontal (→), Cross Axis is Vertical (↓)'
+          : 'flex-direction: column -> Main Axis is Vertical (↓), Cross Axis is Horizontal (→)';
+      }
+      draw();
+      wrap.append(svgBox, status, makeLabel('flex-direction'), makeSeg([['row (default)', 'row'], ['column', 'column']], dir, v => { dir = v; draw(); }));
+      return wrap;
+    },
     'u10l1:2': () => {
       const wrap = makeLabCard('Flexbox Cross-Axis (align-items) & flex-wrap Lab', 'Switch align-items and flex-wrap to see how flex children align vertically and wrap rows.');
       let align = 'center', wrapMode = 'wrap';
@@ -1357,19 +1410,30 @@
       const wrap = makeLabCard('CSS Grid Lines & Tracks SVG Anatomy', 'Toggle grid line numbers and track gaps to inspect rows, columns, and lines 1..4.');
       let gapPx = 12, showLines = true;
       const stage = el('div', 'vis-stage');
+      const svgBox = el('div', 'vis-svg-box');
       const grid = el('div');
       const status = el('div', 'vis-status on mono');
       function draw() {
+        const xs = [44, 190, 336, 482];
+        const ys = [36, 86, 136];
+        const vLines = xs.map((x, i) => `<line x1="${x}" y1="24" x2="${x}" y2="146" stroke="#6d28d9" stroke-width="1.4" stroke-dasharray="4 3"/>${showLines ? `<circle cx="${x}" cy="16" r="9" fill="#6d28d9"/><text x="${x}" y="20" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${i + 1}</text>` : ''}`).join('');
+        const hLines = ys.map((y, i) => `<line x1="36" y1="${y}" x2="490" y2="${y}" stroke="#0284c7" stroke-width="1.4" stroke-dasharray="4 3"/>${showLines ? `<circle cx="20" cy="${y}" r="9" fill="#0284c7"/><text x="20" y="${y + 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${i + 1}</text>` : ''}`).join('');
+        const cells = [0, 1, 2, 3, 4, 5].map(idx => {
+          const c = idx % 3, r = Math.floor(idx / 3);
+          const pad = Math.round(gapPx / 3);
+          return `<rect x="${xs[c] + pad}" y="${ys[r] + pad}" width="${146 - pad * 2}" height="${50 - pad * 2}" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/><text x="${xs[c] + 73}" y="${ys[r] + 29}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Cell ${idx + 1}${showLines ? ` (${c + 1}/${c + 2})` : ''}</text>`;
+        }).join('');
+        svgBox.innerHTML = `<svg viewBox="0 0 512 158" role="img" aria-label="CSS Grid Lines 1 to 4 Diagram">${cells}${vLines}${hLines}</svg>`;
         grid.style.cssText = `display:grid;grid-template-columns:repeat(3,1fr);gap:${gapPx}px;padding:8px;border:2px dashed var(--accent);border-radius:8px;`;
-        grid.innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<div style="background:var(--accent-soft);color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:10px;text-align:center;font-size:12.5px;font-weight:700;">Cell ${n}${showLines ? ` · C${((n - 1) % 3) + 1}/${((n - 1) % 3) + 2}` : ''}</div>`).join('');
-        status.textContent = `3 Columns -> 4 Vertical Grid Lines (1..4) | gap: ${gapPx}px`;
+        grid.innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<div style="background:var(--accent-soft);color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:8px;text-align:center;font-size:12px;font-weight:700;">Cell ${n}${showLines ? ` · C${((n - 1) % 3) + 1}/${((n - 1) % 3) + 2}` : ''}</div>`).join('');
+        status.textContent = `3 Columns -> 4 Vertical Grid Lines (1..4) | 2 Rows -> 3 Horizontal Lines (1..3) | gap: ${gapPx}px`;
       }
       draw();
-      stage.append(grid);
+      stage.append(svgBox, grid);
       wrap.append(
         stage, status,
         makeSlider('gap', 0, 24, gapPx, 'px', v => { gapPx = v; draw(); }),
-        el('div', 'vis-controls', makeToggle('Show Line Spans', showLines, v => { showLines = v; draw(); }))
+        el('div', 'vis-controls', makeToggle('Show Line Numbers', showLines, v => { showLines = v; draw(); }))
       );
       return wrap;
     },
@@ -1534,19 +1598,40 @@
       return wrap;
     },
     'u11l3:4': () => {
-      const wrap = makeLabCard('Interactive DOM Tree Node Navigator', 'Click any node in the page tree to inspect its parent, children, and tagName.');
+      const wrap = makeLabCard('Interactive DOM Tree Node Navigator', 'Click any node in the page tree to inspect its parent, children, and event bubbling path.');
       let node = 'main';
       const nodes = {
-        body: 'document.body — root visible container (children: header, main)',
-        header: '<header> — parent: body | child: <h1>WE School</h1>',
-        main: '<main id="app"> — parent: body | children: <p>, <button>',
+        body: 'document.body — root visible container (children: <header>, <main>)',
+        header: '<header> — parent: <body> | child: <h1>WE School</h1>',
+        main: '<main id="app"> — parent: <body> | children: <p>, <button>',
       };
       const stage = el('div', 'vis-stage');
+      const svgBox = el('div', 'vis-svg-box');
       const status = el('div', 'vis-status on mono');
-      function draw() { status.textContent = nodes[node]; }
+      function draw() {
+        const box = (x, y, w, label, active, sub) => `
+          <rect x="${x}" y="${y}" width="${w}" height="32" rx="8" fill="${active ? '#d97706' : 'var(--card2)'}" stroke="${active ? '#d97706' : 'var(--line)'}" stroke-width="${active ? 2.2 : 1.3}"/>
+          <text x="${x + w / 2}" y="${y + 20}" text-anchor="middle" font-size="12" font-weight="700" fill="${active ? '#fff' : (sub ? 'var(--sub)' : 'var(--ink)')}">${label}</text>`;
+        svgBox.innerHTML = `<svg viewBox="0 0 520 194" role="img" aria-label="DOM Tree Hierarchy Diagram">
+          <line x1="260" y1="36" x2="260" y2="54" stroke="var(--line)" stroke-width="1.6"/>
+          <line x1="260" y1="86" x2="155" y2="106" stroke="${node === 'header' ? '#d97706' : 'var(--line)'}" stroke-width="${node === 'header' ? 2.2 : 1.6}"/>
+          <line x1="260" y1="86" x2="365" y2="106" stroke="${node === 'main' ? '#d97706' : 'var(--line)'}" stroke-width="${node === 'main' ? 2.2 : 1.6}"/>
+          <line x1="155" y1="138" x2="155" y2="156" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <line x1="365" y1="138" x2="315" y2="156" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="3 3"/>
+          <line x1="365" y1="138" x2="415" y2="156" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="3 3"/>
+          ${box(195, 4, 130, 'document -> <html>', false, true)}
+          ${box(205, 54, 110, '<body>', node === 'body', false)}
+          ${box(95, 106, 120, '<header>', node === 'header', false)}
+          ${box(305, 106, 120, '<main id="app">', node === 'main', false)}
+          ${box(105, 156, 100, '<h1>', false, true)}
+          ${box(270, 156, 86, '<p>', false, true)}
+          ${box(370, 156, 94, '<button>', false, true)}
+        </svg>`;
+        status.textContent = nodes[node];
+      }
       draw();
+      stage.append(svgBox);
       wrap.append(stage, status, makeSeg([['<body>', 'body'], ['<header>', 'header'], ['<main>', 'main']], node, v => { node = v; draw(); }));
-      stage.textContent = 'Hierarchy: document -> <html> -> <body> -> (<header>, <main>)';
       return wrap;
     },
     'u11l4:0': () => {
@@ -1574,12 +1659,28 @@
       const wrap = makeLabCard('OOP class Blueprint -> new Instances Factory', 'Spawn new Student objects from a single class constructor blueprint.');
       const list = [{ name: 'Nour', grade: 'G2' }];
       const stage = el('div', 'vis-stage');
+      const svgBox = el('div', 'vis-svg-box');
       const status = el('div', 'vis-status on mono');
       const btn = el('button', 'btn small', '+ Spawn new Student()');
       btn.type = 'button';
       const names = ['Omar', 'Salma', 'Youssef', 'Hana'];
       function draw() {
-        stage.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;">${list.map(s => `<span class="badge bg-primary" style="background:var(--accent);color:#fff;padding:5px 10px;border-radius:8px;font-size:12.5px;">new Student("${s.name}", "${s.grade}")</span>`).join('')}</div>`;
+        const count = list.length;
+        const step = 480 / Math.max(count, 1);
+        const instSvg = list.map((s, i) => {
+          const cx = Math.round(20 + step * i + step / 2);
+          const bx = Math.max(10, Math.min(410, cx - 48));
+          return `<line x1="260" y1="62" x2="${bx + 48}" y2="104" stroke="#0071e3" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <rect x="${bx}" y="104" width="96" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+            <text x="${bx + 48}" y="123" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">"${s.name}"</text>
+            <text x="${bx + 48}" y="139" text-anchor="middle" font-size="10" fill="var(--sub)">grade: "${s.grade}"</text>`;
+        }).join('');
+        svgBox.innerHTML = `<svg viewBox="0 0 520 158" role="img" aria-label="OOP Class Blueprint to Instances Diagram">
+          <rect x="135" y="10" width="250" height="52" rx="10" fill="var(--card2)" stroke="#0071e3" stroke-width="1.8"/>
+          <text x="260" y="30" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0071e3">class Student { constructor(name, grade) }</text>
+          <text x="260" y="49" text-anchor="middle" font-size="11" fill="var(--sub)">Single Reusable Blueprint</text>
+          ${instSvg}
+        </svg>`;
         status.textContent = `class Student created ${list.length} independent instance(s) via constructor()`;
       }
       btn.onclick = () => {
@@ -1588,19 +1689,44 @@
         draw();
       };
       draw();
+      stage.append(svgBox);
       wrap.append(stage, status, el('div', 'vis-controls', btn));
       return wrap;
     },
     'u12l1:4': () => {
       const wrap = makeLabCard('Bootstrap 5 Six Responsive Breakpoints Ruler', 'Slide the viewport width from 360px to 1440px to see which Bootstrap infix is active.');
       let vw = 768;
+      const svgBox = el('div', 'vis-svg-box');
       const status = el('div', 'vis-status on mono');
+      const tiers = [
+        { k: 'xs', min: 0, max: 575, label: '<576' },
+        { k: 'sm', min: 576, max: 767, label: '576+' },
+        { k: 'md', min: 768, max: 991, label: '768+' },
+        { k: 'lg', min: 992, max: 1199, label: '992+' },
+        { k: 'xl', min: 1200, max: 1399, label: '1200+' },
+        { k: 'xxl', min: 1400, max: 2000, label: '1400+' },
+      ];
       function draw() {
-        const tier = vw >= 1400 ? 'xxl (>=1400px)' : vw >= 1200 ? 'xl (>=1200px)' : vw >= 992 ? 'lg (>=992px)' : vw >= 768 ? 'md (>=768px)' : vw >= 576 ? 'sm (>=576px)' : 'xs (<576px)';
-        status.textContent = `Viewport ${vw}px -> Active Tier: ${tier}`;
+        const active = tiers.find(t => vw >= t.min && vw <= t.max) || tiers[0];
+        const segW = 80;
+        const bars = tiers.map((t, i) => {
+          const x = 20 + i * segW;
+          const on = t.k === active.k;
+          return `<rect x="${x}" y="42" width="${segW - 4}" height="42" rx="7" fill="${on ? '#059669' : 'var(--card2)'}" stroke="${on ? '#059669' : 'var(--line)'}" stroke-width="${on ? 2 : 1.2}"/>
+            <text x="${x + (segW - 4) / 2}" y="60" text-anchor="middle" font-size="13" font-weight="800" fill="${on ? '#fff' : 'var(--ink)'}">${t.k}</text>
+            <text x="${x + (segW - 4) / 2}" y="76" text-anchor="middle" font-size="10" fill="${on ? '#ecfdf5' : 'var(--faint)'}">${t.label}</text>`;
+        }).join('');
+        const ptrX = Math.round(20 + ((vw - 360) / (1440 - 360)) * 476);
+        svgBox.innerHTML = `<svg viewBox="0 0 520 102" role="img" aria-label="Bootstrap 5 Responsive Breakpoints Ruler">
+          ${bars}
+          <line x1="${ptrX}" y1="18" x2="${ptrX}" y2="92" stroke="#059669" stroke-width="2"/>
+          <rect x="${Math.max(12, Math.min(440, ptrX - 32))}" y="4" width="64" height="20" rx="6" fill="#059669"/>
+          <text x="${Math.max(44, Math.min(472, ptrX))}" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${vw}px</text>
+        </svg>`;
+        status.textContent = `Viewport ${vw}px -> Active Infix: .col-${active.k}-* (${active.label}px)`;
       }
       draw();
-      wrap.append(status, makeSlider('Viewport Width', 360, 1440, vw, 'px', v => { vw = v; draw(); }));
+      wrap.append(svgBox, status, makeSlider('Viewport Width', 360, 1440, vw, 'px', v => { vw = v; draw(); }));
       return wrap;
     },
     'u12l2:0': () => {

@@ -65,13 +65,15 @@
   function loadPrefs() {
     try {
       const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+      const fs = Number(raw.fontScale);
       return {
         lastLoc: raw.lastLoc || null,
         showArabicAll: !!raw.showArabicAll,
         darkMode: !!raw.darkMode,
+        fontScale: [0.9, 1, 1.12].includes(fs) ? fs : 1,
       };
     } catch {
-      return { lastLoc: null, showArabicAll: false, darkMode: false };
+      return { lastLoc: null, showArabicAll: false, darkMode: false, fontScale: 1 };
     }
   }
 
@@ -263,6 +265,135 @@
 
     if (prefs.darkMode) document.documentElement.dataset.theme = 'dark';
     else delete document.documentElement.dataset.theme;
+    document.documentElement.style.setProperty('--read-scale', String(prefs.fontScale || 1));
+
+    // Build global search index for Ctrl+K Command Palette
+    const searchIndex = [
+      { kind: 'Page', title: 'Book Overview', sub: 'Home · Units 9–12', go: () => navigateTo('overview') },
+      { kind: 'Page', title: 'Field Training & Build It (10 Projects)', sub: '12 Lab Sessions + Git Simulator', go: () => navigateTo('training') },
+      { kind: 'Page', title: 'Exams, Bug Hunt (22) & Predict Output (20)', sub: 'Unit 9–12 Assessments & Assignments', go: () => navigateTo('exams') },
+      { kind: 'Games', title: 'Coding Games & Activities (11 Studios)', sub: 'Selectors, Grid Garden, Flexbox Pond, Shape Battle, JS Bot...', go: () => navigateTo('activities') },
+      { kind: 'Docs', title: 'Bootstrap 5 Official Docs Cheat Sheet (v5.3.3)', sub: '16 offline interactive BS5 sections', go: () => navigateTo('bootstrap') },
+      { kind: 'Tools', title: 'VS Code Extensions, Emmet & UI Component Kit', sub: '10 extensions + 4 starter UI cards', go: () => navigateTo('extensions') },
+      { kind: 'Ref', title: `Glossary (${GLOSSARY.length} Terms)`, sub: 'Quick web development definitions', go: () => navigateTo('glossary') },
+      { kind: 'Studio', title: 'WebDev G2 Studio · Free Code Compiler', sub: 'HTML · CSS · JS · Bootstrap 5 sandbox', go: () => { location.href = 'playground.html'; } },
+    ];
+    BOOK.units.forEach(u => {
+      u.lessons.forEach((l, li) => {
+        l.topics.forEach((tp, ti) => {
+          searchIndex.push({
+            kind: `Unit ${u.number}`,
+            title: tp.title.replace(/^\d+\.\s*/, ''),
+            sub: `L${l.lessonNumber} · ${l.title}`,
+            hay: `${tp.title} ${l.title} ${tp.explanation || ''}`.toLowerCase(),
+            go: () => navigateTo(u.id, li, ti),
+          });
+        });
+      });
+    });
+    GLOSSARY.forEach(([term, cat, def]) => {
+      searchIndex.push({
+        kind: 'Glossary',
+        title: term,
+        sub: `${cat} — ${def.slice(0, 72)}`,
+        hay: `${term} ${cat} ${def}`.toLowerCase(),
+        go: () => navigateTo('glossary'),
+      });
+    });
+
+    let cmdkEl = null;
+    function closeCommandPalette() {
+      if (cmdkEl) { cmdkEl.remove(); cmdkEl = null; }
+    }
+    function openCommandPalette() {
+      if (cmdkEl) { closeCommandPalette(); return; }
+      const overlay = el('div', 'cmdk-overlay');
+      const modal = el('div', 'cmdk-modal');
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-label', 'Quick Search Command Palette');
+
+      const inp = document.createElement('input');
+      inp.type = 'search';
+      inp.className = 'cmdk-input';
+      inp.placeholder = 'Search lessons, CSS/JS topics, Bootstrap docs, games, or glossary...';
+      inp.setAttribute('aria-label', 'Quick search');
+
+      const listEl = el('div', 'cmdk-list');
+      let matches = [];
+      let activeIdx = 0;
+
+      function renderResults() {
+        const q = inp.value.trim().toLowerCase();
+        matches = (q
+          ? searchIndex.filter(it => (it.hay || `${it.title} ${it.sub}`).toLowerCase().includes(q))
+          : searchIndex.slice(0, 10)
+        ).slice(0, 14);
+        activeIdx = 0;
+        if (!matches.length) {
+          listEl.replaceChildren(el('div', 'cmdk-empty', `No results for "${inp.value.trim()}"`));
+          return;
+        }
+        listEl.replaceChildren(...matches.map((it, idx) => {
+          const b = el('button', `cmdk-item ${idx === 0 ? 'on' : ''}`, [
+            el('span', 'cmdk-kind', it.kind),
+            el('span', 'cmdk-meta', [el('b', '', it.title), el('span', 'sub small', it.sub)]),
+          ]);
+          b.type = 'button';
+          b.onclick = () => { closeCommandPalette(); it.go(); };
+          return b;
+        }));
+      }
+
+      inp.addEventListener('input', renderResults);
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); closeCommandPalette(); return; }
+        if (!matches.length) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeIdx = (activeIdx + 1) % matches.length;
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeIdx = (activeIdx - 1 + matches.length) % matches.length;
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const pick = matches[activeIdx];
+          if (pick) { closeCommandPalette(); pick.go(); }
+          return;
+        } else return;
+        listEl.querySelectorAll('.cmdk-item').forEach((x, xi) => x.classList.toggle('on', xi === activeIdx));
+      });
+
+      const foot = el('div', 'cmdk-foot', '↑↓ Navigate · Enter Open · Esc Close');
+      modal.append(inp, listEl, foot);
+      overlay.append(modal);
+      overlay.onclick = e => { if (e.target === overlay) closeCommandPalette(); };
+      document.body.append(overlay);
+      cmdkEl = overlay;
+      renderResults();
+      inp.focus();
+    }
+
+    // Subtle floating Back-to-Top button
+    let topBtn = document.querySelector('.back-top-btn');
+    if (!topBtn) {
+      topBtn = el('button', 'back-top-btn', '↑');
+      topBtn.type = 'button';
+      topBtn.setAttribute('aria-label', 'Back to top');
+      topBtn.title = 'Back to top';
+      topBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.body.append(topBtn);
+      window.addEventListener('scroll', () => {
+        topBtn.classList.toggle('show', window.scrollY > 360);
+      }, { passive: true });
+    }
+
+    window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCommandPalette();
+      }
+    });
 
     const state = {
       tab: 'overview',
@@ -608,6 +739,35 @@
         }
       }
 
+      // Quick Ctrl+K Search trigger
+      const cmdkBtn = el('button', 'ctx-pref-btn ctx-cmdk-btn', [
+        document.createTextNode('Search '),
+        el('kbd', 'ctx-kbd', 'Ctrl K'),
+      ]);
+      cmdkBtn.type = 'button';
+      cmdkBtn.setAttribute('aria-label', 'Open quick search (Ctrl+K)');
+      cmdkBtn.onclick = () => openCommandPalette();
+
+      // Reading Font Size A- / A+
+      const scales = [0.9, 1, 1.12];
+      const setFontStep = delta => {
+        const idx = scales.indexOf(prefs.fontScale);
+        const cur = idx >= 0 ? idx : 1;
+        const next = Math.max(0, Math.min(scales.length - 1, cur + delta));
+        prefs.fontScale = scales[next];
+        document.documentElement.style.setProperty('--read-scale', String(prefs.fontScale));
+        savePrefs(prefs);
+      };
+      const fontDec = el('button', 'ctx-font-btn', 'A-');
+      fontDec.type = 'button';
+      fontDec.setAttribute('aria-label', 'Decrease reading font size');
+      fontDec.onclick = () => setFontStep(-1);
+      const fontInc = el('button', 'ctx-font-btn', 'A+');
+      fontInc.type = 'button';
+      fontInc.setAttribute('aria-label', 'Increase reading font size');
+      fontInc.onclick = () => setFontStep(1);
+      const fontGrp = el('div', 'ctx-font-grp', [fontDec, fontInc]);
+
       // Dark mode preference toggle
       const themeBtn = el('button', `ctx-pref-btn ${prefs.darkMode ? 'on' : ''}`, prefs.darkMode ? 'Light' : 'Dark');
       themeBtn.type = 'button';
@@ -627,7 +787,7 @@
       return el('header', 'ctxbar', [
         el('div', 'ctxbar-in', [
           el('div', 'ctx-left', [menuBtn, el('span', 'crumb', crumbText)]),
-          el('div', 'ctx-right', [themeBtn, sbLink]),
+          el('div', 'ctx-right', [cmdkBtn, fontGrp, themeBtn, sbLink]),
         ]),
       ]);
     }

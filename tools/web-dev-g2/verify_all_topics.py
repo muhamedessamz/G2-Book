@@ -184,6 +184,7 @@ with sync_playwright() as p:
     # Verify All 11 Activities (Selector Target, Grid Garden, Flexbox Pond, JS Code Bot, Bootstrap Grid, Fix Page, Declaration Deck, Shape Battle, Specificity Showdown, Eyeball, Render Match)
     page.goto("http://localhost:8765/web-dev-g2/#activities", wait_until="domcontentloaded")
     page.wait_for_timeout(150)
+    assert page.locator(".games-hub-grid .game-hub-card").count() == 11, f"Expected 11 launcher cards in #activities hub, got {page.locator('.games-hub-grid .game-hub-card').count()}"
     assert page.locator(".act-card").count() == 11, f"Expected 11 coding games in #activities, got {page.locator('.act-card').count()}"
     assert page.locator(".sel-stage").is_visible(), "Missing Selector Target stage"
     assert page.locator(".gg-board").is_visible(), "Missing Grid Garden board"
@@ -257,13 +258,35 @@ with sync_playwright() as p:
         code_ar_btn.click()
         page.wait_for_timeout(60)
         assert page.locator('section.block .ar-box[dir="rtl"]:visible').count() >= 2, f"Arabic code explanation did not open at {ar_url}"
-        if "unit12" not in ar_url:
-            assert page.locator("section.video-slot iframe").is_visible(), f"Expected embedded YouTube video at {ar_url}"
-            if page.locator(".vid-tabs button").count() >= 2:
-                first_id = page.locator("section.video-slot").get_attribute("data-video-id")
-                page.locator(".vid-tabs button").nth(1).click()
-                second_id = page.locator("section.video-slot").get_attribute("data-video-id")
-                assert first_id and second_id and first_id != second_id, f"Video instructor switcher failed at {ar_url}"
+        assert page.locator("section.video-slot iframe").is_visible(), f"Expected embedded YouTube video at {ar_url}"
+        if page.locator(".vid-tabs button").count() >= 2:
+            first_id = page.locator("section.video-slot").get_attribute("data-video-id")
+            page.locator(".vid-tabs button").nth(1).click()
+            second_id = page.locator("section.video-slot").get_attribute("data-video-id")
+            assert first_id and second_id and first_id != second_id, f"Video instructor switcher failed at {ar_url}"
+
+    # Verify Ctrl+K Command Palette & Architectural SVG Diagrams
+    page.locator(".ctx-cmdk-btn").click()
+    page.wait_for_timeout(80)
+    assert page.locator(".cmdk-modal").is_visible(), "Command Palette modal did not open"
+    page.locator(".cmdk-input").fill("Flexbox")
+    page.wait_for_timeout(60)
+    assert page.locator(".cmdk-item").count() >= 1, "Command Palette returned no results for Flexbox"
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(60)
+    assert page.locator(".cmdk-modal").count() == 0, "Command Palette did not close on Escape"
+
+    for svg_url in [
+        "http://localhost:8765/web-dev-g2/#unit9/u9l3/0",
+        "http://localhost:8765/web-dev-g2/#unit10/u10l1/0",
+        "http://localhost:8765/web-dev-g2/#unit10/u10l2/1",
+        "http://localhost:8765/web-dev-g2/#unit11/u11l3/4",
+        "http://localhost:8765/web-dev-g2/#unit11/u11l5/4",
+        "http://localhost:8765/web-dev-g2/#unit12/u12l1/4",
+    ]:
+        page.goto(svg_url, wait_until="domcontentloaded")
+        page.wait_for_timeout(120)
+        assert page.locator(".vis-svg-box svg").first.is_visible(), f"Missing architectural SVG diagram at {svg_url}"
 
     # Verify visual lab widgets render & respond across all 4 units
     for v_url, btn_label in [

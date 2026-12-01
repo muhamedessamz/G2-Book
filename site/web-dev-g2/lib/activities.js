@@ -500,56 +500,89 @@
     ]);
 
     const gamesList = el('div');
-    const tabs = [
-      ['All (11)', 'all'],
-      ['Selectors', 'sel'],
-      ['Grid Garden', 'grid'],
-      ['Flexbox Pond', 'flex'],
-      ['Declaration Deck', 'deck'],
-      ['Shape Battle', 'battle'],
-      ['Specificity', 'spec'],
-      ['Eyeball', 'eye'],
-      ['Render Match', 'match'],
-      ['Fix Page', 'fix'],
-      ['JS Bot', 'bot'],
-      ['Bootstrap Grid', 'bs'],
+    const GAME_DEFS = [
+      { key: 'sel', name: 'CSS Selectors', unit: 'U9–10', cat: 'css', desc: 'Target DOM elements precisely' },
+      { key: 'grid', name: 'Grid Garden', unit: 'U10', cat: 'css', desc: 'Master CSS Grid columns & rows' },
+      { key: 'flex', name: 'Flexbox Pond', unit: 'U10', cat: 'css', desc: 'Align & wrap flex items live' },
+      { key: 'bot', name: 'JS Code Bot', unit: 'U11', cat: 'js', desc: 'Program maze loops & steps' },
+      { key: 'bs', name: 'Bootstrap Grid', unit: 'U12', cat: 'bs', desc: 'Build 12-col responsive rows' },
+      { key: 'fix', name: 'Fix the Page', unit: 'U9–12', cat: 'mixed', desc: 'Repair broken layout & tags' },
+      { key: 'deck', name: 'Declaration Deck', unit: 'U9–10', cat: 'css', desc: 'Match CSS rules to visuals' },
+      { key: 'battle', name: 'Shape Battle', unit: 'U9–10', cat: 'css', desc: 'Slide & compare CSS targets' },
+      { key: 'spec', name: 'Specificity Showdown', unit: 'U9–10', cat: 'css', desc: 'Predict winning CSS rule' },
+      { key: 'eye', name: 'Eyeball Estimator', unit: 'U9–10', cat: 'css', desc: 'Estimate px, deg & radius' },
+      { key: 'match', name: 'Render Match', unit: 'U9–12', cat: 'mixed', desc: 'Pair code snippets to output' },
     ];
-    let curTab = 'all';
-    const filterSeg = el('div', 'seg seg-compact');
+    const cats = [
+      ['All (11)', 'all'],
+      ['CSS & Layout (7)', 'css'],
+      ['JavaScript (1)', 'js'],
+      ['Bootstrap 5 (1)', 'bs'],
+      ['Mixed Challenges (2)', 'mixed'],
+    ];
+    let curFilter = 'all';
+    const filterSeg = el('div', 'seg seg-tabs');
     filterSeg.style.marginTop = '16px';
+    const hubGrid = el('div', 'games-hub-grid');
 
     function drawGames() {
+      const show = key => {
+        if (curFilter === 'all') return true;
+        if (['css', 'js', 'bs', 'mixed'].includes(curFilter)) {
+          const d = GAME_DEFS.find(g => g.key === key);
+          return d && d.cat === curFilter;
+        }
+        return curFilter === key;
+      };
       const blocks = [];
-      if ((curTab === 'all' || curTab === 'sel') && ex) blocks.push(el('section', 'block', [ex.renderSelectorGame()]));
-      if (curTab === 'all' || curTab === 'grid') blocks.push(el('section', 'block', [renderGridGarden()]));
-      if (curTab === 'all' || curTab === 'flex') blocks.push(el('section', 'block', [renderFlexboxPond()]));
-      if ((curTab === 'all' || curTab === 'bot') && ex) blocks.push(el('section', 'block', [ex.renderBotMaze()]));
-      if ((curTab === 'all' || curTab === 'bs') && ex) blocks.push(el('section', 'block', [ex.renderBootstrapBuilder()]));
-      if ((curTab === 'all' || curTab === 'fix') && ex && ex.renderFixPageGame) blocks.push(el('section', 'block', [ex.renderFixPageGame()]));
-      if ((curTab === 'all' || curTab === 'deck') && ex && ex.renderDeclarationDeckGame) blocks.push(el('section', 'block', [ex.renderDeclarationDeckGame()]));
-      if ((curTab === 'all' || curTab === 'battle') && ex && ex.renderShapeBattleGame) blocks.push(el('section', 'block', [ex.renderShapeBattleGame()]));
-      if ((curTab === 'all' || curTab === 'spec') && ex && ex.renderSpecificityShowdownGame) blocks.push(el('section', 'block', [ex.renderSpecificityShowdownGame()]));
-      if ((curTab === 'all' || curTab === 'eye') && ex && ex.renderEyeballGame) blocks.push(el('section', 'block', [ex.renderEyeballGame()]));
-      if ((curTab === 'all' || curTab === 'match') && ex && ex.renderMatchGame) blocks.push(el('section', 'block', [ex.renderMatchGame()]));
+      if (show('sel') && ex) blocks.push(el('section', 'block', [ex.renderSelectorGame()]));
+      if (show('grid')) blocks.push(el('section', 'block', [renderGridGarden()]));
+      if (show('flex')) blocks.push(el('section', 'block', [renderFlexboxPond()]));
+      if (show('bot') && ex) blocks.push(el('section', 'block', [ex.renderBotMaze()]));
+      if (show('bs') && ex) blocks.push(el('section', 'block', [ex.renderBootstrapBuilder()]));
+      if (show('fix') && ex && ex.renderFixPageGame) blocks.push(el('section', 'block', [ex.renderFixPageGame()]));
+      if (show('deck') && ex && ex.renderDeclarationDeckGame) blocks.push(el('section', 'block', [ex.renderDeclarationDeckGame()]));
+      if (show('battle') && ex && ex.renderShapeBattleGame) blocks.push(el('section', 'block', [ex.renderShapeBattleGame()]));
+      if (show('spec') && ex && ex.renderSpecificityShowdownGame) blocks.push(el('section', 'block', [ex.renderSpecificityShowdownGame()]));
+      if (show('eye') && ex && ex.renderEyeballGame) blocks.push(el('section', 'block', [ex.renderEyeballGame()]));
+      if (show('match') && ex && ex.renderMatchGame) blocks.push(el('section', 'block', [ex.renderMatchGame()]));
       gamesList.replaceChildren(...blocks);
+      hubGrid.querySelectorAll('.game-hub-card').forEach(c => c.classList.toggle('on', c.dataset.gkey === curFilter));
     }
 
-    tabs.forEach(([lbl, key]) => {
-      const b = el('button', key === curTab ? 'on' : '', lbl);
+    cats.forEach(([lbl, key]) => {
+      const b = el('button', key === curFilter ? 'on' : '', lbl);
       b.type = 'button';
       b.onclick = () => {
-        curTab = key;
+        curFilter = key;
         filterSeg.querySelectorAll('button').forEach(x => x.classList.remove('on'));
         b.classList.add('on');
         drawGames();
       };
       filterSeg.append(b);
     });
+
+    GAME_DEFS.forEach(g => {
+      const c = el('button', 'game-hub-card', [
+        el('span', 'gh-top', [el('b', '', g.name), el('span', 'gh-badge', g.unit)]),
+        el('span', 'gh-desc', g.desc),
+      ]);
+      c.type = 'button';
+      c.dataset.gkey = g.key;
+      c.onclick = () => {
+        curFilter = curFilter === g.key ? 'all' : g.key;
+        filterSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', curFilter === 'all' && x.textContent.startsWith('All')));
+        drawGames();
+        if (curFilter !== 'all') gamesList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      hubGrid.append(c);
+    });
     drawGames();
 
     wrap.append(
       hero,
       filterSeg,
+      hubGrid,
       gamesList,
       el('footer', '', 'Web & Programming Development · Grade 2 · Interactive Activities')
     );
