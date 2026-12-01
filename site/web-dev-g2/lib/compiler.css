@@ -40,6 +40,9 @@ body.lc-fs-open {
   background: var(--card2, #f8fafc);
   border-bottom: 1px solid var(--line2, #e2e8f0);
 }
+.lc-top.compact {
+  padding: 8px 12px;
+}
 
 .lc-head {
   display: flex;
@@ -93,10 +96,6 @@ body.lc-fs-open {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border-radius: 8px;
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--line2, #e2e8f0);
   flex-wrap: wrap;
 }
 
@@ -202,7 +201,9 @@ body.lc-fs-open {
   border-bottom: 1px solid #e2e8f0;
 }
 
-.lc-checks-bar:empty {
+.lc-checks-bar:empty,
+.lc-checks-bar[hidden],
+.lc-console[hidden] {
   display: none;
 }
 

@@ -909,21 +909,20 @@
       // Step 3: Try (Live Compiler)
       sec.append(el('div', 'step-pill', vis ? '3. Try' : '2. Try'));
       const lab = tp.lab || {};
-      const exp = el('div', 'exp');
-      exp.append(
-        el('div', 'exp-head', [
-          el('span', 'tag', 'TRY IT'),
-          el('h4', '', lab.kicker || `Live Code Compiler — ${tp.title}`),
-        ])
-      );
+      const tryBrief = el('div', 'try-brief', [
+        el('h4', 'try-title', lab.kicker || `Practice: ${tp.title}`),
+      ]);
       if (lab.tasks && lab.tasks.length) {
-        const ul = el('ul', 'tight sub small', lab.tasks.map(t => el('li', '', [renderRichText(t)])));
-        exp.append(ul);
+        tryBrief.append(el('ul', 'tight sub small', lab.tasks.map(t => el('li', '', [renderRichText(t)]))));
+      } else if (lab.prompt) {
+        tryBrief.append(el('p', 'sub small', [renderRichText(lab.prompt)]));
       }
+      sec.append(tryBrief);
 
       const compInst = LiveCompiler.createCompilerUI({
         kicker: lab.kicker || `Live Compiler · Topic ${idx + 1}`,
         hideKicker: true,
+        hidePrompt: true,
         prompt: lab.prompt || `Edit and run the code for "${tp.title}".`,
         html: lab.html ?? tp.code?.html ?? '<h2>Try it live!</h2>',
         css: lab.css ?? tp.code?.css ?? '',
@@ -939,8 +938,7 @@
         verify: lab.verify || null,
       });
       state.compInsts.push(compInst);
-      exp.append(compInst.el);
-      sec.append(exp);
+      sec.append(compInst.el);
 
       const GAME_CALLOUTS = {
         'u9l3:3': ['Practice Box Model & Borders in Declaration Deck Game →', 'activities'],

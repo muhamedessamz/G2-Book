@@ -127,9 +127,10 @@ setTimeout(function() {
     if (!cfg.hideKicker) {
       headChildren.push(el('span', 'lc-kicker', cfg.kicker || 'Try it Yourself'));
     }
-    const promptEl = el('p', 'lc-prompt', [renderPromptText(cfg.prompt || 'Edit the code and click Run ❯ to view the result.')]);
-    headChildren.push(promptEl);
-    const head = el('div', 'lc-head', headChildren);
+    if (!cfg.hidePrompt) {
+      headChildren.push(el('p', 'lc-prompt', [renderPromptText(cfg.prompt || 'Edit the code and click Run ❯ to view the result.')]));
+    }
+    const head = headChildren.length ? el('div', 'lc-head', headChildren) : null;
 
     const bRun = el('button', 'lc-btn run', 'Run ❯');
     bRun.type = 'button';
@@ -168,7 +169,7 @@ setTimeout(function() {
     const primaryActs = el('div', 'lc-act-primary', [bRun, bVerify, bSol, bHint]);
     const utilActs = el('div', 'lc-act-utils', [bReset, bOrient, bTheme, bSave, bExpand]);
     const acts = el('div', 'lc-actions', [primaryActs, utilActs]);
-    const top = el('div', 'lc-top', [head, acts]);
+    const top = el('div', `lc-top ${head ? '' : 'compact'}`.trim(), [head, acts]);
 
     // Mobile view-mode bar (Split / Code Editor / Live Preview)
     const paneSwitch = el('div', 'lc-pane-switch');
@@ -183,8 +184,9 @@ setTimeout(function() {
       paneSwitch.append(btn);
     });
 
-    // Checks bar
+    // Checks bar (hidden until student runs verification)
     const checksBar = el('div', 'lc-checks-bar');
+    checksBar.hidden = true;
     const checkBadges = (cfg.checks || []).map(label => {
       const badge = el('span', 'lc-chk', ['○ ', label]);
       checksBar.append(badge);
@@ -264,8 +266,9 @@ setTimeout(function() {
     const browserBar = el('div', 'lc-browser-bar', [resTitle, liveBadge, vpBtns]);
     const stageWrap = el('div', 'lc-stage-wrap', iframe);
 
-    // Console
+    // Console (hidden on pure HTML/CSS labs unless logs fire or showConsole is true)
     const consoleBox = el('div', `lc-console ${cfg.showConsole ? '' : 'collapsed'}`);
+    consoleBox.hidden = !cfg.showConsole;
     const consoleCount = el('span', '', '0');
     const consoleHead = el('div', 'lc-console-head', [
       el('span', '', cfg.showConsole ? '▾ Console Output' : '▸ Console Output'),
@@ -315,6 +318,7 @@ setTimeout(function() {
     }
 
     function appendLog(level, text) {
+      consoleBox.hidden = false;
       state.logs.push({ level, text });
       consoleCount.textContent = String(state.logs.length);
       const row = el('div', `lc-log ${level}`, `[${level}] ${text}`);
@@ -394,6 +398,7 @@ setTimeout(function() {
         fbEl.setAttribute('role', 'status');
         const baseMsg = res.msg || (res.ok ? 'All checks passed!' : 'Keep adjusting your code and try again.');
         fbEl.textContent = (!res.ok && failedNames.length) ? `${baseMsg} [Needs: ${failedNames.join(', ')}]` : baseMsg;
+        checksBar.hidden = false;
         if (res.ok) state.solved = true;
       });
     }
@@ -446,6 +451,7 @@ setTimeout(function() {
       textarea.value = state[state.activeTab] || '';
       updateGutter();
       fbEl.textContent = '';
+      checksBar.hidden = true;
       checkBadges.forEach(c => {
         c.badge.className = 'lc-chk';
         c.badge.textContent = `○ ${c.label}`;
