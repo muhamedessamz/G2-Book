@@ -151,7 +151,7 @@
     return seg;
   }
 
-  function buildArabicToggleBlock(arContent, globalOpen, labelText = 'شرح بالعامية') {
+  function buildArabicToggleBlock(arContent, globalOpen, labelText = 'شرح بالعربي') {
     if (!arContent) return null;
     let isOpen = !!globalOpen;
     const wrap = el('div', 'ar-wrap');
@@ -720,12 +720,12 @@
         });
       }
 
-      const arExp = buildArabicToggleBlock(tp.explanation_ar, false, 'شرح بالعامية');
+      const arExp = buildArabicToggleBlock(tp.explanation_ar, false, 'شرح بالعربي');
       if (arExp) sec.append(arExp);
 
       if (tp.analogy) {
         const anBox = el('div', 'note analogy', [el('b', '', 'Analogy'), renderRichText(tp.analogy)]);
-        const arAn = buildArabicToggleBlock(tp.analogy_ar, false, 'مثال بالعامية');
+        const arAn = buildArabicToggleBlock(tp.analogy_ar, false, 'مثال بالعربي');
         if (arAn) anBox.append(arAn);
         sec.append(anBox);
       }
@@ -743,7 +743,7 @@
           el('div', 'point-card', [el('span', 'point-num', String(pi + 1)), el('span', '', [renderRichText(pt)])])
         ));
         sec.append(cards);
-        const arPts = buildArabicToggleBlock(tp.points_ar, false, 'النقط الأساسية بالعامية');
+        const arPts = buildArabicToggleBlock(tp.points_ar, false, 'النقاط الأساسية بالعربي');
         if (arPts) sec.append(arPts);
       }
 
