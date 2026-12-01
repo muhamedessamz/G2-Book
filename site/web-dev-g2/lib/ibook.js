@@ -226,11 +226,27 @@
       state.tab = tab;
       state.lessonIdx = lessonIdx;
       state.topicIdx = topicIdx;
-      if (tab.startsWith('unit')) state.openUnits[tab] = true;
+      if (tab.startsWith('unit')) state.openUnits = { [tab]: true };
       state.sbMobileOpen = false;
       syncHash();
       render();
       window.scrollTo(0, 0);
+    }
+
+    function sbIcon(pathD) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('class', 'sb-ico');
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', pathD);
+      svg.append(p);
+      return svg;
     }
 
     function isMobileViewport() {
@@ -278,30 +294,51 @@
       const searchInp = document.createElement('input');
       searchInp.className = 'sb-search';
       searchInp.type = 'search';
-      searchInp.placeholder = 'Filter units, lessons, topics…';
+      searchInp.placeholder = 'Search lessons & topics…';
       searchInp.value = state.sbQuery;
+
+      const searchWrap = el('div', 'sb-search-wrap', [
+        el('span', 'sb-search-ico', sbIcon('M21 21l-4.35-4.35M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z')),
+        searchInp,
+      ]);
 
       const head = el('div', 'sb-head', [
         el('div', 'sb-brand-row', [brand, closeBtn]),
+        searchWrap,
         progBox,
-        el('div', 'sb-search-wrap', searchInp),
       ]);
 
       const navList = el('nav', 'sb-nav');
+
+      function makeNavRow(id, label, countText, iconPath) {
+        const b = el('button', `sb-item ${state.tab === id ? 'on' : ''}`, [
+          el('span', 'sb-item-l', [sbIcon(iconPath), el('span', '', label)]),
+          countText ? el('span', 'sb-l-cnt', countText) : null,
+        ]);
+        b.type = 'button';
+        b.onclick = () => navigateTo(id);
+        return b;
+      }
 
       function drawNavTree() {
         const q = state.sbQuery.trim().toLowerCase();
         navList.replaceChildren();
 
-        if (!q) {
-          const ovBtn = el('button', `sb-item ${state.tab === 'overview' ? 'on' : ''}`, [
-            el('span', '', 'Book Overview'),
-            el('span', 'sb-l-cnt', 'Home'),
-          ]);
-          ovBtn.type = 'button';
-          ovBtn.onclick = () => navigateTo('overview');
-          navList.append(ovBtn);
+        if (!q) navList.append(el('div', 'sb-sec-lbl', 'Explore'));
+        if (!q || 'overview home'.includes(q)) {
+          navList.append(makeNavRow('overview', 'Book Overview', '', 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'));
         }
+        if (!q || 'activities games grid garden flexbox'.includes(q)) {
+          navList.append(makeNavRow('activities', 'Coding Games', '10 lvls', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
+        }
+        if (!q || 'extensions vscode emmet live server prettier'.includes(q)) {
+          navList.append(makeNavRow('extensions', 'VS Code Extensions', '10', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'));
+        }
+        if (!q || 'glossary'.includes(q)) {
+          navList.append(makeNavRow('glossary', 'Glossary', String(GLOSSARY.length), 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z'));
+        }
+
+        navList.append(el('div', 'sb-sec-lbl', 'Curriculum'));
 
         BOOK.units.forEach(u => {
           const uMatches = !q || u.title.toLowerCase().includes(q) || `unit ${u.number}`.includes(q);
@@ -319,17 +356,16 @@
           const uTotal = u.lessons.reduce((s, l) => s + l.topics.length, 0);
 
           const uBtn = el('button', `sb-unit-btn ${state.tab === u.id ? 'active' : ''}`, [
-            el('span', 'sb-unit-badge', `U${u.number}`),
+            el('span', 'sb-unit-dot'),
             el('span', 'sb-unit-meta', [
+              el('span', 'sb-unit-kicker', [el('span', '', `Unit ${u.number}`), el('span', 'sb-l-cnt', `${uDone}/${uTotal}`)]),
               el('span', 'sb-unit-title', u.title),
-              el('span', 'sb-unit-sub', `${u.lessons.length} lessons · ${uDone}/${uTotal} done`),
             ]),
             el('span', 'sb-chev', '▸'),
           ]);
           uBtn.type = 'button';
           uBtn.onclick = () => {
             if (state.tab !== u.id) {
-              state.openUnits[u.id] = true;
               navigateTo(u.id, 0, 0);
             } else {
               state.openUnits[u.id] = !state.openUnits[u.id];
@@ -343,7 +379,7 @@
             const li = u.lessons.indexOf(l);
             const isActiveLesson = state.tab === u.id && state.lessonIdx === li;
             const lBtn = el('button', `sb-lesson-btn ${isActiveLesson ? 'on' : ''}`, [
-              el('span', '', `L${l.lessonNumber}: ${l.title}`),
+              el('span', '', `${l.lessonNumber}. ${l.title}`),
               el('span', 'sb-l-cnt', `${l.topics.length}`),
             ]);
             lBtn.type = 'button';
@@ -357,7 +393,7 @@
                 const done = !!prog.topicsDone[`${l.id}:${ti}`];
                 const on = isActiveLesson && state.topicIdx === ti;
                 const tBtn = el('button', `sb-topic-btn ${on ? 'on' : ''} ${done ? 'done' : ''}`.trim(), [
-                  el('span', 'sb-t-dot', done ? '✓' : '•'),
+                  el('span', 'sb-t-dot', done ? '✓' : '·'),
                   el('span', '', tp.title),
                 ]);
                 tBtn.type = 'button';
@@ -370,36 +406,6 @@
           grp.append(lessonsBox);
           navList.append(grp);
         });
-
-        if (!q || 'activities games grid garden flexbox'.includes(q)) {
-          const actBtn = el('button', `sb-item ${state.tab === 'activities' ? 'on' : ''}`, [
-            el('span', '', 'Coding Games'),
-            el('span', 'sb-l-cnt', 'Grid & Flex'),
-          ]);
-          actBtn.type = 'button';
-          actBtn.onclick = () => navigateTo('activities');
-          navList.append(actBtn);
-        }
-
-        if (!q || 'extensions vscode emmet live server prettier'.includes(q)) {
-          const extBtn = el('button', `sb-item ${state.tab === 'extensions' ? 'on' : ''}`, [
-            el('span', '', 'VS Code Extensions'),
-            el('span', 'sb-l-cnt', '10 tools'),
-          ]);
-          extBtn.type = 'button';
-          extBtn.onclick = () => navigateTo('extensions');
-          navList.append(extBtn);
-        }
-
-        if (!q || 'glossary'.includes(q)) {
-          const glBtn = el('button', `sb-item ${state.tab === 'glossary' ? 'on' : ''}`, [
-            el('span', '', 'Terminology Glossary'),
-            el('span', 'sb-l-cnt', String(GLOSSARY.length)),
-          ]);
-          glBtn.type = 'button';
-          glBtn.onclick = () => navigateTo('glossary');
-          navList.append(glBtn);
-        }
       }
 
       searchInp.addEventListener('input', () => {
