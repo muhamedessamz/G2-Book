@@ -897,6 +897,7 @@
 
       const compInst = LiveCompiler.createCompilerUI({
         kicker: lab.kicker || `Live Compiler · Topic ${idx + 1}`,
+        hideKicker: true,
         prompt: lab.prompt || `Edit and run the code for "${tp.title}".`,
         html: lab.html ?? tp.code?.html ?? '<h2>Try it live!</h2>',
         css: lab.css ?? tp.code?.css ?? '',

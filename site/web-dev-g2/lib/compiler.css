@@ -8,12 +8,12 @@ body.lc-fs-open {
   container-name: lc;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid #d4dae3;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  border-radius: 12px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line2, #e2e8f0);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
   overflow: hidden;
-  color: #1e293b;
+  color: var(--ink, #0f172a);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
@@ -31,93 +31,137 @@ body.lc-fs-open {
   min-height: 0;
 }
 
-/* Signature W3Schools Tryit Chrome Header */
+/* Clean Docs-Style Workbench Header */
 .lc-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  background: #e7e9eb;
-  border-bottom: 1px solid #d4dae3;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--card2, #f8fafc);
+  border-bottom: 1px solid var(--line2, #e2e8f0);
 }
 
 .lc-head {
-  min-width: 190px;
-  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .lc-kicker {
   align-self: flex-start;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #04AA6D;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  padding: 2px 9px;
-  border-radius: 999px;
+  color: var(--accent, #059669);
 }
 
 .lc-prompt {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 13.5px;
-  line-height: 1.4;
-  color: #1e293b;
+  line-height: 1.5;
+  color: var(--sub, #475569);
   font-weight: 500;
 }
 
+.lc-inline-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line2, #e2e8f0);
+  color: var(--ink, #0f172a);
+}
+
 .lc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lc-act-primary {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
 
+.lc-act-utils {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--line2, #e2e8f0);
+  flex-wrap: wrap;
+}
+
 .lc-btn {
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #1e293b;
-  font-size: 13px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--line, #cbd5e1);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #1e293b);
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  min-height: 2.1rem;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  min-height: 1.95rem;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .lc-btn:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
+  background: var(--card, #f1f5f9);
+  border-color: var(--line, #94a3b8);
 }
 
-/* Iconic W3Schools Green Run Button */
+.lc-btn.util {
+  border-color: transparent;
+  background: transparent;
+  color: var(--sub, #475569);
+  padding: 4px 8px;
+  font-size: 12px;
+  min-height: 1.75rem;
+}
+.lc-btn.util:hover {
+  background: var(--card, #f1f5f9);
+  color: var(--ink, #0f172a);
+  border-color: transparent;
+}
+
+.lc-btn.ghost {
+  background: transparent;
+  border-color: var(--line2, #e2e8f0);
+  color: var(--sub, #475569);
+}
+.lc-btn.ghost:hover {
+  background: var(--surface, #ffffff);
+  color: var(--ink, #0f172a);
+}
+
 .lc-btn.run {
-  background: #04AA6D;
-  border-color: #04AA6D;
+  background: #059669;
+  border-color: #059669;
   color: #ffffff;
-  padding: 6px 16px;
+  padding: 5px 14px;
   font-weight: 700;
 }
 .lc-btn.run:hover {
-  background: #059862;
-  border-color: #059862;
+  background: #047857;
+  border-color: #047857;
 }
 
 .lc-btn.verify {
-  background: #0f172a;
-  border-color: #0f172a;
-  color: #ffffff;
+  background: var(--ink, #0f172a);
+  border-color: var(--ink, #0f172a);
+  color: var(--bg, #ffffff);
 }
 .lc-btn.verify:hover {
-  background: #1e293b;
+  opacity: 0.9;
 }
 
 /* Mobile Pane Switcher */
@@ -221,20 +265,20 @@ body.lc-fs-open {
 }
 .lc-main.stacked .lc-editor-pane {
   border-right: 0;
-  border-bottom: 6px solid #e7e9eb;
+  border-bottom: 1px solid var(--line2, #e2e8f0);
 }
 .lc-card.fullscreen .lc-main.stacked {
   grid-template-rows: 1fr 1fr;
 }
 
-/* Light W3Schools-style Code Editor (default) */
+/* Clean Code Editor Pane */
 .lc-editor-pane {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-right: 6px solid #e7e9eb;
-  background: #ffffff;
+  border-right: 1px solid var(--line2, #e2e8f0);
+  background: var(--surface, #ffffff);
 }
 
 .lc-tabs {
@@ -446,25 +490,55 @@ body.lc-fs-open {
   display: flex;
   flex-direction: column;
   background: #0f172a;
-  border-top: 1px solid #cbd5e1;
+  border-top: 1px solid var(--line2, #e2e8f0);
   color: #f8fafc;
 }
 
 .lc-console.collapsed {
   height: 30px;
+  background: var(--card2, #f8fafc);
 }
 
 .lc-console-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 12px;
+  padding: 5px 12px;
   background: #1e293b;
   font-size: 12px;
   font-weight: 600;
   color: #cbd5e1;
   cursor: pointer;
   flex: none;
+}
+
+.lc-console.collapsed .lc-console-head {
+  background: var(--card2, #f8fafc);
+  color: var(--sub, #475569);
+}
+
+html[data-theme="dark"] .lc-checks-bar,
+html[data-theme="dark"] .lc-tabs,
+html[data-theme="dark"] .lc-browser-bar,
+html[data-theme="dark"] .lc-pane-switch {
+  background: var(--card2, #0f172a);
+  border-color: var(--line, #334155);
+}
+html[data-theme="dark"] .lc-tab.active,
+html[data-theme="dark"] .lc-chk,
+html[data-theme="dark"] .lc-vp {
+  background: var(--surface, #111827);
+  border-color: var(--line, #334155);
+  color: var(--ink, #f1f5f9);
+}
+html[data-theme="dark"] .lc-res-label { color: var(--ink, #f1f5f9); }
+html[data-theme="dark"] .lc-gutter { background: #0b1120; border-color: #1e293b; }
+html[data-theme="dark"] .lc-textarea { background: #111827; color: #f1f5f9; }
+html[data-theme="dark"] .lc-stage-wrap { background: #0f172a; }
+html[data-theme="dark"] .lc-console.collapsed,
+html[data-theme="dark"] .lc-console.collapsed .lc-console-head {
+  background: #0f172a;
+  color: #94a3b8;
 }
 
 .lc-console-logs {

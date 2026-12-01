@@ -89,6 +89,22 @@ setTimeout(function() {
 </html>`;
   }
 
+  function renderPromptText(text) {
+    const frag = document.createDocumentFragment();
+    const parts = String(text || '').split(/(`[^`]+`)/g);
+    for (const p of parts) {
+      if (p.startsWith('`') && p.endsWith('`') && p.length > 2) {
+        const c = document.createElement('code');
+        c.className = 'lc-inline-code';
+        c.textContent = p.slice(1, -1);
+        frag.append(c);
+      } else if (p) {
+        frag.append(document.createTextNode(p));
+      }
+    }
+    return frag;
+  }
+
   function createCompilerUI(cfg, handlers = {}) {
     const state = {
       html: cfg.html ?? '<h1>Hello Web!</h1>\n<p>Edit this code and click Run.</p>',
@@ -107,46 +123,51 @@ setTimeout(function() {
     const tabsAllowed = cfg.tabs || ['html', 'css', 'js'];
     const card = el('div', 'lc-card tryit');
 
-    // W3Schools Try-it-Yourself style top bar
-    const kicker = el('span', 'lc-kicker', cfg.kicker || 'Try it Yourself');
-    const promptEl = el('p', 'lc-prompt', cfg.prompt || 'Edit the code and click Run ❯ to view the result.');
-    const head = el('div', 'lc-head', [kicker, promptEl]);
+    const headChildren = [];
+    if (!cfg.hideKicker) {
+      headChildren.push(el('span', 'lc-kicker', cfg.kicker || 'Try it Yourself'));
+    }
+    const promptEl = el('p', 'lc-prompt', [renderPromptText(cfg.prompt || 'Edit the code and click Run ❯ to view the result.')]);
+    headChildren.push(promptEl);
+    const head = el('div', 'lc-head', headChildren);
 
     const bRun = el('button', 'lc-btn run', 'Run ❯');
     bRun.type = 'button';
     bRun.title = 'Run code (Ctrl+Enter)';
 
-    const bReset = el('button', 'lc-btn', '↺ Reset');
+    const bReset = el('button', 'lc-btn util', '↺ Reset');
     bReset.type = 'button';
 
-    const bOrient = el('button', 'lc-btn lc-icon-btn', state.stacked ? '◫ Side' : '⊟ Stack');
+    const bOrient = el('button', 'lc-btn util lc-icon-btn', state.stacked ? '◫ Side' : '⊟ Stack');
     bOrient.type = 'button';
     bOrient.title = 'Toggle Top/Bottom vs Side-by-Side layout';
 
-    const bTheme = el('button', 'lc-btn lc-icon-btn', '◐ Dark');
+    const bTheme = el('button', 'lc-btn util lc-icon-btn', '◐ Dark');
     bTheme.type = 'button';
     bTheme.title = 'Toggle Light / Dark code editor';
 
-    const bHint = cfg.hint ? el('button', 'lc-btn', '💡 Hint') : null;
+    const bHint = cfg.hint ? el('button', 'lc-btn ghost', '💡 Hint') : null;
     if (bHint) bHint.type = 'button';
 
-    const bSol = cfg.solution ? el('button', 'lc-btn', 'Show Solution') : null;
+    const bSol = cfg.solution ? el('button', 'lc-btn ghost', 'Show Solution') : null;
     if (bSol) bSol.type = 'button';
 
     const bVerify = cfg.verify ? el('button', 'lc-btn verify', '✓ Check Code') : null;
     if (bVerify) bVerify.type = 'button';
 
-    const bSave = el('button', 'lc-btn', '⬇ .html');
+    const bSave = el('button', 'lc-btn util', '⬇ .html');
     bSave.type = 'button';
     bSave.title = 'Download standalone index.html file';
 
-    const bExpand = cfg.hideExpand ? null : el('button', 'lc-btn', '⛶ Expand');
+    const bExpand = cfg.hideExpand ? null : el('button', 'lc-btn util', '⛶ Expand');
     if (bExpand) {
       bExpand.type = 'button';
       bExpand.title = 'Toggle fullscreen workspace';
     }
 
-    const acts = el('div', 'lc-actions', [bRun, bVerify, bSol, bHint, bReset, bOrient, bTheme, bSave, bExpand]);
+    const primaryActs = el('div', 'lc-act-primary', [bRun, bVerify, bSol, bHint]);
+    const utilActs = el('div', 'lc-act-utils', [bReset, bOrient, bTheme, bSave, bExpand]);
+    const acts = el('div', 'lc-actions', [primaryActs, utilActs]);
     const top = el('div', 'lc-top', [head, acts]);
 
     // Mobile view-mode bar (Split / Code Editor / Live Preview)
