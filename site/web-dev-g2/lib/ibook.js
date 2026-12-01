@@ -93,6 +93,23 @@
     return node;
   }
 
+  function svgIcon(d, size = 15) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    svg.append(p);
+    return svg;
+  }
+
   function renderRichText(str, wrapBdi = false) {
     const span = document.createElement('span');
     const parts = String(str).split(/(`[^`]+`)/g);
@@ -292,7 +309,7 @@
     const searchIndex = [
       { kind: 'Home', title: 'Landing Page', sub: 'Choose Textbook, General Topics, or Curriculum Extras', go: () => navigateTo('home') },
       { kind: 'Page', title: 'Book Overview', sub: 'Official Textbook · Units 9–12', go: () => navigateTo('overview') },
-      { kind: 'General', title: 'General Web & Programming Topics', sub: 'Beyond the Book · Coming Soon', go: () => navigateTo('general') },
+      ...(window.BEYOND_BOOK && window.BEYOND_BOOK.generalTopics.length ? [{ kind: 'General', title: 'General Web & Programming Topics', sub: 'Beyond the Book', go: () => navigateTo('general') }] : []),
       { kind: 'Extras', title: 'Curriculum Extra Topics (12)', sub: 'Optional Deep-Dives Extending Units 9–12', go: () => navigateTo('extras') },
       { kind: 'Page', title: 'Field Training & Build It (10 Projects)', sub: '12 Lab Sessions + Git Simulator', go: () => navigateTo('training') },
       { kind: 'Page', title: 'Exams, Bug Hunt (22) & Predict Output (20)', sub: 'Unit 9–12 Assessments & Assignments', go: () => navigateTo('exams') },
@@ -346,7 +363,9 @@
     });
 
     let cmdkEl = null;
+    let cmdkCleanupVv = null;
     function closeCommandPalette() {
+      if (cmdkCleanupVv) { cmdkCleanupVv(); cmdkCleanupVv = null; }
       if (cmdkEl) { cmdkEl.remove(); cmdkEl = null; }
     }
     function openCommandPalette() {
@@ -356,6 +375,24 @@
       modal.setAttribute('role', 'dialog');
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('aria-label', 'Quick Search Command Palette');
+
+      const syncViewport = () => {
+        const vv = window.visualViewport;
+        if (!vv) return;
+        overlay.style.top = `${vv.offsetTop}px`;
+        overlay.style.height = `${vv.height}px`;
+        overlay.style.bottom = 'auto';
+        modal.style.maxHeight = `${Math.max(200, vv.height - 24)}px`;
+      };
+      if (window.visualViewport) {
+        syncViewport();
+        window.visualViewport.addEventListener('resize', syncViewport);
+        window.visualViewport.addEventListener('scroll', syncViewport);
+        cmdkCleanupVv = () => {
+          window.visualViewport.removeEventListener('resize', syncViewport);
+          window.visualViewport.removeEventListener('scroll', syncViewport);
+        };
+      }
 
       const inp = document.createElement('input');
       inp.type = 'search';
@@ -421,7 +458,7 @@
     // Subtle floating Back-to-Top button
     let topBtn = document.querySelector('.back-top-btn');
     if (!topBtn) {
-      topBtn = el('button', 'back-top-btn', '↑');
+      topBtn = el('button', 'back-top-btn', [svgIcon('M12 19V5M5 12l7-7 7 7', 18)]);
       topBtn.type = 'button';
       topBtn.setAttribute('aria-label', 'Back to top');
       topBtn.title = 'Back to top';
@@ -430,6 +467,17 @@
       window.addEventListener('scroll', () => {
         topBtn.classList.toggle('show', window.scrollY > 360);
       }, { passive: true });
+
+      const syncKbOpen = () => {
+        const ae = document.activeElement;
+        const isInput = ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type !== 'range' && ae.type !== 'checkbox'));
+        const vv = window.visualViewport;
+        const smallVv = vv && vv.height < window.innerHeight * 0.78;
+        document.body.classList.toggle('kb-open', Boolean(isInput || smallVv));
+      };
+      document.addEventListener('focusin', syncKbOpen);
+      document.addEventListener('focusout', () => setTimeout(syncKbOpen, 80));
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', syncKbOpen);
     }
 
     window.addEventListener('keydown', e => {
@@ -701,13 +749,28 @@
             const grp = el('div', `sb-unit-group ${isOpen ? 'open' : ''} ${isActiveUnit ? 'current' : ''}`.trim());
             grp.dataset.unit = String(u.number);
 
+            const chevSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            chevSvg.setAttribute('viewBox', '0 0 24 24');
+            chevSvg.setAttribute('width', '14');
+            chevSvg.setAttribute('height', '14');
+            chevSvg.setAttribute('fill', 'none');
+            chevSvg.setAttribute('stroke', 'currentColor');
+            chevSvg.setAttribute('stroke-width', '2.4');
+            chevSvg.setAttribute('stroke-linecap', 'round');
+            chevSvg.setAttribute('stroke-linejoin', 'round');
+            chevSvg.setAttribute('aria-hidden', 'true');
+            const chevPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            chevPath.setAttribute('d', 'M9 6l6 6-6 6');
+            chevSvg.append(chevPath);
+            const chevWrap = el('span', 'sb-chev', [chevSvg]);
+
             const uBtn = el('button', `sb-unit-btn ${isActiveUnit ? 'active' : ''}`, [
               el('span', 'sb-unit-badge', `U${u.number}`),
               el('span', 'sb-unit-meta', [
                 el('span', 'sb-unit-title', u.title),
                 el('span', 'sb-unit-sub', `${u.lessons.length} lessons`),
               ]),
-              el('span', 'sb-chev', '▸'),
+              chevWrap,
             ]);
             uBtn.type = 'button';
             uBtn.setAttribute('aria-expanded', String(isOpen));
@@ -766,9 +829,9 @@
 
         const beyondRows = [];
         if (window.BEYOND_BOOK) {
-          if (!q || 'general topics beyond soon'.includes(q)) {
-            const gCnt = window.BEYOND_BOOK.generalTopics.length;
-            beyondRows.push(makeNavRow('general', 'General Topics', gCnt ? String(gCnt) : 'Soon', 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 6v4l3 3'));
+          const gCnt = window.BEYOND_BOOK.generalTopics.length;
+          if (gCnt > 0 && (!q || 'general topics beyond'.includes(q))) {
+            beyondRows.push(makeNavRow('general', 'General Topics', String(gCnt), 'M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 6v4l3 3'));
           }
           if (!q || 'extra curriculum deep dives clamp fetch localstorage container offcanvas'.includes(q)) {
             beyondRows.push(makeNavRow('extras', 'Curriculum Extras', String(window.BEYOND_BOOK.curriculumExtras.length), 'M13 2L3 14h9l-1 8 10-12h-9l1-8z'));
@@ -830,7 +893,7 @@
     }
 
     function renderCtxBar(shell) {
-      const menuBtn = el('button', 'menu-btn', '☰ Menu');
+      const menuBtn = el('button', 'menu-btn', [svgIcon('M3 6h18M3 12h18M3 18h18', 15), document.createTextNode(' Menu')]);
       menuBtn.type = 'button';
       menuBtn.setAttribute('aria-label', 'Toggle navigation sidebar');
       menuBtn.onclick = () => {
@@ -839,32 +902,39 @@
         applyShellClasses(shell);
       };
 
+      const compact = window.innerWidth <= 720;
       let crumbText = 'Book Overview';
       if (state.tab === 'glossary') {
-        crumbText = `Glossary (${GLOSSARY.length} terms)`;
+        crumbText = compact ? `Glossary (${GLOSSARY.length})` : `Glossary (${GLOSSARY.length} terms)`;
       } else if (state.tab === 'training') {
-        crumbText = 'Field Training Guide (12 Lab Sessions + Git)';
+        crumbText = compact ? 'Field Training' : 'Field Training Guide (12 Lab Sessions + Git)';
       } else if (state.tab === 'exams') {
-        crumbText = 'Unit Practice, Spot & Fix Bugs & Predict Output';
+        crumbText = compact ? 'Exams & Practice' : 'Unit Practice, Spot & Fix Bugs & Predict Output';
       } else if (state.tab === 'activities') {
-        crumbText = 'Coding Games & Activities';
+        crumbText = compact ? 'Coding Games' : 'Coding Games & Activities';
       } else if (state.tab === 'extensions') {
-        crumbText = 'Useful VS Code Extensions & Emmet';
+        crumbText = compact ? 'VS Code & UI Kit' : 'Useful VS Code Extensions & Emmet';
       } else if (state.tab === 'bootstrap') {
-        crumbText = 'Bootstrap 5 Official Docs Cheat Sheet (v5.3.3)';
+        crumbText = compact ? 'Bootstrap 5' : 'Bootstrap 5 Official Docs Cheat Sheet (v5.3.3)';
       } else if (state.tab === 'general') {
         const g = state.subId && window.BEYOND_BOOK ? window.BEYOND_BOOK.findGeneral(state.subId) : null;
-        crumbText = g ? `General Topics › ${g.title}` : 'Beyond the Book › General Topics';
+        crumbText = g ? `General › ${g.title}` : 'General Topics';
       } else if (state.tab === 'extras' || state.tab === 'extra') {
         const ex = state.subId && window.BEYOND_BOOK ? window.BEYOND_BOOK.findExtra(state.subId) : null;
-        crumbText = ex ? `Curriculum Extra › ${ex.title}` : 'Beyond the Book › Curriculum Extras';
+        crumbText = ex ? `Extras › ${ex.title}` : (compact ? 'Curriculum Extras' : 'Beyond the Book › Curriculum Extras');
       } else if (state.tab.startsWith('unit')) {
         const u = findUnit(state.tab);
         const l = u && u.lessons[state.lessonIdx];
         if (u && l) {
-          crumbText = state.topicIdx === 'all'
-            ? `Unit ${u.number} › Lesson ${l.lessonNumber} › All Topics`
-            : `Unit ${u.number} › Lesson ${l.lessonNumber} › Topic ${state.topicIdx + 1}/${l.topics.length}`;
+          if (compact) {
+            crumbText = state.topicIdx === 'all'
+              ? `U${u.number} · L${l.lessonNumber} (All)`
+              : `U${u.number} · L${l.lessonNumber} (${state.topicIdx + 1}/${l.topics.length})`;
+          } else {
+            crumbText = state.topicIdx === 'all'
+              ? `Unit ${u.number} › Lesson ${l.lessonNumber} › All Topics`
+              : `Unit ${u.number} › Lesson ${l.lessonNumber} › Topic ${state.topicIdx + 1}/${l.topics.length}`;
+          }
         }
       }
 
@@ -898,7 +968,10 @@
       const fontGrp = el('div', 'ctx-font-grp', [fontDec, fontInc]);
 
       // Dark mode preference toggle
-      const themeBtn = el('button', `ctx-pref-btn ${prefs.darkMode ? 'on' : ''}`, prefs.darkMode ? 'Light' : 'Dark');
+      const themeIcon = prefs.darkMode
+        ? svgIcon('M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 14)
+        : svgIcon('M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z', 14);
+      const themeBtn = el('button', `ctx-pref-btn ${prefs.darkMode ? 'on' : ''}`, [themeIcon, document.createTextNode(prefs.darkMode ? ' Light' : ' Dark')]);
       themeBtn.type = 'button';
       themeBtn.setAttribute('aria-pressed', String(prefs.darkMode));
       themeBtn.setAttribute('aria-label', 'Toggle dark theme');
@@ -1592,7 +1665,10 @@
       cmdkBtn.type = 'button';
       cmdkBtn.onclick = () => openCommandPalette();
 
-      const themeBtn = el('button', 'ctx-pref-btn', prefs.darkMode ? '☀️ Light' : '🌙 Dark');
+      const themeIcon = prefs.darkMode
+        ? svgIcon('M12 3v2M12 19v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M3 12h2M19 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 14)
+        : svgIcon('M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z', 14);
+      const themeBtn = el('button', 'ctx-pref-btn', [themeIcon, document.createTextNode(prefs.darkMode ? ' Light' : ' Dark')]);
       themeBtn.type = 'button';
       themeBtn.setAttribute('aria-label', 'Toggle dark theme');
       themeBtn.onclick = () => {
@@ -1679,18 +1755,16 @@
           () => navigateTo('overview'),
           'lp-primary'
         ),
-        makePathCard(
+        ...(genCount > 0 ? [makePathCard(
           'BEYOND THE BOOK · PART 1',
           'General Web Topics',
           'مواضيع عامة مجمّعة في البرمجة والويب',
-          genCount
-            ? 'Essential developer knowledge outside the textbook with Arabic explanations and live examples.'
-            : 'Curated general web & programming topics outside the textbook are being prepared and will be added soon.',
-          genCount ? `${genCount} General Topics · Arabic + Live Code` : 'Coming Soon · قريباً',
-          genCount ? 'Explore General →' : 'Coming Soon →',
+          'Essential developer knowledge outside the textbook with Arabic explanations and live examples.',
+          `${genCount} General Topics · Arabic + Live Code`,
+          'Explore General →',
           () => navigateTo('general'),
           'lp-general'
-        ),
+        )] : []),
         makePathCard(
           'BEYOND THE BOOK · PART 2',
           'Curriculum Extra Topics',

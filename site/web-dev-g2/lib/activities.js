@@ -495,7 +495,7 @@
     const hero = el('div', 'hero', [
       el('div', 'eyebrow', 'INTERACTIVE CHALLENGES · UNITS 9–12'),
       el('h1', '', 'Coding Games & Activities'),
-      el('p', 'lede', '11 interactive visual studios inspired by top web playgrounds: CSS Selectors, Grid Garden, Flexbox Pond, Declaration Deck, Shape Battle (Slide & Compare), Specificity Showdown, Eyeball Estimator, Render Match, Fix the Page, JS Code Bot, and Bootstrap Grids.'),
+      el('p', 'lede', '11 interactive coding challenges covering Units 9–12: CSS Selectors, Grid Garden, Flexbox Pond, Declaration Deck, Shape Battle, Specificity Showdown, Eyeball Estimator, Render Match, Fix the Page, JS Code Bot, and Bootstrap Grids.'),
       progressLine,
     ]);
 
@@ -546,6 +546,20 @@
       if (show('spec') && ex && ex.renderSpecificityShowdownGame) blocks.push(el('section', 'block', [ex.renderSpecificityShowdownGame()]));
       if (show('eye') && ex && ex.renderEyeballGame) blocks.push(el('section', 'block', [ex.renderEyeballGame()]));
       if (show('match') && ex && ex.renderMatchGame) blocks.push(el('section', 'block', [ex.renderMatchGame()]));
+      const isSingleGame = GAME_DEFS.some(g => g.key === curFilter);
+      hubGrid.hidden = isSingleGame;
+      filterSeg.hidden = isSingleGame;
+      if (isSingleGame) {
+        const backAll = el('button', 'btn ghost', '← All Coding Games (11)');
+        backAll.type = 'button';
+        backAll.style.marginBottom = '12px';
+        backAll.onclick = () => {
+          curFilter = 'all';
+          filterSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.textContent.startsWith('All')));
+          drawGames();
+        };
+        blocks.unshift(backAll);
+      }
       gamesList.replaceChildren(...blocks);
       hubGrid.querySelectorAll('.game-hub-card').forEach(c => c.classList.toggle('on', c.dataset.gkey === curFilter));
     }
