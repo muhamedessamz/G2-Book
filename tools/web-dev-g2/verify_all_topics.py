@@ -160,10 +160,10 @@ with sync_playwright() as p:
     page.wait_for_timeout(100)
     assert page.locator(".q").count() == 20
 
-    # Verify All 6 Activities (Selector Target, Grid Garden, Flexbox Pond, JS Code Bot, Bootstrap Grid, Fix Page)
+    # Verify All 9 Activities (Selector Target, Grid Garden, Flexbox Pond, JS Code Bot, Bootstrap Grid, Fix Page, Declaration Deck, Shape Battle, Specificity Showdown)
     page.goto("http://localhost:8765/web-dev-g2/#activities", wait_until="domcontentloaded")
     page.wait_for_timeout(150)
-    assert page.locator(".act-card").count() == 6, "Expected 6 coding games in #activities"
+    assert page.locator(".act-card").count() == 9, f"Expected 9 coding games in #activities, got {page.locator('.act-card').count()}"
     assert page.locator(".sel-stage").is_visible(), "Missing Selector Target stage"
     assert page.locator(".gg-board").is_visible(), "Missing Grid Garden board"
     assert page.locator(".fx-board").is_visible(), "Missing Flexbox Pond board"
@@ -175,11 +175,17 @@ with sync_playwright() as p:
         (3, 850, "Goal Reached"),
         (4, 150, "Responsive Grid Perfect"),
         (5, 150, "Page Fixed"),
+        (6, 150, "Declaration Deck Matched"),
+        (7, 150, "Shape Matched Target"),
     ]:
         page.locator(".act-card").nth(idx).get_by_role("button", name="Show Solution").click()
         page.wait_for_timeout(wait_ms)
         st_txt = page.locator(".act-card").nth(idx).locator(".vis-status").inner_text()
         assert expected_txt in st_txt, f"Game {idx} expected '{expected_txt}', got '{st_txt}'"
+    # Game 8 = Specificity Showdown
+    page.locator(".act-card").nth(8).locator(".spec-rule-btn").first.click()
+    page.wait_for_timeout(120)
+    assert "Rule A wins" in page.locator(".act-card").nth(8).locator(".vis-status").inner_text()
 
     # Verify VS Code Extensions & Emmet section
     page.goto("http://localhost:8765/web-dev-g2/#extensions", wait_until="domcontentloaded")

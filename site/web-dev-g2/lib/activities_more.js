@@ -656,6 +656,513 @@
     return card;
   }
 
+  // ==================== 5. DECLARATION DECK (CSS CARD COMPOSER — 5 LEVELS) ====================
+  const DECK_LEVELS = [
+    {
+      id: 'dk1',
+      title: 'Level 1: Emerald Circle Pill (border-radius)',
+      prompt: 'Pick the matching CSS declaration cards below to turn your square `.box` into a centered green circle.',
+      hint: 'Pick background: #04AA6D; and border-radius: 50%; (plus box-shadow for depth if shown in target).',
+      innerText: '★',
+      cards: [
+        'background: #04AA6D;',
+        'border-radius: 50%;',
+        'color: #ffffff;',
+        'display: grid; place-items: center;',
+        'border-radius: 0px;',
+        'background: #dc2626;',
+      ],
+      solutionCards: ['background: #04AA6D;', 'border-radius: 50%;', 'color: #ffffff;', 'display: grid; place-items: center;'],
+    },
+    {
+      id: 'dk2',
+      title: 'Level 2: Gradient Pill Badge (Linear Gradient)',
+      prompt: 'Combine gradient colors, rounded corners, white text, and border-box padding.',
+      hint: 'Pick linear-gradient(#2563eb, #7c3aed), border-radius: 18px, color: #ffffff, and padding: 14px.',
+      innerText: 'CSS3',
+      cards: [
+        'background: linear-gradient(135deg, #2563eb, #7c3aed);',
+        'border-radius: 18px;',
+        'color: #ffffff;',
+        'box-sizing: border-box; padding: 14px;',
+        'border: 4px dashed #000000;',
+        'transform: rotate(45deg);',
+      ],
+      solutionCards: [
+        'background: linear-gradient(135deg, #2563eb, #7c3aed);',
+        'border-radius: 18px;',
+        'color: #ffffff;',
+        'box-sizing: border-box; padding: 14px;',
+      ],
+    },
+    {
+      id: 'dk3',
+      title: 'Level 3: Flexbox Dead-Center Box',
+      prompt: 'Arrange the child badge dead-center horizontally & vertically inside the `.box` using Flexbox cards.',
+      hint: 'Use display: flex; justify-content: center; align-items: center; plus background: #1e293b; color: #38bdf8;.',
+      innerHtml: '<span style="padding:6px 10px;border:2px solid currentColor;border-radius:8px;">CENTER</span>',
+      cards: [
+        'display: flex;',
+        'justify-content: center;',
+        'align-items: center;',
+        'background: #1e293b; color: #38bdf8;',
+        'border-radius: 14px;',
+        'justify-content: flex-start;',
+      ],
+      solutionCards: [
+        'display: flex;',
+        'justify-content: center;',
+        'align-items: center;',
+        'background: #1e293b; color: #38bdf8;',
+        'border-radius: 14px;',
+      ],
+    },
+    {
+      id: 'dk4',
+      title: 'Level 4: Rotated Transform Diamond',
+      prompt: 'Rotate `.box` 45 degrees and scale to 0.78 with amber highlight.',
+      hint: 'Pick transform: rotate(45deg) scale(0.78);, background: #f59e0b;, and border-radius: 14px;.',
+      innerText: '',
+      cards: [
+        'transform: rotate(45deg) scale(0.78);',
+        'background: #f59e0b;',
+        'border-radius: 14px;',
+        'box-shadow: 0 10px 20px rgba(245, 158, 11, 0.35);',
+        'transform: skewX(25deg);',
+        'opacity: 0.25;',
+      ],
+      solutionCards: [
+        'transform: rotate(45deg) scale(0.78);',
+        'background: #f59e0b;',
+        'border-radius: 14px;',
+        'box-shadow: 0 10px 20px rgba(245, 158, 11, 0.35);',
+      ],
+    },
+    {
+      id: 'dk5',
+      title: 'Level 5: Box Model Dashed Card',
+      prompt: 'Apply border-box sizing, a 4px dashed teal border, rounded corners, and soft mint backdrop.',
+      hint: 'Select box-sizing: border-box;, border: 4px dashed #0f766e;, border-radius: 16px;, background: #ccfbf1;.',
+      innerText: 'BOX',
+      cards: [
+        'box-sizing: border-box;',
+        'border: 4px dashed #0f766e;',
+        'border-radius: 16px;',
+        'background: #ccfbf1;',
+        'border: 4px solid #dc2626;',
+        'color: #0f766e;',
+      ],
+      solutionCards: [
+        'box-sizing: border-box;',
+        'border: 4px dashed #0f766e;',
+        'border-radius: 16px;',
+        'background: #ccfbf1;',
+        'color: #0f766e;',
+      ],
+    },
+  ];
+
+  function renderDeclarationDeckGame() {
+    let lvlIdx = 0;
+    const card = el('div', 'act-card');
+
+    function drawLevel() {
+      const lv = DECK_LEVELS[lvlIdx];
+      const chosen = new Set();
+      card.replaceChildren();
+
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'DECLARATION DECK · VISUAL CSS COMPOSER (U9–10)'),
+          el('h2', '', lv.title),
+          el('p', 'sub small', lv.prompt),
+        ]),
+        el('div', 'act-lvl-pills', DECK_LEVELS.map((l, i) => {
+          const b = el('button', `act-lvl-btn ${i === lvlIdx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.onclick = () => { lvlIdx = i; drawLevel(); };
+          return b;
+        })),
+      ]);
+
+      const compareRow = el('div', 'deck-compare-row');
+      const targetHost = el('div', 'deck-box-host');
+      const userHost = el('div', 'deck-box-host');
+      const targetBox = el('div', 'deck-target-box');
+      const userBox = el('div', 'deck-user-box');
+      if (lv.innerHtml) {
+        targetBox.innerHTML = lv.innerHtml;
+        userBox.innerHTML = lv.innerHtml;
+      } else {
+        targetBox.textContent = lv.innerText;
+        userBox.textContent = lv.innerText;
+      }
+      targetBox.setAttribute('style', lv.solutionCards.join(' '));
+      targetHost.append(targetBox);
+      userHost.append(userBox);
+
+      compareRow.append(
+        el('div', '', [el('div', 'picker-label', 'Target Shape'), targetHost]),
+        el('div', '', [el('div', 'picker-label', 'Your Box Live'), userHost])
+      );
+
+      const codePreview = el('pre', 'vis-code-live', '.box {\n  /* Select declaration cards below */\n}');
+      const status = el('div', 'vis-status', 'Click CSS property cards below to build .box.');
+      status.setAttribute('role', 'status');
+
+      const deckRow = el('div', 'deck-cards-grid');
+      const pillEls = [];
+
+      function evaluate() {
+        const pickedList = lv.cards.filter(c => chosen.has(c));
+        userBox.setAttribute('style', pickedList.join(' '));
+        codePreview.textContent = `.box {\n${pickedList.length ? pickedList.map(c => '  ' + c).join('\n') : '  /* pick cards below */'}\n}`;
+        pillEls.forEach(({ btn, rule }) => btn.classList.toggle('picked', chosen.has(rule)));
+
+        const exactMatch = pickedList.length === lv.solutionCards.length &&
+          lv.solutionCards.every(s => chosen.has(s));
+        if (exactMatch) {
+          status.className = 'vis-status on';
+          status.textContent = '✓ Declaration Deck Matched Target!';
+        } else {
+          status.className = 'vis-status';
+          status.textContent = `Selected ${pickedList.length} / ${lv.solutionCards.length} matching properties.`;
+        }
+      }
+
+      lv.cards.forEach(rule => {
+        const b = el('button', 'deck-pill', rule);
+        b.type = 'button';
+        b.onclick = () => {
+          if (chosen.has(rule)) chosen.delete(rule);
+          else chosen.add(rule);
+          evaluate();
+        };
+        pillEls.push({ btn: b, rule });
+        deckRow.append(b);
+      });
+
+      const clearBtn = el('button', 'btn ghost', 'Clear');
+      clearBtn.type = 'button';
+      clearBtn.onclick = () => { chosen.clear(); evaluate(); };
+      const hintBtn = el('button', 'btn ghost', '💡 Hint');
+      hintBtn.type = 'button';
+      hintBtn.onclick = () => { status.className = 'vis-status warn'; status.textContent = `💡 Hint: ${lv.hint}`; };
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      solBtn.onclick = () => {
+        chosen.clear();
+        lv.solutionCards.forEach(r => chosen.add(r));
+        evaluate();
+      };
+      const nextBtn = el('button', 'btn', lvlIdx < DECK_LEVELS.length - 1 ? 'Next Level →' : '↺ Level 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { lvlIdx = lvlIdx < DECK_LEVELS.length - 1 ? lvlIdx + 1 : 0; drawLevel(); };
+
+      card.append(
+        header,
+        el('div', 'act-split', [
+          el('div', 'gg-editor', [el('div', 'picker-label', 'Pick CSS Declarations'), deckRow, codePreview, status, el('div', 'act-btn-row', [clearBtn, hintBtn, solBtn, nextBtn])]),
+          compareRow,
+        ])
+      );
+      evaluate();
+    }
+
+    drawLevel();
+    return card;
+  }
+
+  // ==================== 6. SHAPE BATTLE + SLIDE & COMPARE (4 LEVELS) ====================
+  const BATTLE_LEVELS = [
+    {
+      id: 'sb1',
+      title: 'Level 1: Concentric Target Ring',
+      prompt: 'Style `.shape` centered (`width: 110px; height: 110px; border-radius: 50%;`) with `#04AA6D` fill and a `#1d4ed8` ring.',
+      hint: 'Set width: 110px; height: 110px; background: #04AA6D; border: 14px solid #1d4ed8; border-radius: 50%;',
+      swatches: ['#04AA6D', '#1d4ed8', '#f8fafc'],
+      targetHtml: '<div style="width:260px;height:180px;display:grid;place-items:center;background:#f8fafc;"><div style="width:110px;height:110px;box-sizing:border-box;background:#04AA6D;border:14px solid #1d4ed8;border-radius:50%;"></div></div>',
+      prefill: '.shape {\n  width: 90px;\n  height: 90px;\n  background: #04AA6D;\n  /* Set border: 14px solid #1d4ed8; width/height 110px; border-radius: 50%; */\n}',
+      solution: '.shape {\n  width: 110px;\n  height: 110px;\n  box-sizing: border-box;\n  background: #04AA6D;\n  border: 14px solid #1d4ed8;\n  border-radius: 50%;\n}',
+      check: (cs, raw) => cs.borderRadius === '50%' && parseFloat(cs.borderTopWidth) >= 12 && parseFloat(cs.width) >= 100,
+    },
+    {
+      id: 'sb2',
+      title: 'Level 2: Pill Arch Gateway',
+      prompt: 'Create a sunset arch (`border-radius: 80px 80px 0 0;`) using `linear-gradient(#f59e0b, #dc2626)`.',
+      hint: 'background: linear-gradient(#f59e0b, #dc2626); border-radius: 80px 80px 0 0; width: 120px; height: 120px;',
+      swatches: ['#f59e0b', '#dc2626', '#1e293b'],
+      targetHtml: '<div style="width:260px;height:180px;display:grid;place-items:center;background:#1e293b;"><div style="width:120px;height:120px;background:linear-gradient(#f59e0b,#dc2626);border-radius:80px 80px 0 0;"></div></div>',
+      stageBg: '#1e293b',
+      prefill: '.shape {\n  width: 120px;\n  height: 120px;\n  background: #f59e0b;\n  /* Add linear-gradient and border-radius: 80px 80px 0 0; */\n}',
+      solution: '.shape {\n  width: 120px;\n  height: 120px;\n  background: linear-gradient(#f59e0b, #dc2626);\n  border-radius: 80px 80px 0 0;\n}',
+      check: (cs) => cs.backgroundImage.includes('gradient') && parseFloat(cs.borderTopLeftRadius) >= 60 && parseFloat(cs.borderBottomLeftRadius) === 0,
+    },
+    {
+      id: 'sb3',
+      title: 'Level 3: Diamond Emblem (Transform Rotate)',
+      prompt: 'Turn `.shape` (`100px × 100px`, `#7c3aed`) into a crisp rotated diamond (`transform: rotate(45deg); border-radius: 16px;`).',
+      hint: 'Set background: #7c3aed; border-radius: 16px; transform: rotate(45deg);',
+      swatches: ['#7c3aed', '#ede9fe'],
+      targetHtml: '<div style="width:260px;height:180px;display:grid;place-items:center;background:#ede9fe;"><div style="width:100px;height:100px;background:#7c3aed;border-radius:16px;transform:rotate(45deg);"></div></div>',
+      stageBg: '#ede9fe',
+      prefill: '.shape {\n  width: 100px;\n  height: 100px;\n  background: #7c3aed;\n  /* Add border-radius: 16px and transform: rotate(45deg); */\n}',
+      solution: '.shape {\n  width: 100px;\n  height: 100px;\n  background: #7c3aed;\n  border-radius: 16px;\n  transform: rotate(45deg);\n}',
+      check: (cs, raw) => cs.transform !== 'none' && parseFloat(cs.borderTopLeftRadius) >= 12 && /rotate\s*\(\s*45deg/.test(raw),
+    },
+    {
+      id: 'sb4',
+      title: 'Level 4: Dual-Corner Leaf (Asymmetric Radius)',
+      prompt: 'Build a sharp-diagonal leaf with `border-radius: 0 70px 0 70px;` and emerald fill `#059669`.',
+      hint: 'Set width: 120px; height: 120px; background: #059669; border-radius: 0 70px 0 70px;',
+      swatches: ['#059669', '#ecfdf5'],
+      targetHtml: '<div style="width:260px;height:180px;display:grid;place-items:center;background:#ecfdf5;"><div style="width:120px;height:120px;background:#059669;border-radius:0 70px 0 70px;"></div></div>',
+      stageBg: '#ecfdf5',
+      prefill: '.shape {\n  width: 120px;\n  height: 120px;\n  background: #059669;\n  /* Set border-radius: 0 70px 0 70px; */\n}',
+      solution: '.shape {\n  width: 120px;\n  height: 120px;\n  background: #059669;\n  border-radius: 0 70px 0 70px;\n}',
+      check: (cs) => parseFloat(cs.borderTopLeftRadius) === 0 && parseFloat(cs.borderTopRightRadius) >= 60 && parseFloat(cs.borderBottomLeftRadius) >= 60,
+    },
+  ];
+
+  function renderShapeBattleGame() {
+    let lvlIdx = 0;
+    const card = el('div', 'act-card');
+
+    function drawLevel() {
+      const lv = BATTLE_LEVELS[lvlIdx];
+      card.replaceChildren();
+
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'SHAPE BATTLE · SLIDE & COMPARE (CSS3 STUDIO)'),
+          el('h2', '', lv.title),
+          el('p', 'sub small', lv.prompt),
+        ]),
+        el('div', 'act-lvl-pills', BATTLE_LEVELS.map((l, i) => {
+          const b = el('button', `act-lvl-btn ${i === lvlIdx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.onclick = () => { lvlIdx = i; drawLevel(); };
+          return b;
+        })),
+      ]);
+
+      const editorCard = el('div', 'gg-editor');
+      const swatches = el('div', 'sb-swatches', lv.swatches.map(hex => {
+        const sw = el('button', 'sb-swatch', [
+          Object.assign(document.createElement('span'), { className: 'sb-swatch-dot', style: `background:${hex}` }),
+          document.createTextNode(hex),
+        ]);
+        sw.type = 'button';
+        sw.title = `Click to copy ${hex}`;
+        sw.onclick = () => {
+          if (navigator.clipboard?.writeText) navigator.clipboard.writeText(hex).catch(() => {});
+          sw.lastChild.textContent = `${hex} ✓`;
+          setTimeout(() => { sw.lastChild.textContent = hex; }, 900);
+        };
+        return sw;
+      }));
+
+      const ta = document.createElement('textarea');
+      ta.className = 'gg-input mono';
+      ta.rows = 7;
+      ta.spellcheck = false;
+      ta.value = lv.prefill;
+      ta.setAttribute('aria-label', 'Shape Battle CSS input');
+
+      const status = el('div', 'vis-status', 'Match the Target Shape and slide red wipe bar to inspect alignment.');
+      status.setAttribute('role', 'status');
+      const hintBtn = el('button', 'btn ghost', '💡 Hint');
+      hintBtn.type = 'button';
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      const nextBtn = el('button', 'btn', lvlIdx < BATTLE_LEVELS.length - 1 ? 'Next Target →' : '↺ Target 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { lvlIdx = lvlIdx < BATTLE_LEVELS.length - 1 ? lvlIdx + 1 : 0; drawLevel(); };
+
+      editorCard.append(el('div', 'picker-label', 'Colors (Click to Copy)'), swatches, el('div', 'picker-label', 'Write Shape CSS'), ta, status, el('div', 'act-btn-row', [hintBtn, solBtn, nextBtn]));
+
+      const stageWrap = el('div', 'vis-stage');
+      const cmpStage = el('div', 'sb-compare-stage');
+      const targetLayer = el('div', 'sb-layer');
+      targetLayer.innerHTML = lv.targetHtml;
+      const userLayer = el('div', 'sb-layer');
+      const scopeStyle = document.createElement('style');
+      const userInner = el('div', `sb-scope-${lv.id}`);
+      userInner.innerHTML = `<div style="width:260px;height:180px;display:grid;place-items:center;background:${lv.stageBg || '#f8fafc'}"><div class="shape"></div></div>`;
+      userLayer.append(scopeStyle, userInner);
+      const divider = el('div', 'sb-divider');
+      cmpStage.append(targetLayer, userLayer, divider);
+
+      const cmpSliderRow = el('div', 'slider-row');
+      cmpSliderRow.style.marginTop = '10px';
+      const cmpVal = el('span', 'val mono', '50%');
+      const cmpRange = document.createElement('input');
+      cmpRange.type = 'range';
+      cmpRange.min = '0';
+      cmpRange.max = '100';
+      cmpRange.value = '50';
+      cmpRange.setAttribute('aria-label', 'Slide and compare split wipe');
+      function updateWipe() {
+        const pct = +cmpRange.value;
+        cmpVal.textContent = `${pct}%`;
+        userLayer.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+        divider.style.left = `${pct}%`;
+      }
+      cmpRange.oninput = updateWipe;
+      cmpSliderRow.append(el('label', '', 'Slide & Compare'), cmpRange, cmpVal);
+
+      stageWrap.append(
+        el('div', 'small sub', 'Left side = Your CSS | Red line | Right side = Target Shape'),
+        cmpStage,
+        cmpSliderRow
+      );
+
+      function evaluate() {
+        const cleanCss = ta.value.replace(/\/\*[\s\S]*?\*\//g, '');
+        scopeStyle.textContent = ta.value.replace(/(^|\n)\s*(\.shape)/g, `$1.sb-scope-${lv.id} $2`);
+        const probe = userInner.querySelector('.shape');
+        requestAnimationFrame(() => {
+          const ok = probe && lv.check(getComputedStyle(probe), cleanCss);
+          if (ok) {
+            status.className = 'vis-status on';
+            status.textContent = '✓ Shape Matched Target! Slide wipe across 0%–100% to verify.';
+          } else {
+            status.className = 'vis-status';
+            status.textContent = 'Adjust .shape CSS rules until both halves align cleanly.';
+          }
+        });
+      }
+
+      updateWipe();
+      ta.addEventListener('input', evaluate);
+      hintBtn.onclick = () => { status.className = 'vis-status warn'; status.textContent = `💡 Hint: ${lv.hint}`; };
+      solBtn.onclick = () => { ta.value = lv.solution; evaluate(); };
+      card.append(header, el('div', 'act-split', [editorCard, stageWrap]));
+      evaluate();
+    }
+
+    drawLevel();
+    return card;
+  }
+
+  // ==================== 7. SPECIFICITY SHOWDOWN (6 ROUNDS) ====================
+  const SPEC_ROUNDS = [
+    {
+      html: '<div id="hero" class="card"><p class="lead">Hello CSS!</p></div>',
+      ruleA: '.card p { color: #2563eb; }',
+      ruleB: '.lead { color: #dc2626; }',
+      winner: 'A',
+      winningColor: '#2563eb',
+      why: '`.card p` has specificity `(0, 1, 1)` (1 class + 1 tag), beating `.lead` which has `(0, 1, 0)`.',
+    },
+    {
+      html: '<button id="saveBtn" class="btn primary">Save</button>',
+      ruleA: '.btn.primary { color: #0f766e; }',
+      ruleB: '#saveBtn { color: #9333ea; }',
+      winner: 'B',
+      winningColor: '#9333ea',
+      why: 'An ID selector `#saveBtn` (`1, 0, 0`) ALWAYS outranks any number of stacked classes like `.btn.primary` (`0, 2, 0`).',
+    },
+    {
+      html: '<p class="tag">Matched by both rules in equal weight</p>',
+      ruleA: '.tag { color: #16a34a; }',
+      ruleB: '.tag { color: #ea580c; }',
+      winner: 'B',
+      winningColor: '#ea580c',
+      why: 'When both rules share the exact same specificity `(0, 1, 0)`, the Cascade picks the rule written LAST (Rule B).',
+    },
+    {
+      html: '<div id="main" class="box"><span class="note">Alert!</span></div>',
+      ruleA: '#main span { color: #1d4ed8; }',
+      ruleB: '.box .note { color: #dc2626 !important; }',
+      winner: 'B',
+      winningColor: '#dc2626',
+      why: '`!important` overrides normal selector specificity—even against an ID selector `#main` (use sparingly in real projects!).',
+    },
+    {
+      html: '<ul class="menu"><li class="item active">Home</li></ul>',
+      ruleA: 'ul li.active { color: #7c3aed; }',
+      ruleB: '.menu .item.active { color: #04AA6D; }',
+      winner: 'B',
+      winningColor: '#04AA6D',
+      why: '`.menu .item.active` scores `(0, 3, 0)` (3 classes), beating `ul li.active` which scores `(0, 1, 2)`.',
+    },
+    {
+      html: '<article class="post"><p style="color: #0284c7;">Inline text</p></article>',
+      ruleA: '#post p { color: #dc2626; }',
+      ruleB: 'Inline style="color: #0284c7;" on <p>',
+      winner: 'B',
+      winningColor: '#0284c7',
+      why: 'Inline `style="..."` (`1, 0, 0, 0`) beats normal ID and class stylesheet selectors unless `!important` is used.',
+    },
+  ];
+
+  function renderSpecificityShowdownGame() {
+    let idx = 0;
+    const card = el('div', 'act-card');
+
+    function drawRound() {
+      const r = SPEC_ROUNDS[idx];
+      card.replaceChildren();
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'SPECIFICITY SHOWDOWN · DEBUGGING MENTAL MODEL (U9–10)'),
+          el('h2', '', `Round ${idx + 1} of ${SPEC_ROUNDS.length}: Which CSS Rule Wins?`),
+          el('p', 'sub small', 'Pick whichever rule takes effect on the HTML element below.'),
+        ]),
+        el('div', 'act-lvl-pills', SPEC_ROUNDS.map((_, i) => {
+          const b = el('button', `act-lvl-btn ${i === idx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.onclick = () => { idx = i; drawRound(); };
+          return b;
+        })),
+      ]);
+
+      const preview = el('div', 'vis-stage');
+      const liveText = el('div', '', 'Target Element Output Color');
+      Object.assign(liveText.style, { fontWeight: '700', fontSize: '1.05rem', marginBottom: '6px' });
+      const htmlCode = el('pre', 'gg-code-ro', r.html);
+      preview.append(el('div', 'picker-label', 'HTML Element'), htmlCode, liveText);
+
+      const arena = el('div', 'spec-arena');
+      const status = el('div', 'vis-status', 'Click Rule A or Rule B below to predict the winner!');
+      status.setAttribute('role', 'status');
+
+      const btnA = el('button', 'spec-rule-btn', [el('div', 'kicker', 'RULE A'), el('div', 'mono small', r.ruleA)]);
+      const btnB = el('button', 'spec-rule-btn', [el('div', 'kicker', 'RULE B'), el('div', 'mono small', r.ruleB)]);
+      btnA.type = 'button';
+      btnB.type = 'button';
+
+      function pick(side) {
+        btnA.classList.remove('right', 'wrong');
+        btnB.classList.remove('right', 'wrong');
+        const chosenBtn = side === 'A' ? btnA : btnB;
+        if (side === r.winner) {
+          chosenBtn.classList.add('right');
+          liveText.style.color = r.winningColor;
+          status.className = 'vis-status on';
+          status.textContent = `✓ Rule ${r.winner} wins! ${r.why}`;
+        } else {
+          chosenBtn.classList.add('wrong');
+          status.className = 'vis-status warn';
+          status.textContent = `Not Rule ${side} — compare #ID vs .class vs element count (and check !important / order)!`;
+        }
+      }
+      btnA.onclick = () => pick('A');
+      btnB.onclick = () => pick('B');
+      arena.append(btnA, btnB);
+
+      const nextBtn = el('button', 'btn', idx < SPEC_ROUNDS.length - 1 ? 'Next Round →' : '↺ Round 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { idx = idx < SPEC_ROUNDS.length - 1 ? idx + 1 : 0; drawRound(); };
+
+      card.append(header, preview, arena, status, el('div', 'act-btn-row', [nextBtn]));
+    }
+
+    drawRound();
+    return card;
+  }
+
   window.ExtraActivities = {
     SEL_COUNT: SEL_LEVELS.length,
     BOT_COUNT: BOT_LEVELS.length,
@@ -664,5 +1171,8 @@
     renderBotMaze,
     renderBootstrapBuilder,
     renderFixPageGame,
+    renderDeclarationDeckGame,
+    renderShapeBattleGame,
+    renderSpecificityShowdownGame,
   };
 })();

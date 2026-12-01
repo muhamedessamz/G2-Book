@@ -2500,6 +2500,12 @@ window.UNIT_12 = {
           analogy: 'A Modal is like a polite confirmation counter popping up in front of your desk: "Are you sure you want to delete this file?"—you confirm or cancel before continuing.',
           analogy_ar: 'الـ `Modal` عامل زي شباك تأكيد بيظهر قدّامك في لعبة أو تطبيق يسألك: "متأكد إنك عايز تحفظ أو تمسح؟" فتختار موافق أو إلغاء قبل ما تكمل.',
           commonMistake: 'Leaving out `.modal-dialog` or `.modal-content` and putting `.modal-header` directly inside `.modal`—the popup sizing, centering, and white dialog card break.',
+          watchOut: 'Always keep `.btn-close` paired with `aria-label="Close"` and include `bootstrap.bundle.min.js` so Escape key and focus trapping work out of the box inside Bootstrap modals.',
+          quickRef: [
+            ['`data-bs-toggle="modal"`', 'Links trigger button to Modal Data API', '`<button data-bs-toggle="modal">`'],
+            ['`data-bs-target="#id"`', 'Selects which `.modal` element ID opens', '`data-bs-target="#loginModal"`'],
+            ['`data-bs-dismiss="modal"`', 'Closes open modal cleanly without custom JS', '`<button class="btn-close" data-bs-dismiss="modal">`'],
+          ],
           details: [
             {
               heading: 'Modal DOM Hierarchy',

@@ -748,6 +748,10 @@
         sec.append(el('div', 'note mistake', [el('b', '', 'Common Mistake: '), renderRichText(tp.commonMistake)]));
       }
 
+      if (tp.watchOut) {
+        sec.append(el('div', 'note watch-callout', [el('b', '', 'Accessibility & Watch Out: '), renderRichText(tp.watchOut)]));
+      }
+
       if (tp.points && tp.points.length) {
         const cards = el('div', 'grid g2', tp.points.map((pt, pi) =>
           el('div', 'point-card', [el('span', 'point-num', String(pi + 1)), el('span', '', [renderRichText(pt)])])
@@ -755,6 +759,26 @@
         sec.append(cards);
         const arPts = buildArabicToggleBlock(tp.points_ar, prefs.showArabicAll, 'النقط الأساسية بالعامية');
         if (arPts) sec.append(arPts);
+      }
+
+      if (Array.isArray(tp.quickRef) && tp.quickRef.length) {
+        const tblWrap = el('div', 'quick-ref-wrap');
+        tblWrap.append(el('div', 'picker-label', 'Quick Reference Table (At a Glance)'));
+        const tbl = document.createElement('table');
+        tbl.className = 'quick-ref-tbl';
+        tbl.innerHTML = '<thead><tr><th>Concept / Syntax</th><th>What It Does</th><th>Quick Example</th></tr></thead>';
+        const tb = document.createElement('tbody');
+        tp.quickRef.forEach(([concept, role, example]) => {
+          const tr = document.createElement('tr');
+          const td1 = el('td', 'mono', [renderRichText(concept)]);
+          const td2 = el('td', '', [renderRichText(role)]);
+          const td3 = el('td', 'mono small', [renderRichText(example)]);
+          tr.append(td1, td2, td3);
+          tb.append(tr);
+        });
+        tbl.append(tb);
+        tblWrap.append(tbl);
+        sec.append(tblWrap);
       }
 
       if (tp.syntax) {
@@ -806,9 +830,12 @@
       sec.append(exp);
 
       const GAME_CALLOUTS = {
-        'u9l4:0': ['Practice CSS Selectors in Selector Target Game →', 'activities'],
+        'u9l3:3': ['Practice Box Model & Borders in Declaration Deck Game →', 'activities'],
+        'u9l4:0': ['Practice Selectors & Specificity Showdown →', 'activities'],
+        'u9l5:0': ['Test Rule Priority in Specificity Showdown Game →', 'activities'],
         'u10l1:1': ['Practice Flexbox in Flexbox Pond Game →', 'activities'],
         'u10l2:2': ['Practice CSS Grid in Grid Garden Game →', 'activities'],
+        'u10l4:3': ['Practice Transforms & Visual Targets in Shape Battle →', 'activities'],
         'u11l2:4': ['Practice JS Loops in Code Bot Maze →', 'activities'],
         'u12l2:1': ['Practice Responsive Grid in Bootstrap Architect →', 'activities'],
       };

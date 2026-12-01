@@ -1883,3 +1883,166 @@ html[data-theme="dark"] .sb-unit-btn.active { background: var(--card); }
   .req-arrow { display: none; }
   .req-node { min-width: 100%; }
 }
+
+/* ---------- Quick Reference Table & Watch Out Callout ---------- */
+.watch-callout {
+  background: rgba(14, 165, 233, 0.09);
+  border-left: 4px solid #0284c7;
+  color: var(--ink);
+}
+.quick-ref-wrap {
+  margin: 14px 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--card2);
+}
+.quick-ref-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 440px;
+}
+.quick-ref-tbl th, .quick-ref-tbl td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.quick-ref-tbl th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* ---------- Declaration Deck Game ---------- */
+.deck-compare-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.deck-box-host {
+  display: grid;
+  place-items: center;
+  min-height: 170px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  background: var(--card);
+}
+.deck-target-box, .deck-user-box {
+  width: 120px;
+  height: 120px;
+  transition: all 0.2s ease;
+  font-weight: 700;
+}
+.deck-cards-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.deck-pill {
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 7px 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+}
+.deck-pill:hover { border-color: #0284c7; transform: translateY(-1px); }
+.deck-pill.picked {
+  background: #0284c7;
+  color: #fff;
+  border-color: #0284c7;
+}
+
+/* ---------- Shape Battle + Slide & Compare ---------- */
+.sb-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.sb-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-family: ui-monospace, monospace;
+  cursor: pointer;
+}
+.sb-swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+}
+.sb-compare-stage {
+  position: relative;
+  width: 260px;
+  height: 180px;
+  margin: 8px auto;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid var(--line);
+  background: #f8fafc;
+}
+.sb-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sb-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ef4444;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* ---------- Specificity Showdown Arena ---------- */
+.spec-arena {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0;
+}
+.spec-rule-btn {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.12s;
+}
+.spec-rule-btn:hover { border-color: #6d28d9; transform: translateY(-1px); }
+.spec-rule-btn.right { border-color: #16a34a; background: rgba(22, 163, 74, 0.12); }
+.spec-rule-btn.wrong { border-color: #dc2626; background: rgba(220, 38, 38, 0.1); }
+
+html[data-theme="dark"] .deck-pill,
+html[data-theme="dark"] .sb-swatch,
+html[data-theme="dark"] .spec-rule-btn,
+html[data-theme="dark"] .quick-ref-wrap {
+  background: var(--card2);
+  color: var(--ink);
+  border-color: var(--line);
+}
+@media (max-width: 600px) {
+  .deck-compare-row, .spec-arena { grid-template-columns: 1fr; }
+}

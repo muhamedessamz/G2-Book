@@ -495,19 +495,22 @@
     const hero = el('div', 'hero', [
       el('div', 'eyebrow', 'INTERACTIVE CHALLENGES · UNITS 9–12'),
       el('h1', '', 'Coding Games & Activities'),
-      el('p', 'lede', 'Hands-on visual challenges for CSS Selectors, Grid Garden, Flexbox Pond, JavaScript Loops & Logic Bot, and Bootstrap 5 Responsive Grids. Every level is open — practice freely.'),
+      el('p', 'lede', '9 interactive visual studios for CSS Selectors, Grid Garden, Flexbox Pond, Declaration Deck, Shape Battle (Slide & Compare), Specificity Showdown, Fix the Page, JS Code Bot, and Bootstrap 5 Responsive Grids. Every level is open — practice freely.'),
       progressLine,
     ]);
 
     const gamesList = el('div');
     const tabs = [
-      ['All (6 Games)', 'all'],
+      ['All (9 Games)', 'all'],
       ['CSS Selectors (U9–10)', 'sel'],
       ['Grid Garden (U10)', 'grid'],
       ['Flexbox Pond (U10)', 'flex'],
+      ['Declaration Deck (U9–10)', 'deck'],
+      ['Shape Battle (U9–10)', 'battle'],
+      ['Specificity Showdown (U9–10)', 'spec'],
+      ['Fix the Page (U9–12)', 'fix'],
       ['JS Code Bot (U11)', 'bot'],
       ['Bootstrap Grid (U12)', 'bs'],
-      ['Fix the Page (U9–12)', 'fix'],
     ];
     let curTab = 'all';
     const filterSeg = el('div', 'seg');
@@ -521,6 +524,9 @@
       if ((curTab === 'all' || curTab === 'bot') && ex) blocks.push(el('section', 'block', [ex.renderBotMaze()]));
       if ((curTab === 'all' || curTab === 'bs') && ex) blocks.push(el('section', 'block', [ex.renderBootstrapBuilder()]));
       if ((curTab === 'all' || curTab === 'fix') && ex && ex.renderFixPageGame) blocks.push(el('section', 'block', [ex.renderFixPageGame()]));
+      if ((curTab === 'all' || curTab === 'deck') && ex && ex.renderDeclarationDeckGame) blocks.push(el('section', 'block', [ex.renderDeclarationDeckGame()]));
+      if ((curTab === 'all' || curTab === 'battle') && ex && ex.renderShapeBattleGame) blocks.push(el('section', 'block', [ex.renderShapeBattleGame()]));
+      if ((curTab === 'all' || curTab === 'spec') && ex && ex.renderSpecificityShowdownGame) blocks.push(el('section', 'block', [ex.renderSpecificityShowdownGame()]));
       gamesList.replaceChildren(...blocks);
     }
 

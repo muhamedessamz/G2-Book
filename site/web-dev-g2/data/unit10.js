@@ -371,6 +371,11 @@ window.UNIT_10 = {
           analogy: 'Imagine a class standing in a straight line against the front wall (`align-items: flex-start`), except one student steps to the back wall (`align-self: flex-end`), and another student with ticket `-1` (`order: -1`) moves to the front of the queue.',
           analogy_ar: 'زي طابور الفصل: الكل واقف قدام (`align-items: flex-start`) ما عدا طالب واحد راح وقف في آخر الطابور (`align-self: flex-end`)، وطالب تاني معاه رقم `-1` (`order: -1`) طلع يقف أول واحد في الصف.',
           commonMistake: 'Thinking `order` rewrites the HTML DOM order or screen-reader order—it only changes visual display order on screen, and items default to `order: 0`.',
+          watchOut: 'CSS `order` and `row-reverse` disconnect visual reading order from Keyboard Tab order (`Tab` still follows original HTML source order). Never use `order` to fix broken HTML logical sequence.',
+          quickRef: [
+            ['`align-self`', 'Overrides parent `align-items` on one child', '`.box1 { align-self: flex-end; }`'],
+            ['`order`', 'Moves visual slot (default `0`, `-1` jumps first)', '`.box3 { order: -1; }`'],
+          ],
           details: [
             { heading: 'Overriding Cross-Axis Alignment with align-self', text: '`align-self` accepts `auto` (inherits from parent `align-items`), `flex-start`, `flex-end`, `center`, `baseline`, and `stretch` (default) to position one specific child differently.' },
             { heading: 'Visual Reordering with order', text: 'Every flex item starts with `order: 0`. Lower numbers appear earlier—so setting `.box5 { order: -1; }` pulls Box 5 ahead of all `0`-ordered siblings, and `.box1 { order: 6; }` sends Box 1 to the end.' },
@@ -610,6 +615,11 @@ window.UNIT_10 = {
           analogy: 'Flexbox is like arranging books along a single shelf; CSS Grid is like building a full bookcase where you control every vertical divider (column) and horizontal shelf (row) together.',
           analogy_ar: 'الـ `Flexbox` زي رص الكتب على رف واحد، إنما الـ `CSS Grid` زي تصميم مكتبة كاملة بتتحكم فيها في الصفوف والأعمدة مع بعض في نفس اللحظة.',
           commonMistake: 'Thinking CSS Grid replaces Flexbox completely—in real projects, developers often use CSS Grid for the outer 2D page layout and Flexbox inside individual cards or navbars.',
+          quickRef: [
+            ['`display: grid;`', 'Full-width 2D grid container', '`.layout { display: grid; }`'],
+            ['`display: inline-grid;`', 'Shrink-to-fit inline grid container', '`.badge-grid { display: inline-grid; }`'],
+            ['`1fr` / `repeat()`', 'Fractional track sizing & repetition helper', '`repeat(3, 1fr)`'],
+          ],
           details: [
             { heading: 'Four Float Problems Solved by Grid', text: 'Using CSS Grid removes the need for `clearfix` hacks, prevents parent elements from collapsing to zero height, avoids unexpected wrapping behavior, and gives you exact control over item placement.' },
             { heading: 'display: grid vs. display: inline-grid', text: '`display: grid` creates a block-level grid container that expands to fill 100% of available width. `display: inline-grid` creates an inline-level grid container that only takes the width required by its tracks and sits inline with adjacent content.' },

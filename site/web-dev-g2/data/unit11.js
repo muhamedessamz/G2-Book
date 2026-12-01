@@ -2734,6 +2734,12 @@ window.UNIT_11 = {
           analogy: '`textContent` is typing into Notepad (angle brackets stay plain text); `innerHTML` is pasting into an HTML browser page where `<strong>` renders bold.',
           analogy_ar: '`textContent` زي ما تكتب في الـ Notepad (أي علامة بتطلع نص زي ما هي)، أما `innerHTML` فزي المتصفح يقرأ تاج `<strong>` وينفذه بخط تقيل.',
           commonMistake: 'Passing untrusted user input directly into `innerHTML`—that opens Cross-Site Scripting (XSS) security holes; always use `textContent` for plain user text!',
+          watchOut: 'When dynamically updating alerts or status text via JS, add `role="status"` or `aria-live="polite"` on the container so screen readers announce updates automatically without stealing focus.',
+          quickRef: [
+            ['`el.textContent`', 'Reads/sets safe plain text (ignores HTML tags)', '`title.textContent = userText;`'],
+            ['`el.innerHTML`', 'Parses & renders HTML markup string inside', '`box.innerHTML = "<b>OK</b>";`'],
+            ['`el.setAttribute()`', 'Sets HTML attributes dynamically (`alt`, `src`)', '`img.setAttribute("alt", "Logo");`'],
+          ],
           details: [
             { heading: 'textContent vs. innerHTML', text: '`element.textContent` sets or reads plain text and ignores HTML tags. `element.innerHTML` parses HTML markup and renders child tags.' },
             { heading: 'Attributes & Properties', text: 'Modify element attributes with `el.setAttribute("alt", "WE Logo")` or direct properties like `img.src = "pic.png"` and `link.href = "..."`.' },

@@ -372,6 +372,13 @@ window.UNIT_9 = {
           analogy: 'Headings (`<h1>`–`<h6>`) are like book chapter titles and sub-headers, `<br>` is pressing Enter on your keyboard, and `<hr>` is taking a ruler and drawing a clean divider line across your notebook.',
           analogy_ar: 'العناوين من `<h1>` لـ `<h6>` زي عناوين الفصول والفقرات الفرعية في الكتاب، و`<br>` كأنك دوست `Enter` ونزلت سطر، و`<hr>` كأنك مسكت المسطرة وشدّيت خط فاصل في الكراسة.',
           commonMistake: 'Choosing heading tags (`<h1>`..`<h6>`) only by visual font size instead of document outline hierarchy, or leaving `alt=""` blank on informative images.',
+          watchOut: 'Never skip heading levels (`<h1>` straight to `<h4>`) just for smaller font size—screen readers jump between heading levels as a page outline, and `alt` must describe meaningful photos concisely.',
+          quickRef: [
+            ['`<h1>`..`<h6>`', 'Structured section titles (largest to smallest)', '`<h1>School Portal</h1>`'],
+            ['`<br>`', 'Self-closing single line break inside text', '`Line 1<br>Line 2`'],
+            ['`<hr>`', 'Self-closing horizontal divider rule', '`<hr>`'],
+            ['`<img src alt>`', 'Embeds image with screen-reader description', '`<img src="logo.png" alt="Logo">`'],
+          ],
           details: [
             { heading: 'Horizontal Rule (<hr>) Attributes & Images (<img>)', text: 'In classic HTML, `<hr>` accepted attributes like `size="3"`, `width="50%"`, `color="red"`, and `align="left"` (though modern sites style dividers with CSS). For `<img>`, always provide `src` (file path/URL) and descriptive `alt` text for screen readers and broken-link fallback, plus optional `width` and `height`.' },
           ],
@@ -699,6 +706,13 @@ window.UNIT_9 = {
           analogy: 'A `<form>` is like a printed school registration sheet: each `<label>` tells you what to fill in, `<input placeholder="...">` gives a faint hint inside the blank box, and `required` acts like a red star meaning "do not leave this empty."',
           analogy_ar: 'الـ `<form>` عامل زي استمارة التقديم الورقية: الـ `<label>` بيقولك تكتب إيه في الخانة، والـ `placeholder` مثال خفيف جوه الخانة، و`required` زي النجمة الحمرا اللي مش هتخليك تسلّم الورقة وإنت سايبها فاضية.',
           commonMistake: 'Leaving out the `name` attribute on `<input>` or `<textarea>`—without `name`, the browser has no field key to identify the value when submitting to a server.',
+          watchOut: 'Never use `placeholder` instead of `<label>`! Screen readers announce `<label for="...">` cleanly and placeholders vanish as soon as the student starts typing.',
+          quickRef: [
+            ['`<label for="...">`', 'Visible field caption linked to input ID', '`<label for="em">Email</label>`'],
+            ['`name="..."`', 'Key name sent to server on submission', '`<input name="email">`'],
+            ['`placeholder`', 'Gray example hint inside empty input', '`placeholder="ali@we.edu"`'],
+            ['`required`', 'Blocks blank submission automatically', '`<input type="email" required>`'],
+          ],
           details: [
             { heading: 'Control Types & Core Attributes', text: 'Use `<input type="text">` only for short one-line strings; prefer `<input type="email">` or `<input type="password">` when collecting emails or secrets. Always link `<label for="id">` to an input ID, include `name="..."` for server identification, use `placeholder` for input hints, and add `required` to block empty submissions.' },
           ],
@@ -1432,6 +1446,13 @@ window.UNIT_9 = {
           analogy: 'Think of framing a painting to hang on a wall: the canvas is `Content`, the soft white mat around it is `Padding`, the wooden frame is `Border`, and the empty wall space separating it from the next picture is `Margin`.',
           analogy_ar: 'تخيل برواز لوحة على الحيطة: اللوحة نفسها هي الـ `Content`، والورق الفاضي جوه البرواز هو الـ `Padding`، والبرواز الخشب هو الـ `Border`، والمسافة الفاضية بين اللوحة دي واللي جنبها على الحيطة هي الـ `Margin`.',
           commonMistake: 'Leaving `box-sizing` at default `content-box`, setting `width: 50%` plus `padding: 20px`, and wondering why two 50% cards overflow horizontally!',
+          watchOut: 'Setting `* { box-sizing: border-box; }` at the top of modern stylesheets prevents surprise width growth when buttons or cards receive extra padding or borders.',
+          quickRef: [
+            ['`padding`', 'Inner spacing between text and border', '`padding: 16px 20px;`'],
+            ['`border-style`', 'Stroke look: `solid`, `dashed`, `dotted`, `none`', '`border: 2px dashed #2563eb;`'],
+            ['`margin: 0 auto;`', 'Centers fixed-width block horizontally', '`max-width: 960px; margin: 0 auto;`'],
+            ['`border-box`', 'Includes padding + border inside `width`', '`box-sizing: border-box;`'],
+          ],
           details: [
             { heading: 'Border Properties & Shorthand Directions', text: '`border-width` (`thin`, `medium`, `thick`, `2px`), `border-style` (`solid`, `dashed`, `dotted`, `double`, `groove`, `ridge`, `inset`, `outset`, `none`, `hidden`), and `border-color` combine into shorthand `border: 4px solid black;`. You can also target `border-top/right/bottom/left` or round corners with `border-radius`. Notice `margin` and `padding` 4-value shorthand ALWAYS goes clockwise (`top right bottom left`), and `margin: 0 auto` centers block boxes horizontally (note: `padding` never accepts `auto`).' },
           ],
@@ -1997,6 +2018,12 @@ window.UNIT_9 = {
           analogy: 'Imagine moving apartments where every box simply says "STUFF" (`<div>`) versus clear labels reading "KITCHEN DISHES", "BOOKS", and "WINTER COATS" (`<nav>`, `<article>`, `<footer>`)—both movers (search engines) and readers immediately know what belongs where.',
           analogy_ar: 'لو بتنقل شقتك وحطيت كل الكراتين مكتوب عليها "أغراض" (`<div>`)، غير لما تكتب على كل كرتونة اسمها الحقيقي "المطبخ"، "الكتب"، "الهدوم" (`<nav>`, `<article>`, `<footer>`). محركات البحث وقارئ الشاشة بيفهموا صفحتك أسرع بكتير.',
           commonMistake: 'Nesting `<nav>`, `<main>`, or `<footer>` lazily inside `<div>` soup instead of using genuine landmarks—remember `<main>` should wrap primary unique page content once per page.',
+          watchOut: 'Screen readers expose a "Landmarks Menu" letting keyboard users jump straight to `<nav>` or `<main>`—if everything is `<div class="nav">`, assistive users have to tab through every element sequentially.',
+          quickRef: [
+            ['`<header>` / `<nav>`', 'Intro banner & main site navigation', '`<nav><a href="#">Home</a></nav>`'],
+            ['`<main>`', 'Unique central document content (once)', '`<main><article>...</article></main>`'],
+            ['`<article>` / `<aside>`', 'Standalone post & complementary sidebar', '`<aside>Related Links</aside>`'],
+          ],
           details: [
             { heading: '7 Key Landmarks & Four Benefits', text: '`<header>` introduces a page/section, `<nav>` holds main navigation links, `<main>` frames unique primary content containing thematic `<section>` blocks and self-contained `<article>` posts, `<aside>` holds sidebars/related boxes, and `<footer>` closes with copyright/links. Together they deliver: 1) Better SEO rankings, 2) Enhanced Accessibility for assistive tech, 3) Self-explanatory readable code, 4) Clearer visual UX.' },
           ],
