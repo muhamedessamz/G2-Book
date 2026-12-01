@@ -213,6 +213,7 @@
   }
 
   function mountInteractiveBook(BOOK) {
+    if (window.CurriculumExtras) window.CurriculumExtras.apply(BOOK.units);
     const root = document.getElementById('app');
     const prefs = loadPrefs();
     const totals = countBookTotals(BOOK.units);
@@ -716,6 +717,68 @@
       return frag;
     }
 
+    function renderFillQuestions(fqs) {
+      const frag = document.createDocumentFragment();
+      fqs.forEach((fq, fi) => {
+        const box = el('div', 'q');
+        box.append(
+          el('div', 'q-head-row', [
+            el('span', 'qn', `CODE COMPLETION ${fi + 1}`),
+            el('span', 'diff-badge diff-medium', 'Practice'),
+          ]),
+          el('div', 'qt', [renderRichText(fq.prompt)])
+        );
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'fill-inp mono';
+        inp.placeholder = fq.placeholder || 'Type code...';
+        inp.setAttribute('aria-label', fq.prompt);
+
+        const codeLine = el('div', 'fill-code mono', [
+          fq.codeBefore ? document.createTextNode(fq.codeBefore) : null,
+          inp,
+          fq.codeAfter ? document.createTextNode(fq.codeAfter) : null,
+        ]);
+
+        const chkBtn = el('button', 'btn small', 'Check Answer');
+        chkBtn.type = 'button';
+        const showBtn = el('button', 'btn ghost small', 'Show Answer');
+        showBtn.type = 'button';
+        const fb = el('div', 'fb');
+        fb.setAttribute('role', 'status');
+
+        const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        const accepted = [fq.answer, ...(fq.accepts || [])].map(norm);
+
+        function check() {
+          const val = norm(inp.value);
+          if (!val) {
+            fb.className = 'fb show bad';
+            fb.textContent = 'Type the missing syntax in the box first.';
+            return;
+          }
+          const ok = accepted.includes(val);
+          inp.classList.toggle('right', ok);
+          inp.classList.toggle('wrong', !ok);
+          fb.className = `fb show ${ok ? 'good' : 'bad'}`;
+          fb.textContent = ok ? `✓ Exact match! ${fq.why}` : `✗ Not quite — check spelling, quotes, or brackets and try again.`;
+        }
+        chkBtn.onclick = check;
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+        showBtn.onclick = () => {
+          inp.value = fq.answer;
+          inp.classList.remove('wrong');
+          inp.classList.add('right');
+          fb.className = 'fb show good';
+          fb.textContent = `Answer: ${fq.answer} — ${fq.why}`;
+        };
+
+        box.append(codeLine, el('div', 'q-foot fill-actions', [chkBtn, showBtn]), fb);
+        frag.append(box);
+      });
+      return frag;
+    }
+
     function buildSyntaxBlock(code) {
       const wrap = el('div', 'code-card');
       const copyBtn = el('button', 'code-copy-btn', 'Copy');
@@ -876,11 +939,13 @@
       // Step 4: Test yourself
       const ths = tp.theoryQuestions || [];
       const pqs = tp.practicalQuestions || [];
-      if (ths.length || pqs.length) {
+      const fqs = tp.fillQuestions || [];
+      if (ths.length || pqs.length || fqs.length) {
         sec.append(el('div', 'step-pill', vis ? '4. Test Yourself' : '3. Test Yourself'));
         sec.append(el('h3', '', 'Check Your Understanding (Theory & Practical)'));
         if (ths.length) sec.append(renderQuestionList(ths, 'THEORY CHECK'));
         if (pqs.length) sec.append(renderQuestionList(pqs, 'PRACTICAL CHECK'));
+        if (fqs.length) sec.append(renderFillQuestions(fqs));
       }
 
       // W3Schools verified external practice link (Unit 9, 10, 11 only — never Bootstrap)

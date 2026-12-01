@@ -573,6 +573,11 @@
         { q: 'When clicking an internal anchor `<a href="#faq">`, what attribute must exist on the destination section?', options: ['`class="faq"`', '`name="faq"`', '`id="faq"`', '`src="faq"`'], answer: 2, why: '`#faq` jumps directly to the unique `id="faq"` target.' },
         { q: 'Which Chrome DevTools panel displays final resolved CSS pixel measurements after inheritance?', options: ['Network', 'Computed Styles', 'Local Storage', 'Audio'], answer: 1, why: 'Computed Styles reveals every final calculated property.' },
       ],
+      fills: [
+        { q: 'Complete the HTML5 doctype declaration at line 1:', code: '<!________ html>', answer: 'DOCTYPE', accepts: ['doctype'], why: '`<!DOCTYPE html>` puts every browser in modern HTML5 standards mode.' },
+        { q: 'Make padding & border stay inside `width: 300px`:', code: '.card { width: 300px; padding: 20px; box-sizing: ________; }', answer: 'border-box', why: '`box-sizing: border-box` prevents padding from inflating element width.' },
+        { q: 'Attach an external stylesheet safely inside `<head>`:', code: '<link rel="________" href="style.css">', answer: 'stylesheet', why: '`rel="stylesheet"` loads external CSS rules.' },
+      ],
     },
     10: {
       title: 'Unit 10 Mastery Exam — Flexbox, Grid, Transforms & Hosting',
@@ -601,6 +606,11 @@
         { q: 'What is REQUIRED inside CSS `::before` or `::after` so the pseudo-element renders?', options: ['`display: flex;`', '`content: "";`', '`position: fixed;`', '`clear: both;`'], answer: 1, why: 'Without `content`, pseudo-elements never appear.' },
         { q: 'How many grid lines exist in a 4-column CSS Grid layout?', options: ['3 lines', '4 lines', '5 lines', '8 lines'], answer: 2, why: '4 tracks have 5 boundary lines numbered 1 through 5.' },
         { q: 'Which CSS keyword overrides cascade specificity conflicts immediately (use sparingly)?', options: ['`!important`', '`var(--force)`', '`z-index: top`', '`content: force`'], answer: 0, why: '`!important` elevates a single declaration above normal specificity.' },
+      ],
+      fills: [
+        { q: 'Center flex items vertically along the Cross Axis (when direction is row):', code: '.nav { display: flex; align-items: ________; }', answer: 'center', why: '`align-items: center` aligns items along the cross axis.' },
+        { q: 'Create 3 equal responsive grid columns:', code: '.gallery { display: grid; grid-template-columns: ________; }', answer: 'repeat(3, 1fr)', accepts: ['repeat(3,1fr)', 'repeat(3, 1fr)'], why: '`repeat(3, 1fr)` builds 3 proportional flexible columns.' },
+        { q: 'Read a CSS variable declared in `:root`:', code: 'color: ________(--accent);', answer: 'var', why: 'CSS variables are referenced with `var(--name)`.' },
       ],
     },
     11: {
@@ -631,6 +641,11 @@
         { q: 'What does `[10, 20, 30].splice(1, 1, 99)` leave inside the original array?', options: ['`[10, 99, 30]`', '`[99, 20, 30]`', '`[10, 20, 99]`', '`[10, 30]`'], answer: 0, why: 'Replaces 1 element at index 1 (`20`) with `99`.' },
         { q: 'Why are ES6 Template Literals (backticks) useful when rendering DOM HTML or console messages?', options: ['They avoid manual `+` string concatenation via `${expr}` interpolation', 'They replace CSS stylesheets', 'They work only inside CSS files', 'They freeze arrays automatically'], answer: 0, why: 'Backtick strings support clean multi-line strings and `${variable}` expressions.' },
       ],
+      fills: [
+        { q: 'Compare both value AND type cleanly in JS:', code: 'if (score ________ 100) { console.log("Max"); }', answer: '===', why: '`===` performs strict equality comparison without type coercion.' },
+        { q: 'Prevent form submission from reloading the page:', code: 'form.addEventListener("submit", (e) => { e.________(); });', answer: 'preventDefault', why: '`e.preventDefault()` cancels the default HTML form reload.' },
+        { q: 'Create a transformed array without mutating the original array:', code: 'const doubled = nums.________(n => n * 2);', answer: 'map', why: '`.map()` returns a brand-new array of transformed elements.' },
+      ],
     },
     12: {
       title: 'Unit 12 Mastery Exam — Bootstrap 5 Responsive Framework',
@@ -660,12 +675,17 @@
         { q: 'How do Bootstrap 5 Data API attributes connect a toggle button to `#faqModal`?', options: ['`data-bs-toggle="modal"` + `data-bs-target="#faqModal"`', '`data-toggle="modal"` + `href="faqModal"`', '`id="modal"` only', '`onclick="css()"`'], answer: 0, why: 'Bootstrap 5 prefixes Data API attributes with `data-bs-*`.' },
         { q: 'How do two `<div class="col-md-6">` boxes behave on a `390px` smartphone?', options: ['Stacked vertically at full 100% width each', 'Squeezed 50/50 side-by-side', 'Hidden with `display: none`', 'Overflowing right off screen'], answer: 0, why: 'Below `768px` (`md`), `.col-md-6` falls back to 100% full-width vertical stacking.' },
       ],
+      fills: [
+        { q: 'Wrap columns in Bootstrap Flexbox track wrapper:', code: '<div class="container"><div class="________"><div class="col-md-6">A</div></div></div>', answer: 'row', why: '`.col-*` classes must always be direct children of `.row`.' },
+        { q: 'Fix Bootstrap 5 modal trigger attribute:', code: '<button data-________-toggle="modal" data-bs-target="#m">Open</button>', answer: 'bs', why: 'Bootstrap 5 namespaced all Data API attributes with `data-bs-*`.' },
+        { q: 'Ensure an image never overflows its responsive Bootstrap card:', code: '<img src="pic.jpg" class="________" alt="Demo">', answer: 'img-fluid', why: '`.img-fluid` applies `max-width: 100%; height: auto;`.' },
+      ],
     },
   };
 
   function renderExamsAndDebugPage(compInsts) {
     const wrap = el('div', 'wrap');
-    let mode = 'exams'; // 'exams' | 'debug' | 'predict'
+    let mode = 'exams'; // 'exams' | 'debug' | 'predict' | 'assign'
     let examUnit = 9;
 
     const hero = el('div', 'hero', [
@@ -674,7 +694,7 @@
       el('p', 'lede', 'Practice with Unit 9–12 True/False & Matching checks, fix realistic HTML/CSS/JS/Bootstrap bugs live, and trace JavaScript & CSS outputs.'),
     ]);
 
-    const modeSeg = el('div', 'seg');
+    const modeSeg = el('div', 'seg seg-tabs');
     const host = el('div');
 
     function drawContent() {
@@ -872,6 +892,44 @@
           });
           qCard.append(opts, exBtn, fb);
           examWrap.append(qCard);
+        });
+      }
+
+      // Part D: Complete the Code
+      if (ex.fills && ex.fills.length) {
+        examWrap.append(el('h3', '', 'Part D · Complete the Syntax'));
+        ex.fills.forEach((fq, fi) => {
+          const card = el('div', 'q', [el('div', 'qn', `CODE FILL · ${fi + 1}`), el('div', 'qt', fq.q)]);
+          const parts = fq.code.split('________');
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.className = 'fill-inp mono';
+          inp.placeholder = '...';
+          inp.setAttribute('aria-label', fq.q);
+          const line = el('div', 'fill-code mono', [parts[0] || '', inp, parts[1] || '']);
+          const chk = el('button', 'btn small', 'Check');
+          chk.type = 'button';
+          const shw = el('button', 'btn ghost small', 'Show Answer');
+          shw.type = 'button';
+          const fb = el('div', 'fb');
+          fb.setAttribute('role', 'status');
+          const norm = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+          const okList = [fq.answer, ...(fq.accepts || [])].map(norm);
+          chk.onclick = () => {
+            const ok = okList.includes(norm(inp.value));
+            inp.classList.toggle('right', ok);
+            inp.classList.toggle('wrong', !ok);
+            fb.className = `fb show ${ok ? 'good' : 'bad'}`;
+            fb.textContent = ok ? `✓ ${fq.why}` : '✗ Check syntax spelling and try again.';
+          };
+          shw.onclick = () => {
+            inp.value = fq.answer;
+            inp.classList.remove('wrong'); inp.classList.add('right');
+            fb.className = 'fb show good';
+            fb.textContent = `Answer: ${fq.answer} — ${fq.why}`;
+          };
+          card.append(line, el('div', 'q-foot fill-actions', [chk, shw]), fb);
+          examWrap.append(card);
         });
       }
 

@@ -501,21 +501,21 @@
 
     const gamesList = el('div');
     const tabs = [
-      ['All (11 Games)', 'all'],
-      ['CSS Selectors (U9–10)', 'sel'],
-      ['Grid Garden (U10)', 'grid'],
-      ['Flexbox Pond (U10)', 'flex'],
-      ['Declaration Deck (U9–10)', 'deck'],
-      ['Shape Battle (U9–10)', 'battle'],
-      ['Specificity Showdown (U9–10)', 'spec'],
-      ['Eyeball (U9–10)', 'eye'],
-      ['Render Match (U9–12)', 'match'],
-      ['Fix the Page (U9–12)', 'fix'],
-      ['JS Code Bot (U11)', 'bot'],
-      ['Bootstrap Grid (U12)', 'bs'],
+      ['All (11)', 'all'],
+      ['Selectors', 'sel'],
+      ['Grid Garden', 'grid'],
+      ['Flexbox Pond', 'flex'],
+      ['Declaration Deck', 'deck'],
+      ['Shape Battle', 'battle'],
+      ['Specificity', 'spec'],
+      ['Eyeball', 'eye'],
+      ['Render Match', 'match'],
+      ['Fix Page', 'fix'],
+      ['JS Bot', 'bot'],
+      ['Bootstrap Grid', 'bs'],
     ];
     let curTab = 'all';
-    const filterSeg = el('div', 'seg');
+    const filterSeg = el('div', 'seg seg-compact');
     filterSeg.style.marginTop = '16px';
 
     function drawGames() {

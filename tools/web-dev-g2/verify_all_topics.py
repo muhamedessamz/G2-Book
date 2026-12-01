@@ -29,6 +29,12 @@ with sync_playwright() as p:
 
     page.goto("http://localhost:8765/web-dev-g2/playground.html", wait_until="networkidle")
     assert page.locator(".lc-card").is_visible(), "Missing compiler in playground.html"
+    pg_theme = page.locator("#pgThemeBtn")
+    assert pg_theme.is_visible(), "Missing playground dark toggle"
+    pg_theme.click()
+    assert page.evaluate("document.documentElement.getAttribute('data-theme')") == "dark", "Playground dark toggle failed"
+    pg_theme.click()
+    assert page.evaluate("document.documentElement.getAttribute('data-theme')") != "dark", "Playground dark toggle revert failed"
 
     # Sidebar checks on Desktop 1440x900
     page.goto("http://localhost:8765/web-dev-g2/#overview", wait_until="networkidle")
@@ -147,6 +153,9 @@ with sync_playwright() as p:
     page.wait_for_timeout(150)
     page.locator(".tf-row .opt").first.click()
     page.get_by_role("button", name="Check Matches ✓").click()
+    assert page.locator(".fill-inp").count() == 3, "Expected 3 Code Completion fills in Unit Exam Part D"
+    page.locator(".fill-actions button", has_text="Show Answer").first.click()
+    assert "right" in (page.locator(".fill-inp").first.get_attribute("class") or "")
     page.get_by_role("button", name="Spot & Fix the Bug (22)").click()
     page.wait_for_timeout(200)
     dbg_count = page.locator(".lc-card").count()
@@ -228,15 +237,19 @@ with sync_playwright() as p:
     # Verify visual lab widgets render & respond across all 4 units
     for v_url, btn_label in [
         ("http://localhost:8765/web-dev-g2/#unit9/u9l1/0", "Next Request Step →"),
+        ("http://localhost:8765/web-dev-g2/#unit9/u9l1/1", "3. Structure"),
         ("http://localhost:8765/web-dev-g2/#unit9/u9l2/2", 'colspan="2"'),
         ("http://localhost:8765/web-dev-g2/#unit9/u9l2/3", "<iframe>"),
         ("http://localhost:8765/web-dev-g2/#unit9/u9l4/1", "clear: both on Footer"),
         ("http://localhost:8765/web-dev-g2/#unit9/u9l4/2", "absolute"),
+        ("http://localhost:8765/web-dev-g2/#unit10/u10l2/3", "auto-fill"),
         ("http://localhost:8765/web-dev-g2/#unit10/u10l3/2", "Mobile Stack"),
         ("http://localhost:8765/web-dev-g2/#unit11/u11l1/8", "==="),
         ("http://localhost:8765/web-dev-g2/#unit11/u11l2/4", "Step Line ⏭"),
         ("http://localhost:8765/web-dev-g2/#unit11/u11l3/1", '.push("DOM")'),
+        ("http://localhost:8765/web-dev-g2/#unit11/u11l3/2", "JS Object"),
         ("http://localhost:8765/web-dev-g2/#unit11/u11l4/2", 'box.classList.toggle("pill")'),
+        ("http://localhost:8765/web-dev-g2/#unit12/u12l2/0", "container-fluid"),
         ("http://localhost:8765/web-dev-g2/#unit12/u12l2/1", "Mobile (xs < 576px)"),
         ("http://localhost:8765/web-dev-g2/#unit12/u12l3/3", "btn-outline-*"),
         ("http://localhost:8765/web-dev-g2/#unit12/u12l4/0", 'Toggle Collapse (data-bs-target="#faqBox")'),

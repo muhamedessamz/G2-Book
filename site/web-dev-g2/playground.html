@@ -7,13 +7,31 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="lib/compiler.css?v=8">
 <style>
+  :root {
+    --pg-bg: #fafbfc;
+    --pg-surface: #ffffff;
+    --pg-ink: #0f172a;
+    --pg-sub: #475569;
+    --pg-line: #cbd5e1;
+    --pg-line2: #e2e8f0;
+    --pg-pill: #f1f5f9;
+  }
+  html[data-theme="dark"] {
+    --pg-bg: #0b1120;
+    --pg-surface: #111827;
+    --pg-ink: #f1f5f9;
+    --pg-sub: #94a3b8;
+    --pg-line: #334155;
+    --pg-line2: #1e293b;
+    --pg-pill: #1e293b;
+  }
   * { box-sizing: border-box; }
   html, body {
     height: 100%;
     margin: 0;
-    background: #f5f5f7;
-    color: #1d1d1f;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--pg-bg);
+    color: var(--pg-ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
   .pg-shell {
     display: flex;
@@ -27,11 +45,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 14px;
+    padding: 8px 14px;
     border-radius: 16px;
-    background: #ffffff;
-    border: 1px solid #e8e8ed;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, .04);
+    background: var(--pg-surface);
+    border: 1px solid var(--pg-line2);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, .05);
     flex: none;
     flex-wrap: wrap;
   }
@@ -41,21 +59,30 @@
     gap: 10px;
     flex-wrap: wrap;
   }
-  .pg-back {
+  .pg-nav-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .pg-back, .pg-theme-btn {
     text-decoration: none;
-    color: #1d1d1f;
-    padding: 6px 13px;
+    color: var(--pg-ink);
+    padding: 5px 12px;
     border-radius: 999px;
-    background: #f5f5f7;
-    border: 1px solid #d2d2d7;
-    font-size: 13.5px;
+    background: var(--pg-pill);
+    border: 1px solid var(--pg-line);
+    font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
+    cursor: pointer;
+    font-family: inherit;
   }
-  .pg-back:hover { background: #e8e8ed; }
+  .pg-back:hover, .pg-theme-btn:hover { opacity: 0.88; }
   .pg-title {
     margin: 0;
-    font-size: clamp(15px, 2vw, 17px);
+    font-size: clamp(14.5px, 2vw, 16.5px);
     font-weight: 700;
   }
   .pg-presets {
@@ -69,21 +96,21 @@
   }
   .pg-presets::-webkit-scrollbar { display: none; }
   .pg-preset {
-    padding: 6px 12px;
+    padding: 5px 11px;
     border-radius: 999px;
-    border: 1px solid #d2d2d7;
-    background: #ffffff;
-    color: #6e6e73;
-    font-size: 13px;
+    border: 1px solid var(--pg-line);
+    background: var(--pg-surface);
+    color: var(--pg-sub);
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
     flex-shrink: 0;
   }
   .pg-preset.active, .pg-preset:hover {
-    border-color: #1d1d1f;
-    color: #ffffff;
-    background: #1d1d1f;
+    border-color: var(--pg-ink);
+    color: var(--pg-bg);
+    background: var(--pg-ink);
   }
   .pg-host {
     position: relative;
@@ -114,14 +141,38 @@
       <a class="pg-back" href="index.html">← Back to Book</a>
       <h1 class="pg-title">Live Web Compiler (HTML · CSS · JS · Bootstrap 5)</h1>
     </div>
-    <div class="pg-presets" id="presets"></div>
+    <div class="pg-nav-right">
+      <div class="pg-presets" id="presets"></div>
+      <button type="button" class="pg-theme-btn" id="pgThemeBtn" aria-label="Toggle dark theme">Dark</button>
+    </div>
   </header>
   <main class="pg-host" id="pgHost"></main>
 </div>
 
-<script src="lib/compiler.js?v=8"></script></script>
+<script src="lib/compiler.js?v=18"></script>
 <script>
 'use strict';
+(function initTheme() {
+  const PREFS_KEY = 'webdev-g2-prefs-v1';
+  let prefs = { darkMode: false };
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    prefs = { ...raw, darkMode: !!raw.darkMode };
+  } catch {}
+  const btn = document.getElementById('pgThemeBtn');
+  function apply() {
+    if (prefs.darkMode) document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+    btn.textContent = prefs.darkMode ? 'Light' : 'Dark';
+    btn.setAttribute('aria-pressed', String(prefs.darkMode));
+  }
+  btn.onclick = () => {
+    prefs.darkMode = !prefs.darkMode;
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+    apply();
+  };
+  apply();
+})();
 const PRESETS = [
   {
     name: 'Unit 9: HTML5 & Box Model',

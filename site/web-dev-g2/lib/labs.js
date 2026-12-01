@@ -1206,6 +1206,462 @@
       wrap.append(stage, status);
       return wrap;
     },
+    'u9l1:1': () => {
+      const wrap = makeLabCard('7 Website Planning Stages Pipeline', 'Click any stage to preview what deliverables and decisions happen before writing code.');
+      const stages = [
+        ['1. Goals', 'Define site purpose, target audience (students/customers), and success metrics.'],
+        ['2. Research', 'Audit 2–3 competing sites to spot layout strengths and missing features.'],
+        ['3. Structure', 'Map the sitemap tree (Home -> Units -> Lessons) and clear navbar links.'],
+        ['4. Content', 'Draft concise headings, copy, compressed images, and meaningful alt text.'],
+        ['5. UI Design', 'Sketch mobile-first wireframes, font scale, and high-contrast colors.'],
+        ['6. Tech Stack', 'Pick semantic HTML5, responsive CSS, clean JS, and performance targets.'],
+        ['7. Launch', 'Test across viewports, validate HTML/CSS, deploy live, and maintain updates.'],
+      ];
+      let idx = 0;
+      const bar = el('div', 'vis-controls');
+      const status = el('div', 'vis-status on');
+      status.setAttribute('role', 'status');
+      const btns = stages.map(([lbl, desc], i) => {
+        const b = el('button', 'btn ghost small', lbl);
+        b.type = 'button';
+        b.onclick = () => {
+          idx = i;
+          btns.forEach((x, xi) => { x.style.borderColor = xi === idx ? 'var(--accent)' : ''; x.style.fontWeight = xi === idx ? '700' : ''; });
+          status.textContent = `Stage ${i + 1}/7 — ${desc}`;
+        };
+        return b;
+      });
+      bar.append(...btns);
+      btns[0].click();
+      wrap.append(bar, status);
+      return wrap;
+    },
+    'u9l1:5': () => {
+      const wrap = makeLabCard('Anchor & Inline Text Formatting Inspector', 'Toggle link target behavior and inline HTML5 semantic tags side by side.');
+      let blank = true;
+      let fmt = 'strong';
+      const stage = el('div', 'vis-stage');
+      const preview = el('div');
+      const code = el('div', 'vis-status on mono');
+      function draw() {
+        const relAttr = blank ? ' target="_blank" rel="noopener noreferrer"' : '';
+        const href = blank ? 'https://developer.mozilla.org' : '#details';
+        preview.innerHTML = `<p style="margin:0;">Read <${fmt}>important HTML notes</${fmt}> on <a href="${href}" onclick="return false;" style="color:var(--accent);font-weight:700;">MDN Web Docs ${blank ? '↗' : '↓'}</a>.</p>`;
+        code.textContent = `<${fmt}>...</${fmt}> + <a href="${href}"${relAttr}>Link</a>`;
+      }
+      draw();
+      stage.append(preview);
+      wrap.append(
+        stage, code,
+        makeLabel('Inline Formatting Tag'),
+        makeSeg([['<strong>', 'strong'], ['<em>', 'em'], ['<mark>', 'mark'], ['<del>', 'del']], fmt, v => { fmt = v; draw(); }),
+        el('div', 'vis-controls', makeToggle('External tab (target="_blank" + noopener)', blank, v => { blank = v; draw(); }))
+      );
+      return wrap;
+    },
+    'u9l3:0': () => {
+      const wrap = makeLabCard('CSS Cascade Precedence Explorer (Inline vs Internal vs External)', 'Toggle each stylesheet source to watch how CSS resolves conflicting color declarations.');
+      let ext = true, intl = true, inl = false;
+      const stage = el('div', 'vis-stage');
+      stage.style.textAlign = 'center';
+      const pill = el('div', '', 'Styled Heading');
+      pill.style.cssText = 'display:inline-block;padding:10px 20px;border-radius:8px;color:#fff;font-weight:700;';
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        let bg = '#64748b', winner = 'Browser Default';
+        if (ext) { bg = '#2563eb'; winner = 'External style.css (p { background: #2563eb; })'; }
+        if (intl) { bg = '#7c3aed'; winner = 'Internal <style> (loads after external -> overrides)'; }
+        if (inl) { bg = '#059669'; winner = 'Inline style="" attribute (highest priority!)'; }
+        pill.style.background = bg;
+        status.textContent = `Winner: ${winner}`;
+      }
+      draw();
+      stage.append(pill);
+      wrap.append(
+        stage, status,
+        el('div', 'vis-controls', [
+          makeToggle('External .css (#2563eb)', ext, v => { ext = v; draw(); }),
+          makeToggle('Internal <style> (#7c3aed)', intl, v => { intl = v; draw(); }),
+          makeToggle('Inline style="" (#059669)', inl, v => { inl = v; draw(); }),
+        ])
+      );
+      return wrap;
+    },
+    'u9l4:0': () => {
+      const wrap = makeLabCard('CSS Linear Gradient Direction Studio', 'Adjust angle or switch presets to preview linear-gradient() values live.');
+      let angle = 135, preset = 'ocean';
+      const pals = { ocean: ['#0284c7', '#04AA6D'], sunset: ['#ea580c', '#db2777'], slate: ['#0f172a', '#475569'] };
+      const stage = el('div', 'vis-stage');
+      const box = el('div', '', 'linear-gradient');
+      box.style.cssText = 'height:76px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;';
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        const [c1, c2] = pals[preset];
+        const g = `linear-gradient(${angle}deg, ${c1}, ${c2})`;
+        box.style.background = g;
+        status.textContent = `background: ${g};`;
+      }
+      draw();
+      stage.append(box);
+      wrap.append(
+        stage, status,
+        makeSlider('Angle (deg)', 0, 360, angle, 'deg', v => { angle = v; draw(); }),
+        makeSeg([['Ocean', 'ocean'], ['Sunset', 'sunset'], ['Slate', 'slate']], preset, v => { preset = v; draw(); })
+      );
+      return wrap;
+    },
+    'u9l5:0': () => {
+      const wrap = makeLabCard('DevTools (F12) Styles & Console Simulator', 'Select an inspected element to trace overridden rules (strikethrough) vs computed styles.');
+      let sel = 'btn';
+      const nodes = {
+        hdr: { html: '<header class="hero">', winner: 'background: #0f172a; padding: 20px;', lost: 'padding: 8px; (overridden below)' },
+        btn: { html: '<button class="cta">', winner: 'background: #0071e3; color: #fff;', lost: 'color: #334155; (overridden by .cta)' },
+        img: { html: '<img src="card.webp" alt="Logo">', winner: 'max-width: 100%; display: block;', lost: 'width: 900px; (avoid horizontal overflow)' },
+      };
+      const status = el('div', 'vis-status on mono');
+      const stage = el('div', 'vis-stage mono small');
+      function draw() {
+        const n = nodes[sel];
+        stage.innerHTML = `<div style="margin-bottom:4px;"><b>Elements:</b> ${n.html.replace(/</g, '&lt;')}</div><div><b>Matched:</b> ${n.winner}</div><div style="text-decoration:line-through;opacity:.65;"><b>Overridden:</b> ${n.lost}</div>`;
+        status.textContent = `Inspecting ${n.html} inside Chrome/Edge DevTools`;
+      }
+      draw();
+      wrap.append(stage, status, makeSeg([['<header>', 'hdr'], ['<button>', 'btn'], ['<img>', 'img']], sel, v => { sel = v; draw(); }));
+      return wrap;
+    },
+    'u10l1:2': () => {
+      const wrap = makeLabCard('Flexbox Cross-Axis (align-items) & flex-wrap Lab', 'Switch align-items and flex-wrap to see how flex children align vertically and wrap rows.');
+      let align = 'center', wrapMode = 'wrap';
+      const stage = el('div', 'vis-stage');
+      stage.style.cssText = 'display:flex;gap:8px;min-height:110px;padding:12px;';
+      ['Short', 'Taller\nCard', 'Wide Item 3', 'Item 4'].forEach((t, i) => {
+        const box = el('div', '', t);
+        box.style.cssText = `padding:${i === 1 ? 16 : 8}px 14px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;`;
+        stage.append(box);
+      });
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        stage.style.alignItems = align;
+        stage.style.flexWrap = wrapMode;
+        status.textContent = `display: flex; align-items: ${align}; flex-wrap: ${wrapMode};`;
+      }
+      draw();
+      wrap.append(
+        stage, status,
+        makeLabel('align-items'), makeSeg(['stretch', 'flex-start', 'center', 'flex-end'], align, v => { align = v; draw(); }),
+        makeLabel('flex-wrap'), makeSeg(['nowrap', 'wrap'], wrapMode, v => { wrapMode = v; draw(); })
+      );
+      return wrap;
+    },
+    'u10l2:1': () => {
+      const wrap = makeLabCard('CSS Grid Lines & Tracks SVG Anatomy', 'Toggle grid line numbers and track gaps to inspect rows, columns, and lines 1..4.');
+      let gapPx = 12, showLines = true;
+      const stage = el('div', 'vis-stage');
+      const grid = el('div');
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        grid.style.cssText = `display:grid;grid-template-columns:repeat(3,1fr);gap:${gapPx}px;padding:8px;border:2px dashed var(--accent);border-radius:8px;`;
+        grid.innerHTML = [1, 2, 3, 4, 5, 6].map(n => `<div style="background:var(--accent-soft);color:var(--ink);border:1px solid var(--accent);border-radius:6px;padding:10px;text-align:center;font-size:12.5px;font-weight:700;">Cell ${n}${showLines ? ` · C${((n - 1) % 3) + 1}/${((n - 1) % 3) + 2}` : ''}</div>`).join('');
+        status.textContent = `3 Columns -> 4 Vertical Grid Lines (1..4) | gap: ${gapPx}px`;
+      }
+      draw();
+      stage.append(grid);
+      wrap.append(
+        stage, status,
+        makeSlider('gap', 0, 24, gapPx, 'px', v => { gapPx = v; draw(); }),
+        el('div', 'vis-controls', makeToggle('Show Line Spans', showLines, v => { showLines = v; draw(); }))
+      );
+      return wrap;
+    },
+    'u10l2:3': () => {
+      const wrap = makeLabCard('Responsive auto-fit vs auto-fill + minmax() Slider', 'Resize the container width and switch auto-fit vs auto-fill to compare empty track handling.');
+      let widthPct = 100, mode = 'auto-fit';
+      const stage = el('div', 'vis-stage');
+      const box = el('div');
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        box.style.cssText = `width:${widthPct}%;margin:0 auto;display:grid;grid-template-columns:repeat(${mode},minmax(95px,1fr));gap:8px;padding:8px;border:1px solid var(--line);border-radius:8px;`;
+        box.innerHTML = ['A', 'B'].map(c => `<div style="background:#6d28d9;color:#fff;padding:10px;border-radius:6px;text-align:center;font-weight:700;">Item ${c}</div>`).join('');
+        status.textContent = `grid-template-columns: repeat(${mode}, minmax(95px, 1fr)); /* container ${widthPct}% */`;
+      }
+      draw();
+      stage.append(box);
+      wrap.append(
+        stage, status,
+        makeSlider('Container Width', 45, 100, widthPct, '%', v => { widthPct = v; draw(); }),
+        makeSeg(['auto-fit', 'auto-fill'], mode, v => { mode = v; draw(); })
+      );
+      return wrap;
+    },
+    'u10l3:0': () => {
+      const wrap = makeLabCard('Grid Line Placement Shorthand (grid-column)', 'Adjust the featured card span across numbered vertical grid lines.');
+      let spanVal = '1 / 3';
+      const stage = el('div', 'vis-stage');
+      const grid = el('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;';
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        grid.innerHTML = `<div style="grid-column:${spanVal};background:#6d28d9;color:#fff;padding:12px;border-radius:6px;font-weight:700;text-align:center;">Featured (${spanVal})</div><div style="background:var(--card);padding:12px;border-radius:6px;text-align:center;">Card 2</div><div style="background:var(--card);padding:12px;border-radius:6px;text-align:center;">Card 3</div>`;
+        status.textContent = `.featured { grid-column: ${spanVal}; }`;
+      }
+      draw();
+      stage.append(grid);
+      wrap.append(stage, status, makeSeg(['1 / 2', '1 / 3', '1 / -1', '2 / span 2'], spanVal, v => { spanVal = v; draw(); }));
+      return wrap;
+    },
+    'u10l4:2': () => {
+      const wrap = makeLabCard('CSS Transition vs @keyframes Timeline Scrubber', 'Drag the keyframe timeline slider (0% -> 100%) to inspect position and opacity interpolation.');
+      let pct = 0;
+      const stage = el('div', 'vis-stage');
+      stage.style.overflow = 'hidden';
+      const runner = el('div', '', 'Box');
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        const tx = Math.round((pct / 100) * 160);
+        const bg = pct < 50 ? '#6d28d9' : '#059669';
+        runner.style.cssText = `width:72px;padding:10px;border-radius:8px;color:#fff;font-weight:700;text-align:center;background:${bg};transform:translateX(${tx}px) scale(${1 + pct / 500});`;
+        status.textContent = `@keyframes @ ${pct}% -> transform: translateX(${tx}px);`;
+      }
+      draw();
+      stage.append(runner);
+      wrap.append(stage, status, makeSlider('Keyframes Progress', 0, 100, pct, '%', v => { pct = v; draw(); }));
+      return wrap;
+    },
+    'u10l4:4': () => {
+      const wrap = makeLabCard('CSS Custom Properties (:root --brand) Theme Switcher', 'Change one :root variable to re-theme header, badge, and button simultaneously.');
+      let brand = '#0071e3';
+      const stage = el('div', 'vis-stage');
+      const preview = el('div');
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        preview.innerHTML = `<div style="padding:12px;border-radius:8px;border:2px solid ${brand};display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><b style="color:${brand};">Brand Title</b><button type="button" style="border:0;background:${brand};color:#fff;padding:6px 14px;border-radius:999px;font-weight:700;">CTA Button</button></div>`;
+        status.textContent = `:root { --brand: ${brand}; } -> updated title, border, and button!`;
+      }
+      draw();
+      stage.append(preview);
+      wrap.append(stage, status, makeSeg([['Blue', '#0071e3'], ['Purple', '#6d28d9'], ['Amber', '#d97706'], ['Emerald', '#15803d']], brand, v => { brand = v; draw(); }));
+      return wrap;
+    },
+    'u10l5:2': () => {
+      const wrap = makeLabCard('GitHub Branch, Commit, PR & Fork vs Clone Explorer', 'Compare Fork (remote GitHub copy) vs Clone (local download) and trace branch merges.');
+      let concept = 'clone';
+      const info = {
+        clone: ['git clone <url>', 'Downloads an existing remote repository onto your own laptop so you can edit it locally.'],
+        branch: ['git checkout -b feature-nav', 'Creates an isolated parallel branch so experimental work never breaks main.'],
+        pr: ['Open Pull Request on GitHub', 'Asks teammates to review and merge your branch commits into main safely.'],
+        fork: ['Fork on GitHub', 'Creates your own independent remote copy of another developer repository under your account.'],
+      };
+      const status = el('div', 'vis-status on');
+      const stage = el('div', 'vis-stage mono small');
+      function draw() {
+        const [cmd, desc] = info[concept];
+        stage.textContent = `$ ${cmd}`;
+        status.textContent = desc;
+      }
+      draw();
+      wrap.append(stage, status, makeSeg([['Clone', 'clone'], ['Branch', 'branch'], ['Pull Request', 'pr'], ['Fork', 'fork']], concept, v => { concept = v; draw(); }));
+      return wrap;
+    },
+    'u11l1:6': () => {
+      const wrap = makeLabCard('let vs const vs var Scope & Reassignment Checker', 'Test variable declaration keywords to see which support reassignment and block scope.');
+      let kw = 'const';
+      const map = {
+        let: ['let score = 10; score = 20;', 'Allowed! Block-scoped { } and can be reassigned safely.', true],
+        const: ['const pi = 3.14; pi = 4;', 'TypeError! Block-scoped { } and prevents accidental reassignment.', false],
+        var: ['var x = 1; // legacy function scope', 'Avoid in modern JS: leaks out of if/for { } blocks (function-scoped).', false],
+      };
+      const stage = el('div', 'vis-stage mono small');
+      const status = el('div', 'vis-status on');
+      function draw() {
+        const [code, desc, ok] = map[kw];
+        stage.textContent = code;
+        status.className = `vis-status ${ok ? 'on' : 'warn'}`;
+        status.textContent = desc;
+      }
+      draw();
+      wrap.append(stage, status, makeSeg(['const', 'let', 'var'], kw, v => { kw = v; draw(); }));
+      return wrap;
+    },
+    'u11l1:7': () => {
+      const wrap = makeLabCard('Primitive (By Value) vs Object/Array (By Reference)', 'See why copying a primitive isolates changes while copying an object shares memory.');
+      let kind = 'primitive';
+      const stage = el('div', 'vis-stage mono small');
+      const status = el('div', 'vis-status on');
+      function draw() {
+        if (kind === 'primitive') {
+          stage.innerHTML = 'let a = 5; let b = a; b = 99;<br><b>a -> 5</b> (independent copy) | <b>b -> 99</b>';
+          status.textContent = 'Primitives (string, number, boolean) copy the actual value.';
+        } else {
+          stage.innerHTML = 'let arr1 = ["HTML"]; let arr2 = arr1; arr2.push("CSS");<br><b>arr1 -> ["HTML", "CSS"]</b> | <b>arr2 -> ["HTML", "CSS"]</b>';
+          status.textContent = 'Objects & Arrays share the same memory address reference!';
+        }
+      }
+      draw();
+      wrap.append(stage, status, makeSeg([['Primitive Value', 'primitive'], ['Array / Object Reference', 'reference']], kind, v => { kind = v; draw(); }));
+      return wrap;
+    },
+    'u11l2:2': () => {
+      const wrap = makeLabCard('switch / case / break Fallthrough Tracer', 'Toggle break; on or off to watch what happens when grade === "B".');
+      let hasBreak = true;
+      const stage = el('div', 'vis-stage mono small');
+      const status = el('div', 'vis-status on');
+      function draw() {
+        stage.textContent = hasBreak
+          ? 'case "B": log("Good"); break; -> Stops cleanly after "Good"!'
+          : 'case "B": log("Good"); /* no break! */ -> Falls through into case "C" & default!';
+        status.className = `vis-status ${hasBreak ? 'on' : 'warn'}`;
+        status.textContent = hasBreak ? 'Output: "Good"' : 'Fallthrough bug! Output: "Good" -> "Fair" -> "Other"';
+      }
+      draw();
+      wrap.append(stage, status, el('div', 'vis-controls', makeToggle('Include break;', hasBreak, v => { hasBreak = v; draw(); })));
+      return wrap;
+    },
+    'u11l3:2': () => {
+      const wrap = makeLabCard('JavaScript Object ↔ JSON.stringify() Explorer', 'Switch between live JS Object in memory and serialized JSON text for APIs/storage.');
+      let fmt = 'json';
+      const stage = el('div', 'vis-stage mono small');
+      const status = el('div', 'vis-status on');
+      function draw() {
+        stage.textContent = fmt === 'obj'
+          ? 'const student = { name: "Ali", grade: 2, active: true };'
+          : '\'{"name":"Ali","grade":2,"active":true}\'';
+        status.textContent = fmt === 'obj'
+          ? 'Live JS Object — dot notation: student.name === "Ali"'
+          : 'JSON.stringify(student) -> valid text string (double-quoted keys & values).';
+      }
+      draw();
+      wrap.append(stage, status, makeSeg([['JSON.stringify()', 'json'], ['JS Object', 'obj']], fmt, v => { fmt = v; draw(); }));
+      return wrap;
+    },
+    'u11l3:4': () => {
+      const wrap = makeLabCard('Interactive DOM Tree Node Navigator', 'Click any node in the page tree to inspect its parent, children, and tagName.');
+      let node = 'main';
+      const nodes = {
+        body: 'document.body — root visible container (children: header, main)',
+        header: '<header> — parent: body | child: <h1>WE School</h1>',
+        main: '<main id="app"> — parent: body | children: <p>, <button>',
+      };
+      const stage = el('div', 'vis-stage');
+      const status = el('div', 'vis-status on mono');
+      function draw() { status.textContent = nodes[node]; }
+      draw();
+      wrap.append(stage, status, makeSeg([['<body>', 'body'], ['<header>', 'header'], ['<main>', 'main']], node, v => { node = v; draw(); }));
+      stage.textContent = 'Hierarchy: document -> <html> -> <body> -> (<header>, <main>)';
+      return wrap;
+    },
+    'u11l4:0': () => {
+      const wrap = makeLabCard('querySelector() vs querySelectorAll() Selector Matcher', 'Switch between single-match and NodeList matching on 3 .item cards.');
+      let method = 'one';
+      const stage = el('div', 'vis-stage');
+      const row = el('div');
+      row.style.cssText = 'display:flex;gap:8px;justify-content:center;';
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        row.innerHTML = [1, 2, 3].map(n => {
+          const hit = method === 'all' || n === 1;
+          return `<div style="padding:10px 14px;border-radius:8px;border:2px solid ${hit ? '#16a34a' : 'var(--line)'};background:${hit ? 'rgba(22,163,74,.14)' : 'var(--card)'};font-weight:700;">.item #${n}</div>`;
+        }).join('');
+        status.textContent = method === 'one'
+          ? 'document.querySelector(".item") -> returns ONLY first matching Element (#1)'
+          : 'document.querySelectorAll(".item") -> returns NodeList of all 3 elements';
+      }
+      draw();
+      stage.append(row);
+      wrap.append(stage, status, makeSeg([['querySelector()', 'one'], ['querySelectorAll()', 'all']], method, v => { method = v; draw(); }));
+      return wrap;
+    },
+    'u11l5:4': () => {
+      const wrap = makeLabCard('OOP class Blueprint -> new Instances Factory', 'Spawn new Student objects from a single class constructor blueprint.');
+      const list = [{ name: 'Nour', grade: 'G2' }];
+      const stage = el('div', 'vis-stage');
+      const status = el('div', 'vis-status on mono');
+      const btn = el('button', 'btn small', '+ Spawn new Student()');
+      btn.type = 'button';
+      const names = ['Omar', 'Salma', 'Youssef', 'Hana'];
+      function draw() {
+        stage.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;">${list.map(s => `<span class="badge bg-primary" style="background:var(--accent);color:#fff;padding:5px 10px;border-radius:8px;font-size:12.5px;">new Student("${s.name}", "${s.grade}")</span>`).join('')}</div>`;
+        status.textContent = `class Student created ${list.length} independent instance(s) via constructor()`;
+      }
+      btn.onclick = () => {
+        if (list.length >= 5) list.splice(1);
+        else list.push({ name: names[list.length - 1] || 'Student', grade: 'G2' });
+        draw();
+      };
+      draw();
+      wrap.append(stage, status, el('div', 'vis-controls', btn));
+      return wrap;
+    },
+    'u12l1:4': () => {
+      const wrap = makeLabCard('Bootstrap 5 Six Responsive Breakpoints Ruler', 'Slide the viewport width from 360px to 1440px to see which Bootstrap infix is active.');
+      let vw = 768;
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        const tier = vw >= 1400 ? 'xxl (>=1400px)' : vw >= 1200 ? 'xl (>=1200px)' : vw >= 992 ? 'lg (>=992px)' : vw >= 768 ? 'md (>=768px)' : vw >= 576 ? 'sm (>=576px)' : 'xs (<576px)';
+        status.textContent = `Viewport ${vw}px -> Active Tier: ${tier}`;
+      }
+      draw();
+      wrap.append(status, makeSlider('Viewport Width', 360, 1440, vw, 'px', v => { vw = v; draw(); }));
+      return wrap;
+    },
+    'u12l2:0': () => {
+      const wrap = makeLabCard('.container vs .container-fluid Width Comparator', 'Toggle between fixed responsive max-width (.container) and full-bleed 100% (.container-fluid).');
+      let cls = 'container';
+      const stage = el('div', 'vis-stage');
+      const box = el('div');
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        box.style.cssText = `margin:0 auto;padding:12px;border-radius:8px;background:#15803d;color:#fff;text-align:center;font-weight:700;width:${cls === 'container' ? '78%' : '100%'};transition:width .2s ease;`;
+        box.textContent = `.${cls}`;
+        status.textContent = cls === 'container'
+          ? '.container centers content with max-width per breakpoint (sm..xxl)'
+          : '.container-fluid spans width: 100% edge to edge across every screen size';
+      }
+      draw();
+      stage.append(box);
+      wrap.append(stage, status, makeSeg(['container', 'container-fluid'], cls, v => { cls = v; draw(); }));
+      return wrap;
+    },
+    'u12l3:4': () => {
+      const wrap = makeLabCard('Bootstrap .card & .img-fluid Component Preview', 'Toggle .shadow-sm and .img-fluid responsiveness on a live Bootstrap card.');
+      let fluid = true, shadow = true;
+      const stage = el('div', 'vis-stage');
+      const card = el('div');
+      const status = el('div', 'vis-status on mono');
+      function draw() {
+        card.style.cssText = `max-width:260px;margin:0 auto;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);box-shadow:${shadow ? '0 8px 20px rgba(0,0,0,.09)' : 'none'};`;
+        card.innerHTML = `<div style="height:64px;background:linear-gradient(135deg,#15803d,#0284c7);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;width:${fluid ? '100%' : '310px'};">.img-fluid (${fluid ? '100%' : 'overflows!'})</div><div style="padding:12px;"><h5 style="margin:0 0 4px;">Course Card</h5><p class="small sub" style="margin:0;">Wrapped inside .card-body</p></div>`;
+        status.textContent = `<div class="card${shadow ? ' shadow-sm' : ''}"><img class="${fluid ? 'img-fluid' : ''}">...</div>`;
+      }
+      draw();
+      stage.append(card);
+      wrap.append(stage, status, el('div', 'vis-controls', [
+        makeToggle('.img-fluid', fluid, v => { fluid = v; draw(); }),
+        makeToggle('.shadow-sm', shadow, v => { shadow = v; draw(); }),
+      ]));
+      return wrap;
+    },
+    'u12l4:4': () => {
+      const wrap = makeLabCard('Bootstrap .carousel Slide Controller (data-bs-slide)', 'Use Previous and Next controls to switch active .carousel-item slides.');
+      const slides = ['Slide 1: Responsive Grid', 'Slide 2: Utility Classes', 'Slide 3: Data API Modals'];
+      let idx = 0;
+      const stage = el('div', 'vis-stage');
+      const box = el('div');
+      const status = el('div', 'vis-status on mono');
+      const prevBtn = el('button', 'btn ghost small', '‹ Prev');
+      const nextBtn = el('button', 'btn ghost small', 'Next ›');
+      prevBtn.type = 'button'; nextBtn.type = 'button';
+      function draw() {
+        box.style.cssText = 'padding:22px;border-radius:8px;background:#0f172a;color:#fff;text-align:center;font-weight:700;';
+        box.textContent = slides[idx];
+        status.textContent = `.carousel-item.active -> Slide ${idx + 1} of ${slides.length}`;
+      }
+      prevBtn.onclick = () => { idx = (idx - 1 + slides.length) % slides.length; draw(); };
+      nextBtn.onclick = () => { idx = (idx + 1) % slides.length; draw(); };
+      draw();
+      stage.append(box);
+      wrap.append(stage, status, el('div', 'vis-controls', [prevBtn, nextBtn]));
+      return wrap;
+    },
   };
 
   window.InteractiveLabs = {
