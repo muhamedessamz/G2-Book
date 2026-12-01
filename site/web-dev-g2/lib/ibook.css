@@ -1600,11 +1600,251 @@ footer {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  background: #f0fdf4;
+  background: var(--green-bg);
   border: 1px solid #bbf7d0;
   border-radius: 12px;
   padding: 10px 14px;
   margin: 12px 0;
+}
+
+/* ---------- Arabic Toggle, Step Pills, Details & Video Slot ---------- */
+.ctx-pref-btn {
+  border: 1px solid var(--line2);
+  background: var(--surface);
+  color: var(--sub);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  min-height: 1.95rem;
+}
+.ctx-pref-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ctx-pref-btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+.topic-top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.extra-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--amber-bg);
+  color: var(--amber);
+  border: 1px solid #fde68a;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.step-pill {
+  display: inline-block;
+  margin: 14px 0 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--line2);
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+
+.detail-block {
+  margin: 10px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+}
+.detail-block h4 { margin: 0 0 4px; font-size: 15.5px; color: var(--ink); }
+.detail-block p { margin: 0; color: var(--sub); }
+
+.note.mistake {
+  background: var(--red-bg);
+  border-color: #fecaca;
+  border-left: 4px solid var(--red);
+  color: var(--ink);
+}
+
+.ar-wrap { margin: 8px 0 12px; }
+.ar-tgl {
+  border: 1px solid var(--line);
+  background: var(--card2);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: "Cairo", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 1.95rem;
+}
+.ar-tgl:hover { border-color: var(--accent); color: var(--accent); }
+.ar-tgl.on { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+
+.ar-box {
+  margin-top: 8px;
+  background: var(--accent-soft);
+  border: 1px solid var(--line2);
+  border-right: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-family: "Cairo", system-ui, -apple-system, sans-serif;
+  font-size: 15.5px;
+  line-height: 1.9;
+  color: var(--ink);
+}
+.ar-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--accent);
+  color: #ffffff;
+  padding: 1px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+.ar-text { margin: 4px 0 0; }
+.ar-list { margin: 4px 0 0; padding-right: 20px; }
+.ar-list li { margin: 4px 0; }
+
+.q-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.diff-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--sub);
+}
+.diff-easy { background: var(--green-bg); color: var(--green); }
+.diff-medium { background: var(--amber-bg); color: var(--amber); }
+.diff-challenge { background: var(--red-bg); color: var(--red); }
+
+.q-foot {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.w3-ext-row { margin-top: 16px; }
+
+.jump-index {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 12px 0;
+}
+.jump-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+.jump-link:hover { text-decoration: underline; }
+
+.video-slot {
+  margin: 22px 0 8px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+.video-16x9 {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line2);
+  background: #0f172a;
+}
+.video-16x9 iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* ---------- Dark Mode Tokens ---------- */
+html[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --ink: #f1f5f9;
+  --sub: #cbd5e1;
+  --faint: #94a3b8;
+  --card: #1e293b;
+  --card2: #0f172a;
+  --line: #334155;
+  --line2: #1e293b;
+  --accent-soft: #172554;
+  --green: #4ade80;
+  --green-bg: #064e3b;
+  --red: #f87171;
+  --red-bg: #450a0a;
+  --amber: #fbbf24;
+  --amber-bg: #451a03;
+}
+html[data-theme="dark"] .sidebar,
+html[data-theme="dark"] .sb-head,
+html[data-theme="dark"] .sb-foot,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .card.white,
+html[data-theme="dark"] .exp,
+html[data-theme="dark"] .act-card,
+html[data-theme="dark"] .q,
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .picker-box,
+html[data-theme="dark"] .note,
+html[data-theme="dark"] .hero-card,
+html[data-theme="dark"] .opt,
+html[data-theme="dark"] .topic-pill {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .ctxbar { background: rgba(11, 17, 32, 0.88); }
+html[data-theme="dark"] .sb-search,
+html[data-theme="dark"] .gg-editor,
+html[data-theme="dark"] .sel-stage,
+html[data-theme="dark"] .vis-stage {
+  background: var(--card2);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .gg-input,
+html[data-theme="dark"] .search,
+html[data-theme="dark"] .match-sel,
+html[data-theme="dark"] .menu-btn,
+html[data-theme="dark"] .btn.ghost {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .sb-unit-btn.active { background: var(--card); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ---------- Responsive Breakpoints ---------- */

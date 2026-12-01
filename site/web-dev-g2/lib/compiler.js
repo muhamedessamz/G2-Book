@@ -360,15 +360,19 @@ setTimeout(function() {
         } catch (err) {
           res = { ok: false, msg: `Check error: ${err.message}` };
         }
-        const items = res.checks || [];
+        const items = Array.isArray(res && res.checks) ? res.checks : [];
+        const failedNames = [];
         items.forEach((ok, idx) => {
           if (checkBadges[idx]) {
             checkBadges[idx].badge.className = `lc-chk ${ok ? 'pass' : 'fail'}`;
             checkBadges[idx].badge.textContent = `${ok ? '✓' : '✗'} ${checkBadges[idx].label}`;
+            if (!ok) failedNames.push(checkBadges[idx].label);
           }
         });
         fbEl.className = `lc-fb ${res.ok ? 'ok' : 'no'}`;
-        fbEl.textContent = res.msg || (res.ok ? 'All checks passed!' : 'Keep adjusting your code and try again.');
+        fbEl.setAttribute('role', 'status');
+        const baseMsg = res.msg || (res.ok ? 'All checks passed!' : 'Keep adjusting your code and try again.');
+        fbEl.textContent = (!res.ok && failedNames.length) ? `${baseMsg} [Needs: ${failedNames.join(', ')}]` : baseMsg;
         if (res.ok) state.solved = true;
       });
     }
@@ -431,9 +435,9 @@ setTimeout(function() {
     if (bHint) bHint.onclick = () => { hintBox.hidden = !hintBox.hidden; };
     if (bSol && cfg.solution) {
       bSol.onclick = () => {
-        if (cfg.solution.html != null) state.html = cfg.solution.html;
-        if (cfg.solution.css != null) state.css = cfg.solution.css;
-        if (cfg.solution.js != null) state.js = cfg.solution.js;
+        state.html = cfg.solution.html !== undefined ? cfg.solution.html : (cfg.html ?? '');
+        state.css = cfg.solution.css !== undefined ? cfg.solution.css : (cfg.css ?? '');
+        state.js = cfg.solution.js !== undefined ? cfg.solution.js : (cfg.js ?? '');
         textarea.value = state[state.activeTab] || '';
         updateGutter();
         runVerification();

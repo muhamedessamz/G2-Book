@@ -1,8 +1,6 @@
 (() => {
   'use strict';
 
-  const EX_KEY = 'webdev-g2-assessments-v1';
-
   function el(tag, cls, children) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -15,11 +13,13 @@
     return node;
   }
 
-  function loadStore() {
-    try { return JSON.parse(localStorage.getItem(EX_KEY) || '{}'); } catch { return {}; }
-  }
-  function saveStore(s) {
-    try { localStorage.setItem(EX_KEY, JSON.stringify(s)); } catch {}
+  function shuffleOrder(n) {
+    const arr = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
   }
 
   // ==================== 1. SPOT & FIX THE BUG (8 LIVE DEBUG LABS) ====================
@@ -157,9 +157,229 @@
         return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Bootstrap 5 Data API attributes fixed!' : 'Update attributes to data-bs-toggle and data-bs-target.' };
       },
     },
+    {
+      id: 'dbg9', unit: 9, title: 'Bug 9: Broken HTML Tag & Unclosed Anchor',
+      symptom: 'The link swallows the paragraph below it because the closing </a> tag is missing!',
+      html: '<p><a href="https://we.edu.eg">Visit WE Portal</p>\n<p class="after">This should be plain text, not inside the link.</p>',
+      css: '', js: '', defaultTab: 'html',
+      checks: ['.after is outside <a>', 'Has valid <a href>'],
+      hint: 'Close the anchor tag with </a> right after "Visit WE Portal" before </p>.',
+      solution: { html: '<p><a href="https://we.edu.eg">Visit WE Portal</a></p>\n<p class="after">This should be plain text, not inside the link.</p>' },
+      verify: ({ doc }) => {
+        const a = doc && doc.querySelector('a[href]');
+        const after = doc && doc.querySelector('.after');
+        const c1 = !!(a && after && !a.contains(after) && !after.closest('a'));
+        const c2 = !!(a && a.textContent.includes('Visit WE Portal'));
+        return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Clean! Closing </a> prevents the link from spilling downward.' : 'Add </a> before </p> so .after stays outside <a>.' };
+      },
+    },
+    {
+      id: 'dbg10', unit: 9, title: 'Bug 10: Specificity Override Conflict (.card p vs .note)',
+      symptom: '.note wants teal (#0f766e), but .card p forces gray (#64748b)!',
+      html: '<div class="card"><p class="note">Highlighted Notice</p></div>',
+      css: '.card p { color: #64748b; }\n.note { color: #0f766e; }',
+      js: '', defaultTab: 'css',
+      checks: ['.note color is NOT gray'],
+      hint: 'Match or beat .card p specificity by writing .card .note { color: #0f766e; }.',
+      solution: { css: '.card p { color: #64748b; }\n.card .note { color: #0f766e; font-weight: 700; }' },
+      verify: ({ doc, win }) => {
+        const p = doc && doc.querySelector('.note');
+        const col = p && win ? win.getComputedStyle(p).color : '';
+        const ok = col && col !== 'rgb(100, 116, 139)';
+        return { ok: !!ok, checks: [!!ok], msg: ok ? 'Specificity resolved cleanly!' : 'Override .card p using .card .note { color: #0f766e; }.' };
+      },
+    },
+    {
+      id: 'dbg11', unit: 9, title: 'Bug 11: Reversed Media Query Breakpoint',
+      symptom: 'The rule uses min-width instead of max-width so narrow mobile rules fire on wide desktop!',
+      html: '<div class="wrap"><div class="box">A</div><div class="box">B</div></div>',
+      css: '.wrap { display: flex; gap: 8px; }\n.box { flex: 1; padding: 12px; background: #dbeafe; }\n@media (min-width: 560px) { .wrap { flex-direction: column; } }',
+      js: '', defaultTab: 'css',
+      checks: ['Uses @media (max-width: ...)', 'Stacks column inside max-width'],
+      hint: 'Switch min-width to max-width: 560px inside @media.',
+      solution: { css: '.wrap { display: flex; gap: 8px; }\n.box { flex: 1; padding: 12px; background: #dbeafe; }\n@media (max-width: 560px) { .wrap { flex-direction: column; } }' },
+      verify: ({ css }) => {
+        const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+        const c1 = /@media\s*\(\s*max-width\s*:/i.test(clean);
+        const c2 = /flex-direction\s*:\s*column/i.test(clean);
+        return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Media query fixed for mobile widths!' : 'Use @media (max-width: 560px) instead of min-width.' };
+      },
+    },
+    {
+      id: 'dbg12', unit: 9, title: 'Bug 12: Floated Sidebar Pulls Footer Beside It',
+      symptom: 'The green footer sits cramped beside the floated sidebar instead of full-width underneath!',
+      html: '<aside class="side">Sidebar</aside>\n<footer class="foot">Page Footer</footer>',
+      css: '.side { float: left; width: 120px; padding: 16px; background: #fde68a; }\n.foot { padding: 12px; background: #bbf7d0; }',
+      js: '', defaultTab: 'css',
+      checks: ['.foot has clear: both'],
+      hint: 'Add clear: both; to .foot.',
+      solution: { css: '.side { float: left; width: 120px; padding: 16px; background: #fde68a; }\n.foot { clear: both; padding: 12px; background: #bbf7d0; }' },
+      verify: ({ doc, win }) => {
+        const f = doc && doc.querySelector('.foot');
+        const c1 = !!(f && win && win.getComputedStyle(f).clear === 'both');
+        return { ok: c1, checks: [c1], msg: c1 ? 'Footer cleared cleanly below the float!' : 'Add clear: both; to .foot.' };
+      },
+    },
+    {
+      id: 'dbg13', unit: 9, title: 'Bug 13: Radio Group Lets User Pick Multiple Answers',
+      symptom: 'Both Morning and Evening radio buttons stay checked together because their names differ!',
+      html: '<form>\n  <label><input type="radio" name="opt1" checked> Morning</label>\n  <label><input type="radio" name="opt2"> Evening</label>\n</form>',
+      css: '', js: '', defaultTab: 'html',
+      checks: ['At least 2 radios', 'All share same name'],
+      hint: 'Give both <input type="radio"> tags the exact same name="shift".',
+      solution: { html: '<form>\n  <label><input type="radio" name="shift" checked> Morning</label>\n  <label><input type="radio" name="shift"> Evening</label>\n</form>' },
+      verify: ({ doc }) => {
+        const rs = doc ? Array.from(doc.querySelectorAll('input[type="radio"]')) : [];
+        const c1 = rs.length >= 2;
+        const c2 = c1 && rs.every(r => r.name && r.name === rs[0].name);
+        return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Shared radio name makes selection mutually exclusive!' : 'Give both radio inputs the exact same name attribute.' };
+      },
+    },
+    {
+      id: 'dbg14', unit: 10, title: 'Bug 14: Flexbox Items Overflow Instead of Wrapping',
+      symptom: 'Four 140px boxes squish horizontally inside a 320px box instead of wrapping cleanly!',
+      html: '<div class="row"><div>1</div><div>2</div><div>3</div><div>4</div></div>',
+      css: '.row { display: flex; width: 300px; border: 2px solid #8b5cf6; padding: 6px; gap: 6px; }\n.row div { width: 120px; padding: 10px; background: #bfdbfe; text-align: center; }',
+      js: '', defaultTab: 'css',
+      checks: ['flex-wrap: wrap'],
+      hint: 'Add flex-wrap: wrap; on .row.',
+      solution: { css: '.row { display: flex; flex-wrap: wrap; width: 300px; border: 2px solid #8b5cf6; padding: 6px; gap: 6px; }\n.row div { width: 120px; padding: 10px; background: #bfdbfe; text-align: center; }' },
+      verify: ({ doc, win }) => {
+        const r = doc && doc.querySelector('.row');
+        const ok = !!(r && win && win.getComputedStyle(r).flexWrap === 'wrap');
+        return { ok, checks: [ok], msg: ok ? 'Items now wrap smoothly onto new flex lines!' : 'Set flex-wrap: wrap; on .row.' };
+      },
+    },
+    {
+      id: 'dbg15', unit: 10, title: 'Bug 15: CSS Transition Shows Zero Smoothness',
+      symptom: 'Changing hover background snaps instantly because duration has no unit (0.3 instead of 0.3s)!',
+      html: '<button class="cta">Hover Me</button>',
+      css: '.cta { padding: 10px 20px; background: #2563eb; color: #fff; border: 0; transition: all 0.3; }\n.cta:hover { background: #16a34a; transform: scale(1.06); }',
+      js: '', defaultTab: 'css',
+      checks: ['Valid duration unit (s or ms)'],
+      hint: 'Transitions need a time unit like 0.3s or 300ms.',
+      solution: { css: '.cta { padding: 10px 20px; background: #2563eb; color: #fff; border: 0; border-radius: 8px; transition: all 0.3s ease; }\n.cta:hover { background: #16a34a; transform: scale(1.06); }' },
+      verify: ({ css }) => {
+        const ok = /transition\s*:[^;]*(0?\.\d+s|\d+m?s)/i.test(css);
+        return { ok, checks: [ok], msg: ok ? 'Valid transition timing unit applied!' : 'Add a time unit like 0.3s to transition.' };
+      },
+    },
+    {
+      id: 'dbg16', unit: 10, title: 'Bug 16: Missing CSS Variable Double-Dash (--)',
+      symptom: 'The variable in :root lacks `--`, so var(--accent) evaluates empty!',
+      html: '<h2 class="brand">Themed Title</h2>',
+      css: ':root { accent: #7c3aed; }\n.brand { color: var(--accent); }',
+      js: '', defaultTab: 'css',
+      checks: ['--accent defined in :root'],
+      hint: 'Rename `accent: #7c3aed;` to `--accent: #7c3aed;`.',
+      solution: { css: ':root { --accent: #7c3aed; }\n.brand { color: var(--accent); }' },
+      verify: ({ doc, win }) => {
+        const val = doc && win ? win.getComputedStyle(doc.documentElement).getPropertyValue('--accent').trim() : '';
+        const ok = val.length > 0;
+        return { ok, checks: [ok], msg: ok ? 'CSS custom property --accent active!' : 'Declare --accent inside :root.' };
+      },
+    },
+    {
+      id: 'dbg17', unit: 11, title: 'Bug 17: Const Variable Reassignment TypeError',
+      symptom: 'Using `const` for a counter causes a TypeError when incrementing!',
+      html: '<p id="cnt">0</p>',
+      css: '',
+      js: 'const hits = 0;\nhits = hits + 1;\ndocument.getElementById("cnt").textContent = hits;',
+      showConsole: true, defaultTab: 'js',
+      checks: ['Uses let hits', '#cnt displays 1'],
+      hint: 'Change `const hits = 0;` to `let hits = 0;`.',
+      solution: { js: 'let hits = 0;\nhits = hits + 1;\ndocument.getElementById("cnt").textContent = hits;\nconsole.log("Hits:", hits);' },
+      verify: ({ js, doc }) => {
+        const c1 = /\blet\s+hits\b/.test(js);
+        const c2 = (doc ? doc.getElementById('cnt')?.textContent.trim() : '') === '1';
+        return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Counter incremented cleanly with let!' : 'Change const to let for mutable variables.' };
+      },
+    },
+    {
+      id: 'dbg18', unit: 11, title: 'Bug 18: Passing # Hash into getElementById()',
+      symptom: 'document.getElementById("#msg") returns null so text never updates!',
+      html: '<p id="msg">Waiting...</p>',
+      css: '',
+      js: 'const el = document.getElementById("#msg");\nel.textContent = "Loaded!";',
+      showConsole: true, defaultTab: 'js',
+      checks: ['Removes # from getElementById', '#msg reads Loaded!'],
+      hint: 'getElementById takes `"msg"` without `#` (only querySelector uses `#`).',
+      solution: { js: 'const el = document.getElementById("msg");\nel.textContent = "Loaded!";' },
+      verify: ({ doc }) => {
+        const ok = (doc ? doc.getElementById('msg')?.textContent.trim() : '') === 'Loaded!';
+        return { ok, checks: [ok], msg: ok ? 'DOM element updated cleanly!' : 'Pass "msg" (no #) to getElementById().' };
+      },
+    },
+    {
+      id: 'dbg19', unit: 11, title: 'Bug 19: Event Listener Calls Function Immediately',
+      symptom: 'Because of `greet()` parentheses, the message prints before anyone clicks the button!',
+      html: '<button id="go">Click</button><p id="out">Idle</p>',
+      css: '',
+      js: 'function greet() {\n  document.getElementById("out").textContent = "Clicked!";\n}\ndocument.getElementById("go").addEventListener("click", greet());',
+      showConsole: true, defaultTab: 'js',
+      checks: ['Starts as Idle', 'Updates to Clicked! on click'],
+      hint: 'Remove `()` after greet -> pass function reference `greet` instead of calling it now!',
+      solution: { js: 'function greet() {\n  document.getElementById("out").textContent = "Clicked!";\n}\ndocument.getElementById("go").addEventListener("click", greet);' },
+      verify: ({ js, doc }) => {
+        const out = doc && doc.getElementById('out');
+        const btn = doc && doc.getElementById('go');
+        if (!out || !btn) return { ok: false, checks: [false, false], msg: 'Missing elements.' };
+        const c1 = !/addEventListener\([^,]+,\s*greet\s*\(\s*\)/.test(js) && out.textContent === 'Idle';
+        btn.click();
+        const c2 = out.textContent === 'Clicked!';
+        return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Click triggers greet only when clicked!' : 'Pass `greet` without parentheses to addEventListener.' };
+      },
+    },
+    {
+      id: 'dbg20', unit: 11, title: 'Bug 20: Unintended Text Rendering as HTML (XSS Risk)',
+      symptom: 'A user string `<b>Hi</b>` should display literally with textContent instead of rendering bold HTML!',
+      html: '<div id="bio"></div>',
+      css: '',
+      js: 'const raw = "<b>User Input</b>";\ndocument.getElementById("bio").innerHTML = raw;',
+      defaultTab: 'js',
+      checks: ['Uses textContent', 'No <b> inside #bio'],
+      hint: 'Switch `.innerHTML` to `.textContent`.',
+      solution: { js: 'const raw = "<b>User Input</b>";\ndocument.getElementById("bio").textContent = raw;' },
+      verify: ({ js, doc }) => {
+        const c1 = /\.textContent\s*=/.test(js);
+        const c2 = !!(doc && !doc.querySelector('#bio b') && (doc.getElementById('bio')?.textContent || '').includes('User Input'));
+        return { ok: c1 && c2, checks: [c1, c2], msg: c1 && c2 ? 'Safe plain-text rendering with textContent!' : 'Replace innerHTML with textContent.' };
+      },
+    },
+    {
+      id: 'dbg21', unit: 12, title: 'Bug 21: Bootstrap Columns Exceed 12 Per Row',
+      symptom: 'Two `.col-7` columns add up to 14, wrapping the 2nd column onto a second line!',
+      bootstrap: true,
+      html: '<div class="container p-2"><div class="row g-2">\n  <div class="col-7 bg-primary text-white p-2">Col A</div>\n  <div class="col-7 bg-success text-white p-2">Col B</div>\n</div></div>',
+      css: '', js: '', defaultTab: 'html',
+      checks: ['Columns sum <= 12'],
+      hint: 'Update columns to `.col-6` and `.col-6` (6 + 6 = 12) so they fit on one row!',
+      solution: { html: '<div class="container p-2"><div class="row g-2">\n  <div class="col-6 bg-primary text-white p-2">Col A</div>\n  <div class="col-6 bg-success text-white p-2">Col B</div>\n</div></div>' },
+      verify: ({ doc }) => {
+        const c = doc ? doc.querySelectorAll('.row .col-6, .row .col-5, .row .col-4').length >= 2 : false;
+        const bad = doc ? doc.querySelectorAll('.row .col-7').length >= 2 : true;
+        const ok = c && !bad;
+        return { ok, checks: [ok], msg: ok ? 'Columns fit cleanly within the 12-track row!' : 'Keep column sizes summing to 12 (e.g. two .col-6).' };
+      },
+    },
+    {
+      id: 'dbg22', unit: 12, title: 'Bug 22: Accordion Targets Wrong Panel ID',
+      symptom: 'Clicking the Accordion header does nothing because data-bs-target does not match `#ans1`!',
+      bootstrap: true,
+      html: '<div class="accordion" id="acc"><div class="accordion-item">\n  <h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#wrongId">Question 1</button></h2>\n  <div id="ans1" class="accordion-collapse collapse"><div class="accordion-body">Answer inside!</div></div>\n</div></div>',
+      css: '', js: '', defaultTab: 'html',
+      checks: ['data-bs-target="#ans1"'],
+      hint: 'Change `data-bs-target="#wrongId"` to `data-bs-target="#ans1"`.',
+      solution: { html: '<div class="accordion" id="acc"><div class="accordion-item">\n  <h2 class="accordion-header"><button class="accordion-button" data-bs-toggle="collapse" data-bs-target="#ans1">Question 1</button></h2>\n  <div id="ans1" class="accordion-collapse collapse"><div class="accordion-body">Answer inside!</div></div>\n</div></div>' },
+      verify: ({ doc }) => {
+        const btn = doc && doc.querySelector('[data-bs-toggle="collapse"]');
+        const ok = !!(btn && btn.getAttribute('data-bs-target') === '#ans1');
+        return { ok, checks: [ok], msg: ok ? 'Accordion button now opens #ans1 cleanly!' : 'Match data-bs-target="#ans1" to the collapse panel id.' };
+      },
+    },
   ];
 
-  // ==================== 2. PREDICT THE OUTPUT (6 CHALLENGES) ====================
+  // ==================== 2. PREDICT THE OUTPUT (20 CHALLENGES) ====================
   const PREDICT_ITEMS = [
     {
       id: 'pr1', unit: 11,
@@ -209,9 +429,121 @@
       answer: 0,
       why: 'Available track space = 320px - 20px gap = 300px. Split into 3 parts (1fr + 2fr): 100px and 200px.',
     },
+    {
+      id: 'pr7', unit: 9,
+      code: '.box {\n  width: 150px;\n  padding: 10px 20px;\n  border: 2px solid navy;\n  /* default box-sizing: content-box */\n}',
+      q: 'What is the rendered total width of .box under content-box?',
+      options: ['150px', '174px', '194px', '214px'],
+      answer: 2,
+      why: 'width 150 + left/right padding (20 + 20 = 40) + left/right border (2 + 2 = 4) = 194px.',
+    },
+    {
+      id: 'pr8', unit: 9,
+      code: '/* CSS applied to <div class="hero"><p id="lead" class="txt">Hi</p></div> */\n.hero p { color: green; }\n#lead { color: blue; }\np.txt { color: red; }',
+      q: 'What text color appears on #lead?',
+      options: ['green', 'blue', 'red', 'black'],
+      answer: 1,
+      why: 'An ID selector (#lead) has higher CSS specificity than class + element combinations.',
+    },
+    {
+      id: 'pr9', unit: 10,
+      code: '.row {\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n}',
+      q: 'In this column container, which direction does justify-content push the items?',
+      options: ['Vertically to the bottom', 'Horizontally to the right', 'Horizontally centered', 'Stacks items backward diagonally'],
+      answer: 0,
+      why: 'When flex-direction is column, the Main Axis runs vertically top-to-bottom, so justify-content aligns vertically.',
+    },
+    {
+      id: 'pr10', unit: 10,
+      code: '.grid {\n  display: grid;\n  grid-template-columns: repeat(3, 100px);\n}\n.item1 { grid-column: 1 / 3; }',
+      q: 'How many columns wide does .item1 stretch across?',
+      options: ['1 column (100px)', '2 columns (200px)', '3 columns (300px)', '4 columns (400px)'],
+      answer: 1,
+      why: 'Lines 1 / 3 span from column line 1 to line 3 (tracks 1 and 2 = 2 columns).',
+    },
+    {
+      id: 'pr11', unit: 10,
+      code: 'div + p { color: orange; }\n/* HTML: <section><div>A</div><p>P1</p><p>P2</p></section> */',
+      q: 'Which paragraph(s) turn orange?',
+      options: ['Only P1', 'Only P2', 'Both P1 and P2', 'Neither paragraph'],
+      answer: 0,
+      why: 'The adjacent sibling combinator (+) matches ONLY the immediate next sibling element (P1).',
+    },
+    {
+      id: 'pr12', unit: 11,
+      code: 'console.log(5 == "5", 5 === "5");',
+      q: 'What boolean values are printed?',
+      options: ['true true', 'true false', 'false true', 'false false'],
+      answer: 1,
+      why: 'Loose == coerces "5" to number 5 (true), whereas strict === compares both type and value (false).',
+    },
+    {
+      id: 'pr13', unit: 11,
+      code: 'const scores = [10, 20, 30];\nconst sum = scores.reduce((acc, n) => acc + n, 100);\nconsole.log(sum);',
+      q: 'What does console.log(sum) output?',
+      options: ['60', '100', '160', '[110, 120, 130]'],
+      answer: 2,
+      why: 'Initial accumulator is 100, then 100 + 10 + 20 + 30 = 160.',
+    },
+    {
+      id: 'pr14', unit: 11,
+      code: 'let name = "Nour";\nfunction test() {\n  let name = "Omar";\n  return name;\n}\nconsole.log(test(), name);',
+      q: 'What is logged to the console?',
+      options: ['"Omar" "Omar"', '"Nour" "Omar"', '"Omar" "Nour"', '"Nour" "Nour"'],
+      answer: 2,
+      why: 'Inside test(), local let name shadows the outer variable without modifying outer name ("Nour").',
+    },
+    {
+      id: 'pr15', unit: 11,
+      code: 'const a = ["HTML", "CSS", "JS", "PHP"];\na.splice(1, 2, "React");\nconsole.log(a);',
+      q: 'What does array a hold after splice()?',
+      options: ['["HTML", "React", "PHP"]', '["HTML", "CSS", "React"]', '["React", "JS", "PHP"]', '["HTML", "React", "CSS", "JS", "PHP"]'],
+      answer: 0,
+      why: 'splice(1, 2, "React") starts at index 1, removes 2 elements ("CSS", "JS"), and inserts "React".',
+    },
+    {
+      id: 'pr16', unit: 11,
+      code: 'const obj = { track: "Web", grade: 2 };\nconst s = JSON.stringify(obj);\nconsole.log(typeof s);',
+      q: 'What does typeof s return?',
+      options: ['"object"', '"string"', '"json"', '"array"'],
+      answer: 1,
+      why: 'JSON.stringify() serializes a JavaScript object into a JSON string.',
+    },
+    {
+      id: 'pr17', unit: 11,
+      code: 'const el = document.createElement("p");\nel.textContent = "<em>Hi</em>";\nconsole.log(el.innerHTML);',
+      q: 'What is printed for el.innerHTML?',
+      options: ['"<em>Hi</em>"', '"&lt;em&gt;Hi&lt;/em&gt;"', '"Hi"', '""'],
+      answer: 1,
+      why: 'Assigning via textContent escapes angle brackets as entities (&lt;em&gt;) so raw tags appear as plain text.',
+    },
+    {
+      id: 'pr18', unit: 12,
+      code: '<div class="row">\n  <div class="col-12 col-md-4 col-lg-3">Card</div>\n  <!-- Repeated 4 times, viewed at 1050px Desktop -->\n</div>',
+      q: 'At 1050px screen width, how many cards sit per row?',
+      options: ['1 card per row', '3 cards per row', '4 cards per row', '12 cards per row'],
+      answer: 2,
+      why: 'At 1050px (>=992px), .col-lg-3 applies: 12 / 3 = 4 cards side-by-side.',
+    },
+    {
+      id: 'pr19', unit: 12,
+      code: '<div class="row">\n  <div class="col-md-6 offset-md-3">Centered</div>\n</div>',
+      q: 'At 800px width, how many empty grid columns appear to the right of the centered box?',
+      options: ['0 columns', '3 columns', '6 columns', '9 columns'],
+      answer: 1,
+      why: '3 offset left + 6 width = 9 used out of 12, leaving 3 symmetric columns on the right.',
+    },
+    {
+      id: 'pr20', unit: 12,
+      code: '<div class="row">\n  <div class="col-6 order-2">First HTML</div>\n  <div class="col-6 order-1">Second HTML</div>\n</div>',
+      q: 'Which column visually renders on the LEFT?',
+      options: ['First HTML', 'Second HTML', 'Both stack vertically', 'Neither renders'],
+      answer: 1,
+      why: 'Lower order number renders earlier: order-1 moves Second HTML to the left side.',
+    },
   ];
 
-  // ==================== 3. UNIT 9–12 MASTERY EXAMS (T/F + MATCHING) ====================
+  // ==================== 3. UNIT 9–12 MASTERY EXAMS (BALANCED T/F + MATCHING + MCQS) ====================
   const UNIT_EXAMS = {
     9: {
       title: 'Unit 9 Mastery Exam — HTML5 & CSS3 Foundations',
@@ -219,15 +551,27 @@
       tf: [
         ['<!DOCTYPE html> tells the browser to render the document in HTML5 standards mode.', true],
         ['An element with position: static respects top, left, and z-index offsets.', false],
-        ['An ID selector (#header) should uniquely identify one element per HTML page.', true],
+        ['An ID selector (#header) is meant to be reused on dozens of elements on the same page.', false],
         ['Semantic tags like <main>, <article>, and <nav> help SEO and screen readers.', true],
         ['CSS @media queries allow styles to change dynamically based on viewport width.', true],
+        ['Using padding: 0 auto centers a fixed-width block horizontally.', false],
       ],
       matchPairs: [
         ['colspan', 'Merges table cells horizontally across columns'],
         ['padding', 'Space inside the border around element content'],
         ['box-sizing: border-box', 'Keeps padding and border inside declared width'],
         ['<iframe title="...">', 'Embeds an external document or video inside a page'],
+        ['clear: both', 'Forces an element below earlier left/right floated blocks'],
+      ],
+      mcqs: [
+        { q: 'Which section of an HTML5 page holds `<meta charset="UTF-8">` and `<title>`?', options: ['`<head>`', '`<body>`', '`<footer>`', '`<nav>`'], answer: 0, why: 'Page metadata stays inside `<head>`.' },
+        { q: 'Which `<video>` attribute allows modern browsers to autoplay reliably without blocking sound?', options: ['`loop`', '`muted`', '`placeholder`', '`border`'], answer: 1, why: 'Browsers permit autoplay cleanly when `muted` is present.' },
+        { q: 'Which `background-size` scales an image until it covers the full box with zero empty edges?', options: ['`contain`', '`no-repeat`', '`cover`', '`scroll`'], answer: 2, why: '`cover` fills every pixel of the container cleanly.' },
+        { q: 'Which planning diagram traces visitor navigation steps from landing page to checkout?', options: ['Wireframe', 'User Flow', 'Domain Registrar', 'CSS Reset'], answer: 1, why: 'User Flow plans the step-by-step path visitors follow.' },
+        { q: 'Which tag draws a horizontal dividing line without needing a closing tag?', options: ['`<line>`', '`<br>`', '`<hr>`', '`<del>`'], answer: 2, why: '`<hr>` creates a horizontal rule.' },
+        { q: 'Which `margin` value represents the LEFT edge in `margin: 10px 20px 30px 40px;`?', options: ['`10px`', '`20px`', '`30px`', '`40px`'], answer: 3, why: 'Clockwise order: Top (`10px`), Right (`20px`), Bottom (`30px`), Left (`40px`).' },
+        { q: 'When clicking an internal anchor `<a href="#faq">`, what attribute must exist on the destination section?', options: ['`class="faq"`', '`name="faq"`', '`id="faq"`', '`src="faq"`'], answer: 2, why: '`#faq` jumps directly to the unique `id="faq"` target.' },
+        { q: 'Which Chrome DevTools panel displays final resolved CSS pixel measurements after inheritance?', options: ['Network', 'Computed Styles', 'Local Storage', 'Audio'], answer: 1, why: 'Computed Styles reveals every final calculated property.' },
       ],
     },
     10: {
@@ -237,14 +581,26 @@
         ['justify-content aligns items along the Flexbox Main Axis.', true],
         ['CSS Grid is strictly 1-dimensional and cannot control rows and columns together.', false],
         ['The fr unit distributes remaining Grid track space proportionally.', true],
-        ['CSS Custom Properties are declared inside :root as --name and read with var(--name).', true],
+        ['CSS Variables declared with :root --name can only be read inside JavaScript, never in CSS.', false],
         ['GitHub Pages can host static HTML, CSS, and JavaScript websites directly from a repository.', true],
+        ['In Flexbox, setting order: -1 moves the actual HTML tag earlier inside the DOM tree.', false],
       ],
       matchPairs: [
         ['flex-wrap: wrap', 'Allows flex items to move onto new lines when space runs out'],
         ['grid-template-areas', 'Names rectangular grid layout regions with string rows'],
         ['@keyframes', 'Defines multi-step CSS animations'],
         ['::before / ::after', 'Inserts generated CSS content with the content property'],
+        ['minmax(180px, 1fr)', 'Sets a flexible minimum width floor and equal growth cap'],
+      ],
+      mcqs: [
+        { q: 'Which Grid value automatically fits as many columns as space allows while expanding remaining items?', options: ['`auto-fit`', '`space-around`', '`stretch`', '`inline-grid`'], answer: 0, why: '`auto-fit` collapses empty tracks so filled cards stretch cleanly.' },
+        { q: 'Which CSS combinator matches ONLY direct children one nesting level down?', options: ['Space (`div p`)', '`>` (`ul > li`)', '`+` (`h1 + p`)', '`~` (`h1 ~ p`)'], answer: 1, why: 'Child combinator `>` stops after immediate children.' },
+        { q: 'Which CSS pseudo-class activates while the visitor holds the pointer/keyboard click down on a button?', options: ['`:hover`', '`:active`', '`:first-child`', '`::before`'], answer: 1, why: '`:active` styles the pressed state.' },
+        { q: 'In shorthand `flex: 2 0 180px;`, what does `0` configure?', options: ['`flex-grow`', '`flex-shrink`', '`flex-basis`', '`order`'], answer: 1, why: 'Shorthand order is always `grow shrink basis`.' },
+        { q: 'Which `git` command creates a local copy of a remote GitHub repository onto your laptop?', options: ['`git fork`', '`git clone`', '`git merge`', '`git branch -d`'], answer: 1, why: '`git clone URL` downloads the repo locally.' },
+        { q: 'What is REQUIRED inside CSS `::before` or `::after` so the pseudo-element renders?', options: ['`display: flex;`', '`content: "";`', '`position: fixed;`', '`clear: both;`'], answer: 1, why: 'Without `content`, pseudo-elements never appear.' },
+        { q: 'How many grid lines exist in a 4-column CSS Grid layout?', options: ['3 lines', '4 lines', '5 lines', '8 lines'], answer: 2, why: '4 tracks have 5 boundary lines numbered 1 through 5.' },
+        { q: 'Which CSS keyword overrides cascade specificity conflicts immediately (use sparingly)?', options: ['`!important`', '`var(--force)`', '`z-index: top`', '`content: force`'], answer: 0, why: '`!important` elevates a single declaration above normal specificity.' },
       ],
     },
     11: {
@@ -256,12 +612,24 @@
         ['array.map() mutates the original array in place without returning a new array.', false],
         ['event.preventDefault() stops default browser actions such as form submission reload.', true],
         ['In ES6 OOP, a subclass uses extends and calls super() inside its constructor.', true],
+        ['getElementById("#header") requires a # hash before the ID string.', false],
       ],
       matchPairs: [
         ['textContent', 'Safely sets or reads plain text without parsing HTML'],
         ['classList.toggle()', 'Adds a class if missing or removes it if already present'],
         ['Array.filter()', 'Creates a new array with items passing a boolean test'],
         ['export / import', 'Shares functions and classes across ES6 modules'],
+        ['JSON.parse()', 'Converts a JSON text string back into a JS object'],
+      ],
+      mcqs: [
+        { q: 'What does `typeof [1, 2, 3]` return in JavaScript?', options: ['`"array"`', '`"list"`', '`"object"`', '`"undefined"`'], answer: 2, why: 'In JavaScript, arrays are special objects (`typeof [] === "object"`); use `Array.isArray()`.' },
+        { q: 'Which loop always executes its body at least ONCE before checking the condition?', options: ['`for`', '`while`', '`do...while`', '`for...of`'], answer: 2, why: '`do...while` evaluates the condition after the first iteration.' },
+        { q: 'Which array method returns the FIRST item matching a test callback (or `undefined`)?', options: ['`.filter()`', '`.find()`', '`.map()`', '`.reduce()`'], answer: 1, why: '`.find()` returns the first match element rather than a new array.' },
+        { q: 'Which method merges two arrays cleanly into a new array without mutating the originals?', options: ['`.push()`', '`.concat()`', '`.pop()`', '`.shift()`'], answer: 1, why: '`.concat()` joins arrays immutably into a new array.' },
+        { q: 'How can `removeEventListener("click", handler)` cleanly detach a click listener later?', options: ['Pass an anonymous arrow function twice', 'Pass the exact same named `handler` function reference', 'Call `preventDefault()`', 'Set `disabled = false`'], answer: 1, why: 'Event removal matches function identity by reference.' },
+        { q: 'Which event method prevents a child click from triggering parent element listeners upward?', options: ['`event.stopPropagation()`', '`event.preventDefault()`', '`event.target.blur()`', '`classList.remove()`'], answer: 0, why: '`stopPropagation()` halts DOM event bubbling up ancestor nodes.' },
+        { q: 'What does `[10, 20, 30].splice(1, 1, 99)` leave inside the original array?', options: ['`[10, 99, 30]`', '`[99, 20, 30]`', '`[10, 20, 99]`', '`[10, 30]`'], answer: 0, why: 'Replaces 1 element at index 1 (`20`) with `99`.' },
+        { q: 'Why are ES6 Template Literals (backticks) useful when rendering DOM HTML or console messages?', options: ['They avoid manual `+` string concatenation via `${expr}` interpolation', 'They replace CSS stylesheets', 'They work only inside CSS files', 'They freeze arrays automatically'], answer: 0, why: 'Backtick strings support clean multi-line strings and `${variable}` expressions.' },
       ],
     },
     12: {
@@ -271,28 +639,39 @@
         ['Bootstrap 5 uses a mobile-first 12-column grid built on Flexbox.', true],
         ['.container-fluid spans 100% of the viewport width at every breakpoint.', true],
         ['In Bootstrap 5, column classes like .col-md-6 work cleanly without a parent .row.', false],
-        ['Data API attributes like data-bs-toggle="modal" work without writing custom JS.', true],
+        ['Bootstrap 5 still requires importing the external jQuery library before its plugins work.', false],
         ['The class .img-fluid makes an image scale responsively with max-width: 100%.', true],
+        ['Adding data-bs-toggle="modal" requires writing custom click JS just to open a basic modal.', false],
       ],
       matchPairs: [
         ['.container', 'Responsive fixed-width centered wrapper'],
         ['.col-lg-3', 'Spans 3 of 12 columns (4 cards per row) on >=992px screens'],
         ['.btn-outline-primary', 'Creates a transparent bordered button with hover fill'],
         ['data-bs-dismiss="modal"', 'Closes an open Bootstrap 5 modal when clicked'],
+        ['.offset-md-3', 'Pushes a column right by 3 empty tracks on >=768px screens'],
+      ],
+      mcqs: [
+        { q: 'What was Bootstrap originally named when created internally at Twitter in 2010?', options: ['Twitter Blueprint', 'Twitter React', 'GridEngine 1', 'Foundation UI'], answer: 0, why: 'Mark Otto and Jacob Thornton initially created Twitter Blueprint.' },
+        { q: 'Which breakpoint infix targets screens `>= 768px` such as tablets?', options: ['`sm`', '`md`', '`lg`', '`xxl`'], answer: 1, why: '`sm >= 576px`, `md >= 768px`, `lg >= 992px`, `xl >= 1200px`, `xxl >= 1400px`.' },
+        { q: 'What is the minimum JavaScript file needed for Bootstrap 5 Dropdowns, Tooltips, and Modals?', options: ['`jquery.min.js`', '`bootstrap.bundle.min.js` (includes Popper)', '`react-dom.js`', '`reset.css`'], answer: 1, why: 'Bootstrap 5 removed jQuery and ships `bootstrap.bundle.min.js` with Popper bundled.' },
+        { q: 'Which class applies Bootstrap styling and 100% responsive input width to an `<input type="email">`?', options: ['`.form-control`', '`.form-label`', '`.list-group`', '`.btn-primary`'], answer: 0, why: '`.form-control` styles text/email/password inputs and textareas.' },
+        { q: 'In a Bootstrap `.card`, which class wraps the main padded title, text paragraph, and CTA button?', options: ['`.card-body`', '`.table-body`', '`.modal-content`', '`.navbar-nav`'], answer: 0, why: '`.card-body` adds internal spacing inside `.card`.' },
+        { q: 'When nesting a new `.row` inside a `.col-md-8` column, how many sub-columns exist inside the nested row?', options: ['8 columns', '12 columns', '4 columns', '6 columns'], answer: 1, why: 'Every `.row` resets to a fresh 12-column Flexbox track grid.' },
+        { q: 'How do Bootstrap 5 Data API attributes connect a toggle button to `#faqModal`?', options: ['`data-bs-toggle="modal"` + `data-bs-target="#faqModal"`', '`data-toggle="modal"` + `href="faqModal"`', '`id="modal"` only', '`onclick="css()"`'], answer: 0, why: 'Bootstrap 5 prefixes Data API attributes with `data-bs-*`.' },
+        { q: 'How do two `<div class="col-md-6">` boxes behave on a `390px` smartphone?', options: ['Stacked vertically at full 100% width each', 'Squeezed 50/50 side-by-side', 'Hidden with `display: none`', 'Overflowing right off screen'], answer: 0, why: 'Below `768px` (`md`), `.col-md-6` falls back to 100% full-width vertical stacking.' },
       ],
     },
   };
 
   function renderExamsAndDebugPage(compInsts) {
-    const store = loadStore();
     const wrap = el('div', 'wrap');
     let mode = 'exams'; // 'exams' | 'debug' | 'predict'
     let examUnit = 9;
 
     const hero = el('div', 'hero', [
-      el('div', 'eyebrow', 'ASSESSMENTS · DEBUGGING · OUTPUT PREDICTION'),
+      el('div', 'eyebrow', 'PRACTICE EXAMS · DEBUGGING · OUTPUT PREDICTION'),
       el('h1', '', 'Exams, Bug Hunt & Predict Output'),
-      el('p', 'lede', 'Test your mastery with Unit 9–12 Mastery Exams (True/False & Matching), fix 8 realistic HTML/CSS/JS/Bootstrap bugs live, and predict JavaScript & CSS outputs.'),
+      el('p', 'lede', 'Practice with Unit 9–12 True/False & Matching checks, fix realistic HTML/CSS/JS/Bootstrap bugs live, and trace JavaScript & CSS outputs.'),
     ]);
 
     const modeSeg = el('div', 'seg');
@@ -305,7 +684,7 @@
       if (mode === 'debug') {
         const blocks = DEBUG_LABS.map(d => {
           const sec = el('section', 'block');
-          const badge = el('span', `ft-badge ${store[d.id] ? 'done' : ''}`, store[d.id] ? '✓ Fixed' : `Unit ${d.unit} Bug`);
+          const badge = el('span', 'ft-badge', `Unit ${d.unit} Bug`);
           sec.append(el('div', 'ft-head', [
             el('div', '', [el('div', 'kicker', `SPOT & FIX · UNIT ${d.unit}`), el('h2', '', d.title), el('p', 'sub small', d.symptom)]),
             badge,
@@ -316,14 +695,7 @@
             html: d.html, css: d.css, js: d.js,
             bootstrap: !!d.bootstrap, showConsole: !!d.showConsole, defaultTab: d.defaultTab,
             checks: d.checks, hint: d.hint, solution: d.solution,
-            verify: (ctx) => {
-              const res = d.verify(ctx);
-              if (res && res.ok) {
-                store[d.id] = true; saveStore(store);
-                badge.className = 'ft-badge done'; badge.textContent = '✓ Fixed';
-              }
-              return res;
-            },
+            verify: d.verify,
           });
           compInsts.push(inst);
           sec.append(inst.el);
@@ -344,21 +716,17 @@
           box.querySelector('.qt').style.marginTop = '10px';
           const opts = el('div', 'opts');
           const fb = el('div', 'fb');
-          if (store[item.id]) {
-            fb.className = 'fb show good';
-            fb.textContent = `✓ ${item.why}`;
-          }
-          item.options.forEach((optTxt, oi) => {
-            const b = el('button', 'opt mono', optTxt);
+          fb.setAttribute('role', 'status');
+          const order = shuffleOrder(item.options.length);
+          order.forEach(origIdx => {
+            const b = el('button', 'opt mono', item.options[origIdx]);
             b.type = 'button';
-            if (store[item.id] && oi === item.answer) b.classList.add('right');
             b.onclick = () => {
               opts.querySelectorAll('.opt').forEach(x => x.classList.remove('right', 'wrong'));
-              if (oi === item.answer) {
+              if (origIdx === item.answer) {
                 b.classList.add('right');
                 fb.className = 'fb show good';
                 fb.textContent = `✓ Correct! ${item.why}`;
-                store[item.id] = true; saveStore(store);
               } else {
                 b.classList.add('wrong');
                 fb.className = 'fb show bad';
@@ -382,7 +750,7 @@
       const unitPicker = el('div', 'seg');
       unitPicker.style.marginTop = '14px';
       [9, 10, 11, 12].forEach(un => {
-        const b = el('button', un === examUnit ? 'on' : '', `Unit ${un} Exam`);
+        const b = el('button', un === examUnit ? 'on' : '', `Unit ${un} Practice`);
         b.type = 'button';
         b.onclick = () => { examUnit = un; drawContent(); };
         unitPicker.append(b);
@@ -395,23 +763,21 @@
         el('h2', '', ex.title)
       );
 
-      // Part A: True/False
+      // Part A: True/False (randomized order)
       examWrap.append(el('h3', '', 'Part A · True or False'));
-      ex.tf.forEach(([stmt, ans], ti) => {
-        const k = `ex_${examUnit}_tf_${ti}`;
+      shuffleOrder(ex.tf.length).forEach((origIdx, ti) => {
+        const [stmt, ans] = ex.tf[origIdx];
         const q = el('div', 'q', [el('div', 'qn', `TRUE / FALSE · ${ti + 1}`), el('div', 'qt', stmt)]);
         const row = el('div', 'tf-row');
         const fb = el('div', 'fb');
-        if (store[k]) { fb.className = 'fb show good'; fb.textContent = `✓ Answer: ${ans ? 'True' : 'False'}`; }
+        fb.setAttribute('role', 'status');
         [true, false].forEach(v => {
           const b = el('button', 'opt', v ? 'True' : 'False');
           b.type = 'button';
-          if (store[k] && v === ans) b.classList.add('right');
           b.onclick = () => {
             row.querySelectorAll('.opt').forEach(x => x.classList.remove('right', 'wrong'));
             if (v === ans) {
               b.classList.add('right'); fb.className = 'fb show good'; fb.textContent = '✓ Correct!';
-              store[k] = true; saveStore(store);
             } else {
               b.classList.add('wrong'); fb.className = 'fb show bad'; fb.textContent = '✗ Not quite — review this unit concept.';
             }
@@ -427,7 +793,8 @@
       const mBox = el('div', 'q');
       const roles = ex.matchPairs.map(p => p[1]).slice().sort();
       const selects = [];
-      ex.matchPairs.forEach(([term, expectedRole], mi) => {
+      shuffleOrder(ex.matchPairs.length).forEach((origIdx, mi) => {
+        const [term, expectedRole] = ex.matchPairs[origIdx];
         const row = el('div', 'match-row');
         const sel = document.createElement('select');
         sel.className = 'match-sel';
@@ -441,6 +808,7 @@
       checkMatchBtn.type = 'button';
       checkMatchBtn.style.marginTop = '10px';
       const matchFb = el('div', 'fb');
+      matchFb.setAttribute('role', 'status');
       checkMatchBtn.onclick = () => {
         let right = 0;
         selects.forEach(({ sel, expectedRole, mark }) => {
@@ -455,10 +823,46 @@
       mBox.append(checkMatchBtn, matchFb);
       examWrap.append(mBox);
 
+      // Part C: Randomized Unit Multiple Choice
+      if (ex.mcqs && ex.mcqs.length) {
+        examWrap.append(el('h3', '', 'Part C · Multiple Choice Mastery'));
+        shuffleOrder(ex.mcqs.length).forEach((origQIdx, qi) => {
+          const qObj = ex.mcqs[origQIdx];
+          const qCard = el('div', 'q', [el('div', 'qn', `MCQ · ${qi + 1}`), el('div', 'qt', qObj.q)]);
+          const opts = el('div', 'opts');
+          const fb = el('div', 'fb');
+          fb.setAttribute('role', 'status');
+          const exBtn = el('button', 'opt-explain-btn', 'Explain it to me');
+          exBtn.type = 'button';
+          exBtn.onclick = () => { fb.className = 'fb show good'; fb.textContent = qObj.why; };
+          shuffleOrder(qObj.options.length).forEach(origOpt => {
+            const ob = el('button', 'opt', qObj.options[origOpt]);
+            ob.type = 'button';
+            ob.onclick = () => {
+              opts.querySelectorAll('.opt').forEach(x => x.classList.remove('right', 'wrong'));
+              if (origOpt === qObj.answer) {
+                ob.classList.add('right'); fb.className = 'fb show good'; fb.textContent = `✓ ${qObj.why}`;
+              } else {
+                ob.classList.add('wrong'); fb.className = 'fb show bad'; fb.textContent = '✗ Try another option or click "Explain it to me".';
+              }
+            };
+            opts.append(ob);
+          });
+          qCard.append(opts, exBtn, fb);
+          examWrap.append(qCard);
+        });
+      }
+
+      const reshuffle = el('button', 'btn sec', '↻ Shuffle Question Order');
+      reshuffle.type = 'button';
+      reshuffle.style.marginTop = '12px';
+      reshuffle.onclick = () => drawContent();
+      examWrap.append(reshuffle);
+
       host.replaceChildren(unitPicker, examWrap);
     }
 
-    [['Unit Mastery Exams (4)', 'exams'], ['Spot & Fix the Bug (8)', 'debug'], ['Predict the Output (6)', 'predict']].forEach(([lbl, k]) => {
+    [['Unit Mastery Exams (4)', 'exams'], [`Spot & Fix the Bug (${DEBUG_LABS.length})`, 'debug'], [`Predict the Output (${PREDICT_ITEMS.length})`, 'predict']].forEach(([lbl, k]) => {
       const b = el('button', k === mode ? 'on' : '', lbl);
       b.type = 'button';
       b.onclick = () => {

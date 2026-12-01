@@ -83,14 +83,16 @@
   const LABS = {
     // ================= UNIT 9: HTML5 & CSS3 =================
     'u9l1:0': () => {
-      const wrap = makeLabCard('Client–Server HTTP Request Simulator', 'Click each stage or step forward to watch how a browser fetches and renders a webpage.');
+      const wrap = makeLabCard('Client–Server HTTP Request Simulator', 'Watch an HTTP request packet travel from Browser -> DNS -> Server and back, or step manually.');
       const steps = [
         ['1. Browser Request', 'Browser sends an HTTP GET request for index.html.'],
         ['2. DNS Lookup', 'DNS resolves the website name into a numeric IP address.'],
-        ['3. Web Server (200 OK)', 'Web Server finds the HTML, CSS, and JS files and returns them to the browser.'],
+        ['3. Web Server (200 OK)', 'Web Server finds HTML, CSS, and JS files and returns 200 OK + index.html.'],
         ['4. Render Engine', 'Browser parses HTML into the DOM, applies CSS styling, and runs JavaScript.'],
       ];
       let active = 0;
+      const svgWrap = document.createElement('div');
+      svgWrap.style.marginBottom = '10px';
       const flow = el('div', 'req-flow');
       const nodes = steps.map(([title], i) => {
         const n = el('div', `req-node ${i === 0 ? 'active' : ''}`, title);
@@ -103,15 +105,55 @@
         if (i < nodes.length - 1) flow.append(el('span', 'req-arrow', '→'));
       });
       const status = el('div', 'vis-status on', steps[0][1]);
+      status.setAttribute('role', 'status');
       const nextBtn = el('button', 'btn', 'Next Request Step →');
       nextBtn.type = 'button';
+      const playBtn = el('button', 'btn sec', '▶ Auto-Play');
+      playBtn.type = 'button';
+      playBtn.style.marginLeft = '8px';
+
+      function renderDiagram() {
+        const xPositions = [52, 175, 298, 175];
+        const px = xPositions[active] || 52;
+        const labels = ['GET /index.html', 'DNS -> 93.184.216.34', '200 OK (HTML/CSS)', 'Paint DOM Pixels'];
+        svgWrap.innerHTML = `<svg viewBox="0 0 360 88" width="100%" height="88" role="img" aria-label="Browser to DNS to Server request diagram" style="max-width:520px;display:block;margin:0 auto">
+          <rect x="8" y="18" width="88" height="44" rx="10" fill="${active === 0 || active === 3 ? '#fef3c7' : '#f1f5f9'}" stroke="#d97706" stroke-width="2"/>
+          <text x="52" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Browser</text>
+          <line x1="96" y1="40" x2="132" y2="40" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/>
+          <rect x="132" y="18" width="86" height="44" rx="10" fill="${active === 1 ? '#e0f2fe' : '#f1f5f9'}" stroke="#0284c7" stroke-width="2"/>
+          <text x="175" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">DNS Lookup</text>
+          <line x1="218" y1="40" x2="254" y2="40" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/>
+          <rect x="254" y="18" width="98" height="44" rx="10" fill="${active === 2 ? '#dcfce7' : '#f1f5f9'}" stroke="#16a34a" stroke-width="2"/>
+          <text x="303" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Web Server</text>
+          <circle cx="${px}" cy="76" r="6" fill="#04AA6D" style="transition: cx .35s ease"/>
+          <text x="${px}" y="79" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">•</text>
+          <text x="180" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">${labels[active]}</text>
+        </svg>`;
+      }
+
+      let timer = 0;
       function setStep(i) {
         active = i % steps.length;
         nodes.forEach((n, idx) => n.classList.toggle('active', idx === active));
         status.textContent = steps[active][1];
+        renderDiagram();
       }
       nextBtn.onclick = () => setStep(active + 1);
-      wrap.append(el('div', 'vis-stage', flow), status, nextBtn);
+      playBtn.onclick = () => {
+        if (timer) {
+          clearInterval(timer);
+          timer = 0;
+          playBtn.textContent = '▶ Auto-Play';
+        } else {
+          timer = setInterval(() => {
+            if (!wrap.isConnected) { clearInterval(timer); return; }
+            setStep(active + 1);
+          }, 1250);
+          playBtn.textContent = '⏸ Pause';
+        }
+      };
+      renderDiagram();
+      wrap.append(el('div', 'vis-stage', [svgWrap, flow]), status, el('div', 'vis-controls', [nextBtn, playBtn]));
       return wrap;
     },
 
@@ -470,50 +512,122 @@
     },
 
     'u9l3:3': () => {
-      const wrap = makeLabCard('Interactive Box Model & box-sizing Explorer', 'Drag Padding, Border, and Margin sliders and compare content-box vs border-box width calculations.');
-      const stage = el('div', 'vis-stage');
-      Object.assign(stage.style, { background: '#fff4e5', border: '2px dashed #b45309', display: 'flex', justifyContent: 'center' });
-      const box = el('div', '', 'Content (width: 200px)');
-      Object.assign(box.style, {
-        width: '200px', background: '#e0f2fe', color: '#0f172a', fontWeight: '700',
-        borderStyle: 'solid', borderColor: '#0071e3', borderRadius: '10px', textAlign: 'center', transition: 'all .12s',
-      });
-      stage.append(box);
-      const st = { pad: 18, brd: 4, mar: 14, sizing: 'content-box' };
+      const wrap = makeLabCard('Interactive Box Model & Content-Box vs Border-Box Comparison', 'Drag Padding, Border, and Margin sliders to compare content-box (expands outward) vs border-box (locked width) side-by-side.');
+      const stage = el('div', 'vis-stage vis-split2');
+      Object.assign(stage.style, { background: '#fff7ed', border: '2px dashed #b45309', gap: '14px', padding: '14px', alignItems: 'center' });
+
+      function mkPane(mode, color) {
+        const outer = el('div', '', [
+          el('div', 'small mono', `box-sizing: ${mode}`),
+        ]);
+        outer.style.textAlign = 'center';
+        const bx = el('div', '', 'width: 170px');
+        Object.assign(bx.style, {
+          width: '170px', boxSizing: mode, background: '#e0f2fe', color: '#0f172a',
+          fontWeight: '700', borderStyle: 'solid', borderColor: color,
+          borderRadius: '10px', textAlign: 'center', margin: '8px auto', transition: 'all .14s ease',
+        });
+        const rd = el('div', 'small mono', '');
+        outer.append(bx, rd);
+        stage.append(outer);
+        return { bx, rd };
+      }
+
+      const cb = mkPane('content-box', '#dc2626');
+      const bb = mkPane('border-box', '#04AA6D');
+      const st = { pad: 16, brd: 4, mar: 10 };
       const status = el('div', 'vis-status on mono');
+      status.setAttribute('role', 'status');
+
       const update = () => {
-        box.style.boxSizing = st.sizing;
-        box.style.padding = `${st.pad}px`;
-        box.style.borderWidth = `${st.brd}px`;
-        box.style.margin = `${st.mar}px`;
-        const total = st.sizing === 'border-box' ? 200 : 200 + st.pad * 2 + st.brd * 2;
-        status.textContent = `box-sizing: ${st.sizing} → Rendered Box Width = ${total}px (+ ${st.mar * 2}px horizontal margin)`;
+        [cb, bb].forEach(({ bx }) => {
+          bx.style.padding = `${st.pad}px`;
+          bx.style.borderWidth = `${st.brd}px`;
+        });
+        cb.bx.style.margin = `${st.mar}px auto`;
+        bb.bx.style.margin = `${st.mar}px auto`;
+        const cbTotal = 170 + st.pad * 2 + st.brd * 2;
+        cb.rd.textContent = `Rendered: ${cbTotal}px wide (+${cbTotal - 170}px overflow)`;
+        bb.rd.textContent = `Rendered: 170px exact (locked!)`;
+        status.textContent = `Padding ${st.pad}px + Border ${st.brd}px → content-box expands to ${cbTotal}px while border-box stays 170px (+ ${st.mar * 2}px margin).`;
       };
       update();
       wrap.append(
         stage, status,
-        makeLabel('box-sizing'), makeSeg(['content-box', 'border-box'], st.sizing, v => { st.sizing = v; update(); }),
-        makeSlider('Padding', 0, 40, st.pad, ' px', v => { st.pad = v; update(); }),
+        makeSlider('Padding', 0, 36, st.pad, ' px', v => { st.pad = v; update(); }),
         makeSlider('Border', 0, 14, st.brd, ' px', v => { st.brd = v; update(); }),
-        makeSlider('Margin', 0, 32, st.mar, ' px', v => { st.mar = v; update(); })
+        makeSlider('Margin', 0, 28, st.mar, ' px', v => { st.mar = v; update(); })
+      );
+      return wrap;
+    },
+
+    'u9l4:1': () => {
+      const wrap = makeLabCard('CSS Float, Parent Collapse & Clear Simulator', 'One of the trickiest classic CSS layouts: toggle float, clear: both on footer, and overflow: auto on the parent wrapper.');
+      const st = { floated: true, clearFoot: false, clearFix: false };
+      const stage = el('div', 'vis-stage');
+      const parentBox = el('div', '');
+      const status = el('div', 'vis-status on mono');
+      status.setAttribute('role', 'status');
+
+      function draw() {
+        parentBox.replaceChildren();
+        Object.assign(parentBox.style, {
+          border: '3px solid #2563eb', background: '#eff6ff', padding: '10px', borderRadius: '8px',
+          overflow: st.clearFix ? 'auto' : 'visible', transition: 'all .2s ease',
+        });
+        const side = el('div', '', 'Floated Card');
+        Object.assign(side.style, {
+          float: st.floated ? 'left' : 'none',
+          width: '125px', padding: '22px 10px', background: '#f59e0b', color: '#0f172a',
+          fontWeight: '700', textAlign: 'center', borderRadius: '8px', marginRight: '10px', marginBottom: '6px',
+        });
+        const text = el('p', 'small', st.floated ? 'Inline text wraps next to floated boxes, leaving parent height shorter if overflow: auto is missing!' : 'Normal flow: block elements stack neatly vertically.');
+        const foot = el('div', '', '<footer> Footer Section');
+        Object.assign(foot.style, {
+          clear: st.clearFoot ? 'both' : 'none',
+          background: '#bbf7d0', padding: '10px', borderRadius: '6px', fontWeight: '700', border: '1px solid #16a34a', marginTop: '6px',
+        });
+        parentBox.append(side, text);
+        stage.replaceChildren(parentBox, foot);
+        status.textContent = !st.floated
+          ? 'float: none -> Everything stacks in normal document flow.'
+          : (st.clearFoot && st.clearFix)
+            ? 'Parent overflow: auto prevents height collapse + footer clear: both drops footer cleanly below!'
+            : !st.clearFoot
+              ? 'Bug visible: Footer slides right beside the tall floated box — enable clear: both!'
+              : 'Parent box height collapsed! Enable overflow: auto (clearfix) to stretch blue border around the float.';
+      }
+      draw();
+      wrap.append(
+        stage, status,
+        el('div', 'vis-controls', [
+          makeToggle('float: left on Card', st.floated, v => { st.floated = v; draw(); }),
+          makeToggle('clear: both on Footer', st.clearFoot, v => { st.clearFoot = v; draw(); }),
+          makeToggle('overflow: auto on Parent', st.clearFix, v => { st.clearFix = v; draw(); }),
+        ])
       );
       return wrap;
     },
 
     'u9l4:2': () => {
-      const wrap = makeLabCard('CSS Positioning & z-index Stacking Stage', 'Switch Box A position (static, relative, absolute) and adjust top, left, and z-index vs Box B.');
-      const st = { pos: 'relative', top: 18, left: 24, z: 2 };
+      const wrap = makeLabCard('CSS Positioning & 3D z-index Layer Stacker', 'Switch Box A position (static, relative, absolute), fan layers out in 3D, and see why static ignores z-index.');
+      const st = { pos: 'relative', top: 18, left: 24, z: 2, fan3d: false };
       const stage = el('div', 'vis-stage vis-pos-stage');
+      stage.style.transition = 'transform .3s ease';
       const boxA = el('div', 'vis-pos-box a', 'Box A');
       const boxB = el('div', 'vis-pos-box b', 'Box B (z-index: 1)');
       stage.append(boxA, boxB);
       const status = el('div', 'vis-status on mono');
+      status.setAttribute('role', 'status');
 
       function draw() {
+        stage.style.transform = st.fan3d ? 'perspective(600px) rotateY(-14deg) rotateX(8deg)' : 'none';
         boxA.style.position = st.pos;
         boxA.style.top = st.pos === 'static' ? 'auto' : `${st.top}px`;
         boxA.style.left = st.pos === 'static' ? 'auto' : `${st.left}px`;
         boxA.style.zIndex = String(st.z);
+        boxA.style.boxShadow = st.fan3d ? '0 14px 28px rgba(15,23,42,.28)' : '';
+        boxB.style.boxShadow = st.fan3d ? '0 8px 18px rgba(15,23,42,.18)' : '';
         boxA.textContent = `Box A (z: ${st.z})`;
         status.textContent = st.pos === 'static'
           ? 'position: static ignores top, left, and z-index!'
@@ -523,6 +637,7 @@
       wrap.append(
         stage, status,
         makeLabel('Box A position'), makeSeg(['static', 'relative', 'absolute'], st.pos, v => { st.pos = v; draw(); }),
+        makeToggle('3D Layer Depth View', st.fan3d, v => { st.fan3d = v; draw(); }),
         makeSlider('top', -20, 60, st.top, ' px', v => { st.top = v; draw(); }),
         makeSlider('left', -20, 110, st.left, ' px', v => { st.left = v; draw(); }),
         makeSlider('Box A z-index', 0, 5, st.z, '', v => { st.z = v; draw(); })
@@ -587,10 +702,11 @@
 
     // ================= UNIT 10: FLEXBOX, GRID, TRANSFORMS =================
     'u10l1:1': () => {
-      const wrap = makeLabCard('Interactive Flexbox Alignment Playground', 'Adjust flex-direction, justify-content, align-items, and gap and watch items rearrange immediately.');
+      const wrap = makeLabCard('Interactive Flexbox Axis & Alignment Playground', 'Watch Main Axis & Cross Axis arrows rotate live when flex-direction switches between row and column.');
+      const axisBanner = el('div', 'vis-status on mono', '');
       const container = el('div', 'vis-stage', ['Box 1', 'Box 2', 'Box 3'].map((t, i) => {
         const b = el('div', '', t);
-        Object.assign(b.style, { padding: `${10 + i * 5}px 18px`, background: '#6d28d9', color: '#fff', borderRadius: '10px', fontWeight: '700' });
+        Object.assign(b.style, { padding: `${10 + i * 5}px 18px`, background: '#6d28d9', color: '#fff', borderRadius: '10px', fontWeight: '700', transition: 'all .15s' });
         return b;
       }));
       Object.assign(container.style, { display: 'flex', minHeight: '150px', flexWrap: 'wrap' });
@@ -601,10 +717,15 @@
         container.style.justifyContent = st.jc;
         container.style.alignItems = st.ai;
         container.style.gap = `${st.gap}px`;
+        const isRow = st.dir.startsWith('row');
+        axisBanner.textContent = isRow
+          ? `Main Axis: ${st.dir === 'row-reverse' ? '← Horizontal (right to left)' : '→ Horizontal (left to right)'} | Cross Axis: ↓ Vertical`
+          : 'Main Axis: ↓ Vertical (top to bottom) | Cross Axis: → Horizontal';
         codeBox.textContent = `.container {\n  display: flex;\n  flex-direction: ${st.dir};\n  justify-content: ${st.jc};\n  align-items: ${st.ai};\n  gap: ${st.gap}px;\n}`;
       };
       apply();
       wrap.append(
+        axisBanner,
         container,
         makeLabel('flex-direction'), makeSeg(['row', 'row-reverse', 'column'], st.dir, v => { st.dir = v; apply(); }),
         makeLabel('justify-content (Main Axis)'), makeSeg(['flex-start', 'center', 'flex-end', 'space-between', 'space-around'], st.jc, v => { st.jc = v; apply(); }),
@@ -814,10 +935,40 @@
     },
 
     'u11l2:4': () => {
-      const wrap = makeLabCard('Interactive for Loop Stepper', 'Adjust the loop limit and test skip/stop (continue / break) to see every iteration output.');
+      const wrap = makeLabCard('Line-by-Line for Loop Debugger & Stepper', 'Step line-by-line (Python Tutor style) to watch variables i and sum update, or test break/continue filters.');
       const st = { limit: 6, mode: 'normal' };
       const stage = el('div', 'vis-stage pipe-row');
+      const traceLines = [
+        'let sum = 0;',
+        'for (let i = 1; i <= 4; i++) {',
+        '  if (i === 3) continue;',
+        '  sum += i;',
+        '}',
+      ];
+      const stepsTrace = [
+        { line: 0, i: '-', sum: 0, note: 'Initialize sum = 0' },
+        { line: 1, i: 1, sum: 0, note: 'Start iteration i = 1 (1 <= 4 true)' },
+        { line: 3, i: 1, sum: 1, note: 'Add i (1) -> sum becomes 1' },
+        { line: 1, i: 2, sum: 1, note: 'Increment i = 2 (2 <= 4 true)' },
+        { line: 3, i: 2, sum: 3, note: 'Add i (2) -> sum becomes 3' },
+        { line: 2, i: 3, sum: 3, note: 'i === 3 matches continue -> skip sum += 3!' },
+        { line: 1, i: 4, sum: 3, note: 'Increment i = 4 (4 <= 4 true)' },
+        { line: 3, i: 4, sum: 7, note: 'Add i (4) -> final sum = 7' },
+      ];
+      let stepIdx = 0;
+      const codeTrace = el('pre', 'vis-code-live');
+      const varBar = el('div', 'vis-status on mono');
+      const stepBtn = el('button', 'btn', 'Step Line ⏭');
+      stepBtn.type = 'button';
       const status = el('div', 'vis-status on mono');
+      status.setAttribute('role', 'status');
+
+      function drawTrace() {
+        const s = stepsTrace[stepIdx];
+        codeTrace.textContent = traceLines.map((ln, idx) => (idx === s.line ? '▶ ' : '  ') + ln).join('\n');
+        varBar.textContent = `Line ${s.line + 1} · Variables: i = ${s.i}, sum = ${s.sum} — ${s.note}`;
+      }
+      stepBtn.onclick = () => { stepIdx = (stepIdx + 1) % stepsTrace.length; drawTrace(); };
 
       function draw() {
         const out = [];
@@ -833,8 +984,10 @@
             ? 'if (i === 3) continue; skipped iteration 3 only and continued!'
             : 'if (i === 4) break; exited the entire loop at i = 4!';
       }
+      drawTrace();
       draw();
       wrap.append(
+        codeTrace, varBar, stepBtn,
         stage, status,
         makeLabel('Loop Control Flow'),
         makeSeg([['Normal Loop', 'normal'], ['continue at i=3', 'continue3'], ['break at i=4', 'break4']], st.mode, v => { st.mode = v; draw(); }),
@@ -1025,6 +1178,32 @@
         makeLabel('Size'), makeSeg([['Default', ''], ['Large (btn-lg)', 'btn-lg'], ['Small (btn-sm)', 'btn-sm']], st.size, v => { st.size = v; draw(); }),
         el('div', 'vis-controls', makeToggle('btn-outline-*', st.outline, v => { st.outline = v; draw(); }))
       );
+      return wrap;
+    },
+    'u12l4:0': () => {
+      const wrap = makeLabCard('Bootstrap 5 Data API Link Animator (data-bs-toggle)', 'Click Trigger to watch how data-bs-toggle and data-bs-target="#faqBox" connect and open content cleanly.');
+      let open = false;
+      const stage = el('div', 'vis-stage');
+      const trig = el('button', 'btn', 'Toggle Collapse (data-bs-target="#faqBox")');
+      trig.type = 'button';
+      const panel = el('div', '', '#faqBox — Opened via Bootstrap Data API with zero custom JS!');
+      const status = el('div', 'vis-status on mono', 'Click trigger to watch data-bs-toggle="collapse" link to #faqBox.');
+      status.setAttribute('role', 'status');
+
+      function draw() {
+        Object.assign(panel.style, {
+          marginTop: '10px', padding: open ? '12px' : '0 12px', borderRadius: '8px',
+          background: '#e0f2fe', color: '#0f172a', border: open ? '2px solid #0284c7' : '0px solid transparent',
+          maxHeight: open ? '120px' : '0px', opacity: open ? '1' : '0', overflow: 'hidden', transition: 'all .25s ease',
+        });
+        status.textContent = open
+          ? 'data-bs-toggle="collapse" found #faqBox -> Added .show class smoothly!'
+          : 'Closed state (.collapse without .show).';
+      }
+      trig.onclick = () => { open = !open; draw(); };
+      draw();
+      stage.append(trig, panel);
+      wrap.append(stage, status);
       return wrap;
     },
   };

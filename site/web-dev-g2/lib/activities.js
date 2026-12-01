@@ -1,8 +1,6 @@
 (() => {
   'use strict';
 
-  const ACT_STORAGE = 'webdev-g2-activities-v1';
-
   function el(tag, cls, children) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -13,15 +11,6 @@
       }
     }
     return node;
-  }
-
-  function loadCleared() {
-    try { return JSON.parse(localStorage.getItem(ACT_STORAGE) || '{}'); }
-    catch { return {}; }
-  }
-
-  function saveCleared(map) {
-    try { localStorage.setItem(ACT_STORAGE, JSON.stringify(map)); } catch {}
   }
 
   // ==================== 1. CSS GRID GARDEN (6 LEVELS) ====================
@@ -83,6 +72,37 @@
       solution: 'grid-column: 2 / -2;\ngrid-row: 3;',
       targets: [{ col: '2', row: '3' }, { col: '3', row: '3' }, { col: '4', row: '3' }],
     },
+    {
+      id: 'gg7',
+      title: 'Level 7: Full Bottom Strip',
+      hint: 'Stretch across all columns along row 5: grid-row: 5; grid-column: 1 / -1;',
+      prompt: 'Water the entire bottom row (row 5, all 5 columns) using grid-row and negative line -1.',
+      prefill: 'grid-row: 1;\ngrid-column: 1 / 3;',
+      solution: 'grid-row: 5;\ngrid-column: 1 / -1;',
+      targets: [{ col: '1', row: '5' }, { col: '2', row: '5' }, { col: '3', row: '5' }, { col: '4', row: '5' }, { col: '5', row: '5' }],
+    },
+    {
+      id: 'gg8',
+      title: 'Level 8: Reverse Vertical Span',
+      hint: 'Start from line -3 downward or count rows 3 / 6: grid-column: 5; grid-row: 3 / 6;',
+      prompt: 'Water the bottom-right column strip (column 5, rows 3 through 5).',
+      prefill: 'grid-column: 5;\ngrid-row: 1 / 3;',
+      solution: 'grid-column: 5;\ngrid-row: 3 / 6;',
+      targets: [{ col: '5', row: '3' }, { col: '5', row: '4' }, { col: '5', row: '5' }],
+    },
+    {
+      id: 'gg9',
+      title: 'Level 9: Corner-to-Center Patch with grid-area',
+      hint: 'grid-area: row-start / col-start / row-end / col-end -> grid-area: 3 / 1 / 6 / 4;',
+      prompt: 'Water the bottom-left 3×3 block covering rows 3–5 and columns 1–3 using grid-area.',
+      prefill: 'grid-area: 1 / 1 / 3 / 3;',
+      solution: 'grid-area: 3 / 1 / 6 / 4;',
+      targets: [
+        { col: '1', row: '3' }, { col: '2', row: '3' }, { col: '3', row: '3' },
+        { col: '1', row: '4' }, { col: '2', row: '4' }, { col: '3', row: '4' },
+        { col: '1', row: '5' }, { col: '2', row: '5' }, { col: '3', row: '5' },
+      ],
+    },
   ];
 
   // ==================== 2. FLEXBOX POND (4 LEVELS) ====================
@@ -126,6 +146,36 @@
       prefill: 'flex-direction: row;\njustify-content: center;',
       solution: 'flex-direction: column;\njustify-content: space-between;\nalign-items: center;',
       targetCss: 'flex-direction: column; justify-content: space-between; align-items: center;',
+    },
+    {
+      id: 'fx5',
+      title: 'Level 5: Reverse Row Order',
+      hint: 'Flip horizontal order with flex-direction: row-reverse; align-items: center;',
+      prompt: 'Place the 3 frogs vertically centered and reversed from right to left.',
+      frogs: 3,
+      prefill: 'flex-direction: row;\nalign-items: flex-start;',
+      solution: 'flex-direction: row-reverse;\nalign-items: center;',
+      targetCss: 'flex-direction: row-reverse; align-items: center;',
+    },
+    {
+      id: 'fx6',
+      title: 'Level 6: Multi-Line Wrap & Centered Rows',
+      hint: 'Enable wrapping and center the wrapped lines vertically: flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px;',
+      prompt: 'Wrap 6 frogs neatly across rows, centered horizontally and vertically inside the pond.',
+      frogs: 6,
+      prefill: 'flex-wrap: nowrap;\njustify-content: flex-start;',
+      solution: 'flex-wrap: wrap;\njustify-content: center;\nalign-content: center;\ngap: 10px;',
+      targetCss: 'flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px;',
+    },
+    {
+      id: 'fx7',
+      title: 'Level 7: Space Evenly Along Cross End',
+      hint: 'Use justify-content: space-evenly; align-items: flex-end;',
+      prompt: 'Spread all 4 frogs along the bottom edge with equal outer and inner margins.',
+      frogs: 4,
+      prefill: 'justify-content: flex-start;\nalign-items: center;',
+      solution: 'justify-content: space-evenly;\nalign-items: flex-end;',
+      targetCss: 'justify-content: space-evenly; align-items: flex-end;',
     },
   ];
 
@@ -220,7 +270,7 @@
     );
   }
 
-  function renderGridGarden(clearedMap, onWinUpdate) {
+  function renderGridGarden() {
     let lvlIdx = 0;
     const card = el('div', 'act-card');
 
@@ -235,9 +285,10 @@
           el('p', 'sub small', lv.prompt),
         ]),
         el('div', 'act-lvl-pills', GRID_LEVELS.map((l, i) => {
-          const b = el('button', `act-lvl-btn ${i === lvlIdx ? 'on' : ''} ${clearedMap[l.id] ? 'done' : ''}`.trim(), `${clearedMap[l.id] ? '✓ ' : ''}${i + 1}`);
+          const b = el('button', `act-lvl-btn ${i === lvlIdx ? 'on' : ''}`.trim(), String(i + 1));
           b.type = 'button';
           b.title = l.title;
+          b.setAttribute('aria-label', `Grid Garden ${l.title}`);
           b.onclick = () => { lvlIdx = i; drawLevel(); };
           return b;
         })),
@@ -255,11 +306,12 @@
       const preAfter = el('pre', 'gg-code-ro', '}');
 
       const status = el('div', 'vis-status', 'Type your CSS rule above to guide the water onto every carrot.');
-      const nextBtn = el('button', 'btn', lvlIdx < GRID_LEVELS.length - 1 ? 'Next Level →' : 'All Levels Cleared! ★');
+      status.setAttribute('role', 'status');
+      const nextBtn = el('button', 'btn', lvlIdx < GRID_LEVELS.length - 1 ? 'Next Level →' : '↺ Back to Level 1');
       nextBtn.type = 'button';
-      nextBtn.disabled = !clearedMap[lv.id];
       nextBtn.onclick = () => {
-        if (lvlIdx < GRID_LEVELS.length - 1) { lvlIdx++; drawLevel(); }
+        lvlIdx = lvlIdx < GRID_LEVELS.length - 1 ? lvlIdx + 1 : 0;
+        drawLevel();
       };
 
       const hintBtn = el('button', 'btn ghost', '💡 Show Hint');
@@ -292,7 +344,6 @@
 
       function evaluate() {
         waterEl.setAttribute('style', ta.value);
-        // Force layout read after style applied
         requestAnimationFrame(() => {
           const wr = waterEl.getBoundingClientRect();
           if (wr.width < 10 || wr.height < 10) {
@@ -310,14 +361,8 @@
           const won = boxesClose(wr, targetBox, 10);
           waterEl.classList.toggle('won', won);
           if (won) {
-            clearedMap[lv.id] = true;
-            saveCleared(clearedMap);
             status.className = 'vis-status on';
-            status.textContent = `✓ Level Cleared! Every carrot is watered cleanly.`;
-            nextBtn.disabled = false;
-            header.querySelectorAll('.act-lvl-btn')[lvlIdx].classList.add('done');
-            header.querySelectorAll('.act-lvl-btn')[lvlIdx].textContent = `✓ ${lvlIdx + 1}`;
-            onWinUpdate && onWinUpdate();
+            status.textContent = '✓ Water covers every carrot cleanly!';
           } else {
             status.className = 'vis-status';
             status.textContent = 'Water moved — keep adjusting your CSS until it covers all carrots.';
@@ -344,7 +389,7 @@
     return card;
   }
 
-  function renderFlexboxPond(clearedMap, onWinUpdate) {
+  function renderFlexboxPond() {
     let lvlIdx = 0;
     const card = el('div', 'act-card');
 
@@ -359,8 +404,9 @@
           el('p', 'sub small', lv.prompt),
         ]),
         el('div', 'act-lvl-pills', FLEX_LEVELS.map((l, i) => {
-          const b = el('button', `act-lvl-btn ${i === lvlIdx ? 'on' : ''} ${clearedMap[l.id] ? 'done' : ''}`.trim(), `${clearedMap[l.id] ? '✓ ' : ''}${i + 1}`);
+          const b = el('button', `act-lvl-btn ${i === lvlIdx ? 'on' : ''}`.trim(), String(i + 1));
           b.type = 'button';
+          b.title = l.title;
           b.onclick = () => { lvlIdx = i; drawLevel(); };
           return b;
         })),
@@ -377,11 +423,12 @@
       const preAfter = el('pre', 'gg-code-ro', '}');
 
       const status = el('div', 'vis-status', 'Write Flexbox properties above to hop each frog onto its lilypad.');
-      const nextBtn = el('button', 'btn', lvlIdx < FLEX_LEVELS.length - 1 ? 'Next Level →' : 'All Pond Levels Cleared! ★');
+      status.setAttribute('role', 'status');
+      const nextBtn = el('button', 'btn', lvlIdx < FLEX_LEVELS.length - 1 ? 'Next Level →' : '↺ Back to Level 1');
       nextBtn.type = 'button';
-      nextBtn.disabled = !clearedMap[lv.id];
       nextBtn.onclick = () => {
-        if (lvlIdx < FLEX_LEVELS.length - 1) { lvlIdx++; drawLevel(); }
+        lvlIdx = lvlIdx < FLEX_LEVELS.length - 1 ? lvlIdx + 1 : 0;
+        drawLevel();
       };
 
       const hintBtn = el('button', 'btn ghost', '💡 Show Hint');
@@ -413,14 +460,8 @@
           const won = frogs.every((f, idx) => boxesClose(f.getBoundingClientRect(), pads[idx].getBoundingClientRect(), 12));
           frogs.forEach(f => f.classList.toggle('won', won));
           if (won) {
-            clearedMap[lv.id] = true;
-            saveCleared(clearedMap);
             status.className = 'vis-status on';
-            status.textContent = '✓ Level Cleared! Every frog landed on its lilypad!';
-            nextBtn.disabled = false;
-            header.querySelectorAll('.act-lvl-btn')[lvlIdx].classList.add('done');
-            header.querySelectorAll('.act-lvl-btn')[lvlIdx].textContent = `✓ ${lvlIdx + 1}`;
-            onWinUpdate && onWinUpdate();
+            status.textContent = '✓ Every frog landed cleanly on its lilypad!';
           } else {
             status.className = 'vis-status';
             status.textContent = 'Keep adjusting Flexbox properties until frogs match the lilypads.';
@@ -442,39 +483,31 @@
   }
 
   function renderActivitiesPage(onNavUnit) {
-    const clearedMap = loadCleared();
     const wrap = el('div', 'wrap');
     const ex = window.ExtraActivities || null;
 
-    const totalLevels = GRID_LEVELS.length + FLEX_LEVELS.length + (ex ? (ex.SEL_COUNT + ex.BOT_COUNT + ex.BS_COUNT) : 0);
-    const countWon = () => Object.keys(clearedMap).filter(k => clearedMap[k]).length;
-
     const progressLine = el('div', 'hero-actions');
-    const progPill = el('span', 'ctx-chip', `${countWon()} / ${totalLevels} Levels Cleared`);
     const goGridLesson = el('button', 'btn ghost', 'Study Unit 10 (CSS Grid) →');
     goGridLesson.type = 'button';
     goGridLesson.onclick = () => onNavUnit && onNavUnit('unit10', 1, 0);
-    progressLine.append(progPill, goGridLesson);
+    progressLine.append(goGridLesson);
 
     const hero = el('div', 'hero', [
       el('div', 'eyebrow', 'INTERACTIVE CHALLENGES · UNITS 9–12'),
       el('h1', '', 'Coding Games & Activities'),
-      el('p', 'lede', 'Hands-on visual challenges for CSS Selectors, Grid Garden, Flexbox Pond, JavaScript Loops & Logic Bot, and Bootstrap 5 Responsive Grids.'),
+      el('p', 'lede', 'Hands-on visual challenges for CSS Selectors, Grid Garden, Flexbox Pond, JavaScript Loops & Logic Bot, and Bootstrap 5 Responsive Grids. Every level is open — practice freely.'),
       progressLine,
     ]);
 
-    const updateCount = () => {
-      progPill.textContent = `${countWon()} / ${totalLevels} Levels Cleared`;
-    };
-
     const gamesList = el('div');
     const tabs = [
-      ['All (5 Games)', 'all'],
+      ['All (6 Games)', 'all'],
       ['CSS Selectors (U9–10)', 'sel'],
       ['Grid Garden (U10)', 'grid'],
       ['Flexbox Pond (U10)', 'flex'],
       ['JS Code Bot (U11)', 'bot'],
       ['Bootstrap Grid (U12)', 'bs'],
+      ['Fix the Page (U9–12)', 'fix'],
     ];
     let curTab = 'all';
     const filterSeg = el('div', 'seg');
@@ -482,11 +515,12 @@
 
     function drawGames() {
       const blocks = [];
-      if ((curTab === 'all' || curTab === 'sel') && ex) blocks.push(el('section', 'block', [ex.renderSelectorGame(clearedMap, saveCleared, updateCount)]));
-      if (curTab === 'all' || curTab === 'grid') blocks.push(el('section', 'block', [renderGridGarden(clearedMap, updateCount)]));
-      if (curTab === 'all' || curTab === 'flex') blocks.push(el('section', 'block', [renderFlexboxPond(clearedMap, updateCount)]));
-      if ((curTab === 'all' || curTab === 'bot') && ex) blocks.push(el('section', 'block', [ex.renderBotMaze(clearedMap, saveCleared, updateCount)]));
-      if ((curTab === 'all' || curTab === 'bs') && ex) blocks.push(el('section', 'block', [ex.renderBootstrapBuilder(clearedMap, saveCleared, updateCount)]));
+      if ((curTab === 'all' || curTab === 'sel') && ex) blocks.push(el('section', 'block', [ex.renderSelectorGame()]));
+      if (curTab === 'all' || curTab === 'grid') blocks.push(el('section', 'block', [renderGridGarden()]));
+      if (curTab === 'all' || curTab === 'flex') blocks.push(el('section', 'block', [renderFlexboxPond()]));
+      if ((curTab === 'all' || curTab === 'bot') && ex) blocks.push(el('section', 'block', [ex.renderBotMaze()]));
+      if ((curTab === 'all' || curTab === 'bs') && ex) blocks.push(el('section', 'block', [ex.renderBootstrapBuilder()]));
+      if ((curTab === 'all' || curTab === 'fix') && ex && ex.renderFixPageGame) blocks.push(el('section', 'block', [ex.renderFixPageGame()]));
       gamesList.replaceChildren(...blocks);
     }
 

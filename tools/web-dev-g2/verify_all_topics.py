@@ -44,11 +44,25 @@ with sync_playwright() as p:
     page.wait_for_timeout(150)
     assert "sb-collapsed" not in (page.locator(".shell").get_attribute("class") or "")
 
-    # Responsive checks on IDE width (900), Tablet (768), and Mobile (375)
+    # Verify zero progress-tracking / completion counters in DOM
+    assert page.locator(".scorebar").count() == 0, "Tracking .scorebar still exists in DOM"
+    sb_txt = page.locator(".sidebar").inner_text()
+    assert "/109 topics" not in sb_txt and "done" not in sb_txt.lower(), f"Tracking text in sidebar: {sb_txt}"
+
+    # Verify Dark Mode toggle
+    theme_btn = page.get_by_role("button", name="Toggle dark theme")
+    assert theme_btn.is_visible(), "Missing global Dark Mode toggle button"
+    theme_btn.click()
+    assert page.evaluate("document.documentElement.getAttribute('data-theme')") == "dark", "Dark mode did not activate"
+    theme_btn.click()
+    assert page.evaluate("document.documentElement.getAttribute('data-theme')") != "dark", "Dark mode did not turn off"
+
+    # Responsive checks on Desktop (1366), IDE (900), Tablet (768), and Mobile (390)
     for vp_name, vp in [
+        ("desktop1366", {"width": 1366, "height": 850}),
         ("ide900", {"width": 900, "height": 800}),
         ("tablet", {"width": 768, "height": 1024}),
-        ("mobile", {"width": 375, "height": 812}),
+        ("mobile390", {"width": 390, "height": 844}),
     ]:
         page.set_viewport_size(vp)
         for url in [
@@ -66,7 +80,7 @@ with sync_playwright() as p:
             ov = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
             if ov > 1:
                 errors.append(f"OVERFLOW_{vp_name}_{url}: +{ov}px")
-        if vp_name == "mobile":
+        if vp_name == "mobile390":
             page.goto("http://localhost:8765/web-dev-g2/#unit9/u9l1/0", wait_until="domcontentloaded")
             page.wait_for_timeout(150)
             # Drawer toggle
@@ -117,38 +131,50 @@ with sync_playwright() as p:
         cls = page.locator(".lc-card").nth(i).locator(".lc-fb").get_attribute("class") or ""
         assert "ok" in cls.split(), f"Field Lab {i} solution failed: {page.locator('.lc-card').nth(i).locator('.lc-fb').inner_text()}"
 
-    # Verify Exams, Spot & Fix Bug (8/8) & Predict Output
+    # Verify Build It · 10 Guided Projects tab inside #training
+    page.get_by_role("button", name="Build It · 10 Guided Projects").click()
+    page.wait_for_timeout(150)
+    assert page.locator(".lc-card").count() == 1, "Expected 1 active Build-It step compiler"
+    page.locator(".lc-card").first.get_by_role("button", name="✓ Check Code").click()
+    page.wait_for_timeout(150)
+    assert "ok" not in (page.locator(".lc-card .lc-fb").first.get_attribute("class") or "").split(), "Build-It Step 1 starter should fail"
+    page.locator(".lc-card").first.get_by_role("button", name="Show Solution").click()
+    page.wait_for_timeout(150)
+    assert "ok" in (page.locator(".lc-card .lc-fb").first.get_attribute("class") or "").split(), "Build-It Step 1 solution should pass"
+
+    # Verify Exams, Spot & Fix Bug (22/22) & Predict Output (20)
     page.goto("http://localhost:8765/web-dev-g2/#exams", wait_until="domcontentloaded")
     page.wait_for_timeout(150)
     page.locator(".tf-row .opt").first.click()
     page.get_by_role("button", name="Check Matches ✓").click()
-    page.get_by_role("button", name="Spot & Fix the Bug (8)").click()
+    page.get_by_role("button", name="Spot & Fix the Bug (22)").click()
     page.wait_for_timeout(200)
     dbg_count = page.locator(".lc-card").count()
-    assert dbg_count == 8, f"Expected 8 Debug labs, got {dbg_count}"
+    assert dbg_count == 22, f"Expected 22 Debug labs, got {dbg_count}"
     for i in range(dbg_count):
         page.locator(".lc-card").nth(i).get_by_role("button", name="Show Solution").click()
         page.wait_for_timeout(150)
         cls = page.locator(".lc-card").nth(i).locator(".lc-fb").get_attribute("class") or ""
         assert "ok" in cls.split(), f"Debug Lab {i} solution failed: {page.locator('.lc-card').nth(i).locator('.lc-fb').inner_text()}"
-    page.get_by_role("button", name="Predict the Output (6)").click()
+    page.get_by_role("button", name="Predict the Output (20)").click()
     page.wait_for_timeout(100)
-    assert page.locator(".q").count() == 6
+    assert page.locator(".q").count() == 20
 
-    # Verify All 5 Activities (Selector Target, Grid Garden, Flexbox Pond, JS Code Bot, Bootstrap Grid)
+    # Verify All 6 Activities (Selector Target, Grid Garden, Flexbox Pond, JS Code Bot, Bootstrap Grid, Fix Page)
     page.goto("http://localhost:8765/web-dev-g2/#activities", wait_until="domcontentloaded")
     page.wait_for_timeout(150)
-    assert page.locator(".act-card").count() == 5, "Expected 5 coding games in #activities"
+    assert page.locator(".act-card").count() == 6, "Expected 6 coding games in #activities"
     assert page.locator(".sel-stage").is_visible(), "Missing Selector Target stage"
     assert page.locator(".gg-board").is_visible(), "Missing Grid Garden board"
     assert page.locator(".fx-board").is_visible(), "Missing Flexbox Pond board"
     assert page.locator(".bot-board").is_visible(), "Missing JS Code Bot board"
     for idx, wait_ms, expected_txt in [
         (0, 150, "Exact Match"),
-        (1, 150, "Level Cleared"),
-        (2, 150, "Level Cleared"),
+        (1, 150, "Water covers every carrot cleanly"),
+        (2, 150, "Every frog landed cleanly"),
         (3, 850, "Goal Reached"),
         (4, 150, "Responsive Grid Perfect"),
+        (5, 150, "Page Fixed"),
     ]:
         page.locator(".act-card").nth(idx).get_by_role("button", name="Show Solution").click()
         page.wait_for_timeout(wait_ms)
@@ -165,18 +191,35 @@ with sync_playwright() as p:
     page.get_by_role("button", name="ul>li*3", exact=True).click()
     assert "<ul>" in page.locator(".vis-code-live").inner_text()
 
+    # Verify Arabic toggle (EN | عربي) across all 4 units
+    for ar_url in [
+        "http://localhost:8765/web-dev-g2/#unit9/u9l1/0",
+        "http://localhost:8765/web-dev-g2/#unit10/u10l1/0",
+        "http://localhost:8765/web-dev-g2/#unit11/u11l1/0",
+        "http://localhost:8765/web-dev-g2/#unit12/u12l1/0",
+    ]:
+        page.goto(ar_url, wait_until="domcontentloaded")
+        page.wait_for_timeout(120)
+        assert page.locator(".ar-tgl").count() >= 2, f"Missing Arabic toggles at {ar_url}"
+        page.locator(".ar-tgl").first.click()
+        page.wait_for_timeout(80)
+        assert page.locator('.ar-box[dir="rtl"]:visible').first.is_visible(), f"RTL Arabic box did not expand at {ar_url}"
+
     # Verify visual lab widgets render & respond across all 4 units
     for v_url, btn_label in [
         ("http://localhost:8765/web-dev-g2/#unit9/u9l1/0", "Next Request Step →"),
         ("http://localhost:8765/web-dev-g2/#unit9/u9l2/2", 'colspan="2"'),
         ("http://localhost:8765/web-dev-g2/#unit9/u9l2/3", "<iframe>"),
+        ("http://localhost:8765/web-dev-g2/#unit9/u9l4/1", "clear: both on Footer"),
         ("http://localhost:8765/web-dev-g2/#unit9/u9l4/2", "absolute"),
         ("http://localhost:8765/web-dev-g2/#unit10/u10l3/2", "Mobile Stack"),
         ("http://localhost:8765/web-dev-g2/#unit11/u11l1/8", "==="),
+        ("http://localhost:8765/web-dev-g2/#unit11/u11l2/4", "Step Line ⏭"),
         ("http://localhost:8765/web-dev-g2/#unit11/u11l3/1", '.push("DOM")'),
         ("http://localhost:8765/web-dev-g2/#unit11/u11l4/2", 'box.classList.toggle("pill")'),
         ("http://localhost:8765/web-dev-g2/#unit12/u12l2/1", "Mobile (xs < 576px)"),
         ("http://localhost:8765/web-dev-g2/#unit12/u12l3/3", "btn-outline-*"),
+        ("http://localhost:8765/web-dev-g2/#unit12/u12l4/0", 'Toggle Collapse (data-bs-target="#faqBox")'),
     ]:
         page.goto(v_url, wait_until="domcontentloaded")
         page.wait_for_timeout(120)
@@ -192,6 +235,7 @@ with sync_playwright() as p:
     """)
 
     checked = 0
+    starter_failed = 0
     sol_passed = 0
     sol_total = 0
     quiz_checked = False
@@ -203,12 +247,22 @@ with sync_playwright() as p:
                 checked += 1
                 assert page.locator("section.block").first.is_visible(), f"Missing section.block at {u['uid']}/{l['lid']}/{tidx}"
                 assert page.locator(".lc-card").is_visible(), f"Missing compiler at {u['uid']}/{l['lid']}/{tidx}"
+                assert page.locator("section.video-slot").count() == 1, f"Missing .video-slot at {u['uid']}/{l['lid']}/{tidx}"
                 if not quiz_checked and page.locator(".q .opt").count() > 0:
                     page.locator(".q .opt").first.click()
                     page.wait_for_timeout(100)
                     assert page.locator(".q .fb.show").first.is_visible(), f"Missing .fb.show after clicking MCQ at {u['uid']}/{l['lid']}/{tidx}"
                     quiz_checked = True
                 sol_btn = page.get_by_role("button", name="Show Solution")
+                chk_btn = page.get_by_role("button", name="✓ Check Code")
+                if chk_btn.count() > 0:
+                    chk_btn.click()
+                    page.wait_for_timeout(140)
+                    chk_cls = page.locator(".lc-fb").get_attribute("class") or ""
+                    if "ok" not in chk_cls.split():
+                        starter_failed += 1
+                    else:
+                        errors.append(f"STARTER_PASSED at {u['uid']}/{l['lid']}/{tidx}: {page.locator('.lc-fb').inner_text()}")
                 if sol_btn.count() > 0:
                     sol_total += 1
                     sol_btn.click()
@@ -221,7 +275,7 @@ with sync_playwright() as p:
                         errors.append(f"SOLUTION_NOT_OK at {u['uid']}/{l['lid']}/{tidx}: {fb}")
 
     assert quiz_checked, "Never tested an MCQ question"
-    print(f"TOPICS_CHECKED: {checked} | SOLUTIONS_PASSED: {sol_passed}/{sol_total} | GLOSSARY: {g_count}")
+    print(f"TOPICS_CHECKED: {checked} | STARTER_MUST_FAIL: {starter_failed}/{sol_total} | SOLUTIONS_PASSED: {sol_passed}/{sol_total} | GLOSSARY: {g_count}")
     browser.close()
 
 print("ERRORS:", len(errors))

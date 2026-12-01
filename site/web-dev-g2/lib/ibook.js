@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'webdev-g2-ibook-progress-v3';
+  const PREFS_KEY = 'webdev-g2-prefs-v1';
 
   // [Term, Category, Definition]
   const GLOSSARY = [
@@ -61,22 +61,22 @@
     ['Bootstrap Data API', 'Bootstrap 5', 'HTML attributes (data-bs-toggle, data-bs-target) activating modals, dropdowns, accordions, and carousels without JS code.'],
   ];
 
-  function loadProgress() {
+  // Display preferences & last opened navigation location ONLY (no progress tracking!)
+  function loadPrefs() {
     try {
-      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
       return {
-        topicsDone: raw.topicsDone || {},
-        theoryDone: raw.theoryDone || {},
-        labsDone: raw.labsDone || {},
         lastLoc: raw.lastLoc || null,
+        showArabicAll: !!raw.showArabicAll,
+        darkMode: !!raw.darkMode,
       };
     } catch {
-      return { topicsDone: {}, theoryDone: {}, labsDone: {}, lastLoc: null };
+      return { lastLoc: null, showArabicAll: false, darkMode: false };
     }
   }
 
-  function saveProgress(prog) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prog)); } catch {}
+  function savePrefs(prefs) {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
   }
 
   function el(tag, cls, children) {
@@ -91,14 +91,21 @@
     return node;
   }
 
-  function renderRichText(str) {
+  function renderRichText(str, wrapBdi = false) {
     const span = document.createElement('span');
     const parts = String(str).split(/(`[^`]+`)/g);
     for (const p of parts) {
       if (p.startsWith('`') && p.endsWith('`') && p.length >= 2) {
         const c = document.createElement('code');
         c.textContent = p.slice(1, -1);
-        span.append(c);
+        if (wrapBdi) {
+          const bdi = document.createElement('bdi');
+          bdi.dir = 'ltr';
+          bdi.append(c);
+          span.append(bdi);
+        } else {
+          span.append(c);
+        }
       } else {
         span.append(document.createTextNode(p));
       }
@@ -106,16 +113,25 @@
     return span;
   }
 
-  function countTotals(units) {
+  function shuffleOrder(n) {
+    const arr = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function countBookTotals(units) {
     let totalTopics = 0;
-    let totalChecks = 0;
+    let totalQuestions = 0;
     units.forEach(u => u.lessons.forEach(l => {
       totalTopics += l.topics.length;
       l.topics.forEach(tp => {
-        totalChecks += (tp.theoryQuestions || []).length + (tp.practicalQuestions || []).length + (tp.lab && tp.lab.verify ? 1 : 0);
+        totalQuestions += (tp.theoryQuestions || []).length + (tp.practicalQuestions || []).length;
       });
     }));
-    return { totalTopics, totalChecks };
+    return { totalTopics, totalQuestions };
   }
 
   function makeSegGroup(options, current, onPick) {
@@ -135,14 +151,76 @@
     return seg;
   }
 
+  function buildArabicToggleBlock(arContent, globalOpen, labelText = 'عربي · شرح بالعامية') {
+    if (!arContent) return null;
+    let isOpen = !!globalOpen;
+    const wrap = el('div', 'ar-wrap');
+    const tgl = el('button', `ar-tgl ${isOpen ? 'on' : ''}`, isOpen ? 'EN | إخفاء العربي' : `EN | ${labelText}`);
+    tgl.type = 'button';
+    tgl.setAttribute('aria-pressed', String(isOpen));
+
+    const box = el('div', 'ar-box');
+    box.dir = 'rtl';
+    box.lang = 'ar';
+    box.hidden = !isOpen;
+    box.setAttribute('aria-live', 'polite');
+
+    const arBadge = el('span', 'ar-badge', 'عربي');
+    box.append(arBadge);
+    if (Array.isArray(arContent)) {
+      const ul = el('ul', 'ar-list', arContent.map(line => el('li', '', [renderRichText(line, true)])));
+      box.append(ul);
+    } else {
+      box.append(el('p', 'ar-text', [renderRichText(arContent, true)]));
+    }
+
+    tgl.onclick = () => {
+      isOpen = !isOpen;
+      box.hidden = !isOpen;
+      tgl.classList.toggle('on', isOpen);
+      tgl.setAttribute('aria-pressed', String(isOpen));
+      tgl.textContent = isOpen ? 'EN | إخفاء العربي' : `EN | ${labelText}`;
+    };
+
+    wrap.append(tgl, box);
+    return wrap;
+  }
+
+  function buildVideoSlot(tp) {
+    const id = tp.youtubeId ? String(tp.youtubeId).trim() : '';
+    const slot = el('section', 'video-slot');
+    slot.dataset.videoId = id;
+    if (!id) {
+      slot.hidden = true;
+      return slot;
+    }
+    slot.append(
+      el('div', 'kicker', 'VIDEO WALKTHROUGH'),
+      el('h3', '', `Video: ${tp.title}`)
+    );
+    const frameWrap = el('div', 'video-16x9');
+    const ifr = document.createElement('iframe');
+    ifr.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
+    ifr.title = `Video lesson: ${tp.title}`;
+    ifr.loading = 'lazy';
+    ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    ifr.allowFullscreen = true;
+    frameWrap.append(ifr);
+    slot.append(frameWrap);
+    return slot;
+  }
+
   function buildVisualWidget(lessonId, topicIdx) {
     return window.InteractiveLabs ? window.InteractiveLabs.build(lessonId, topicIdx) : null;
   }
 
   function mountInteractiveBook(BOOK) {
     const root = document.getElementById('app');
-    const prog = loadProgress();
-    const totals = countTotals(BOOK.units);
+    const prefs = loadPrefs();
+    const totals = countBookTotals(BOOK.units);
+
+    if (prefs.darkMode) document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
 
     const state = {
       tab: 'overview',
@@ -171,8 +249,8 @@
         const l = u && u.lessons[state.lessonIdx];
         if (u && l) {
           history.replaceState(null, '', `#${u.id}/${l.id}/${state.topicIdx}`);
-          prog.lastLoc = { unitId: u.id, lessonIdx: state.lessonIdx, topicIdx: state.topicIdx, label: `Unit ${u.number} · Lesson ${l.lessonNumber}` };
-          saveProgress(prog);
+          prefs.lastLoc = { unitId: u.id, lessonIdx: state.lessonIdx, topicIdx: state.topicIdx, label: `Unit ${u.number} · Lesson ${l.lessonNumber}` };
+          savePrefs(prefs);
         } else {
           history.replaceState(null, '', `#${state.tab}`);
         }
@@ -187,7 +265,7 @@
       const u = findUnit(uid);
       if (!u) { state.tab = 'overview'; return; }
       state.tab = u.id;
-      state.openUnits[u.id] = true;
+      state.openUnits = { [u.id]: true };
       const li = lid ? u.lessons.findIndex(l => l.id === lid) : 0;
       state.lessonIdx = li >= 0 ? li : 0;
       const l = u.lessons[state.lessonIdx];
@@ -197,29 +275,6 @@
         const idx = parseInt(tidx || '0', 10);
         state.topicIdx = Number.isFinite(idx) && idx >= 0 && idx < l.topics.length ? idx : 0;
       }
-    }
-
-    function computeLessonScore(lesson) {
-      let right = 0, total = 0;
-      lesson.topics.forEach((tp, idx) => {
-        (tp.theoryQuestions || []).forEach((_, qi) => {
-          total++;
-          if (prog.theoryDone[`th:${lesson.id}:${idx}:${qi}`]) right++;
-        });
-        (tp.practicalQuestions || []).forEach((_, qi) => {
-          total++;
-          if (prog.labsDone[`pq:${lesson.id}:${idx}:${qi}`]) right++;
-        });
-        if (tp.lab && tp.lab.verify) {
-          total++;
-          if (prog.labsDone[`${lesson.id}:${idx}`]) right++;
-        }
-      });
-      return { right, total };
-    }
-
-    function computeDoneChecks() {
-      return Object.keys(prog.theoryDone).length + Object.keys(prog.labsDone).length;
     }
 
     function navigateTo(tab, lessonIdx = 0, topicIdx = 0) {
@@ -243,6 +298,7 @@
       svg.setAttribute('stroke-linecap', 'round');
       svg.setAttribute('stroke-linejoin', 'round');
       svg.setAttribute('class', 'sb-ico');
+      svg.setAttribute('aria-hidden', 'true');
       const p = document.createElementNS(ns, 'path');
       p.setAttribute('d', pathD);
       svg.append(p);
@@ -266,7 +322,7 @@
         el('span', 'sb-logo', '</>'),
         el('span', 'sb-brand-txt', [
           el('b', '', 'Web & Programming'),
-          el('span', '', 'Grade 2 · Interactive Book'),
+          el('span', '', 'Grade 2 · Reference Book'),
         ]),
       ]);
       brand.type = 'button';
@@ -274,7 +330,7 @@
 
       const closeBtn = el('button', 'sb-close-btn', '✕');
       closeBtn.type = 'button';
-      closeBtn.title = 'Hide sidebar';
+      closeBtn.setAttribute('aria-label', 'Hide sidebar');
       closeBtn.onclick = () => {
         if (isMobileViewport()) state.sbMobileOpen = false;
         else state.sbCollapsed = true;
@@ -285,6 +341,7 @@
       searchInp.className = 'sb-search';
       searchInp.type = 'search';
       searchInp.placeholder = 'Search lessons & topics…';
+      searchInp.setAttribute('aria-label', 'Search lessons and topics');
       searchInp.value = state.sbQuery;
 
       const searchWrap = el('div', 'sb-search-wrap', [
@@ -300,11 +357,13 @@
       const navList = el('nav', 'sb-nav');
 
       function makeNavRow(id, label, countText, iconPath) {
-        const b = el('button', `sb-item ${state.tab === id ? 'on' : ''}`, [
+        const isCur = state.tab === id;
+        const b = el('button', `sb-item ${isCur ? 'on' : ''}`, [
           el('span', 'sb-item-l', [sbIcon(iconPath), el('span', '', label)]),
           countText ? el('span', 'sb-l-cnt', countText) : null,
         ]);
         b.type = 'button';
+        if (isCur) b.setAttribute('aria-current', 'page');
         b.onclick = () => navigateTo(id);
         return b;
       }
@@ -321,13 +380,13 @@
           navList.append(makeNavRow('training', 'Field Training', '12 labs', 'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3'));
         }
         if (!q || 'exams debug bug output true false match'.includes(q)) {
-          navList.append(makeNavRow('exams', 'Exams & Bug Hunt', '4 exams', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'));
+          navList.append(makeNavRow('exams', 'Exams & Bug Hunt', '4 units', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'));
         }
         if (!q || 'activities games grid garden flexbox selector bot bootstrap'.includes(q)) {
-          navList.append(makeNavRow('activities', 'Coding Games', '20 lvls', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
+          navList.append(makeNavRow('activities', 'Coding Games', '5 games', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
         }
         if (!q || 'extensions vscode emmet live server prettier'.includes(q)) {
-          navList.append(makeNavRow('extensions', 'VS Code Extensions', '10', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'));
+          navList.append(makeNavRow('extensions', 'VS Code Extensions', '10 tools', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'));
         }
         if (!q || 'glossary'.includes(q)) {
           navList.append(makeNavRow('glossary', 'Glossary', String(GLOSSARY.length), 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z'));
@@ -339,7 +398,10 @@
           const uMatches = !q || u.title.toLowerCase().includes(q) || `unit ${u.number}`.includes(q);
           const matchingLessons = u.lessons.filter(l => {
             if (uMatches || l.title.toLowerCase().includes(q)) return true;
-            return l.topics.some(t => t.title.toLowerCase().includes(q));
+            return l.topics.some(t =>
+              t.title.toLowerCase().includes(q) ||
+              (t.explanation && t.explanation.toLowerCase().includes(q))
+            );
           });
           if (!matchingLessons.length) return;
 
@@ -347,18 +409,16 @@
           const grp = el('div', `sb-unit-group ${isOpen ? 'open' : ''}`);
           grp.dataset.unit = String(u.number);
 
-          const uDone = u.lessons.reduce((s, l) => s + l.topics.filter((_, ti) => prog.topicsDone[`${l.id}:${ti}`]).length, 0);
-          const uTotal = u.lessons.reduce((s, l) => s + l.topics.length, 0);
-
           const uBtn = el('button', `sb-unit-btn ${state.tab === u.id ? 'active' : ''}`, [
             el('span', 'sb-unit-dot'),
             el('span', 'sb-unit-meta', [
-              el('span', 'sb-unit-kicker', [el('span', '', `Unit ${u.number}`), el('span', 'sb-l-cnt', `${uDone}/${uTotal}`)]),
+              el('span', 'sb-unit-kicker', [el('span', '', `Unit ${u.number}`), el('span', 'sb-l-cnt', `${u.lessons.length} lessons`)]),
               el('span', 'sb-unit-title', u.title),
             ]),
             el('span', 'sb-chev', '▸'),
           ]);
           uBtn.type = 'button';
+          uBtn.setAttribute('aria-expanded', String(isOpen));
           uBtn.onclick = () => {
             if (state.tab !== u.id) {
               navigateTo(u.id, 0, 0);
@@ -384,14 +444,20 @@
             if (isActiveLesson || q) {
               const tList = el('div', 'sb-topics');
               l.topics.forEach((tp, ti) => {
-                if (q && !uMatches && !l.title.toLowerCase().includes(q) && !tp.title.toLowerCase().includes(q)) return;
-                const done = !!prog.topicsDone[`${l.id}:${ti}`];
+                if (
+                  q &&
+                  !uMatches &&
+                  !l.title.toLowerCase().includes(q) &&
+                  !tp.title.toLowerCase().includes(q) &&
+                  !(tp.explanation && tp.explanation.toLowerCase().includes(q))
+                ) return;
                 const on = isActiveLesson && state.topicIdx === ti;
-                const tBtn = el('button', `sb-topic-btn ${on ? 'on' : ''} ${done ? 'done' : ''}`.trim(), [
-                  el('span', 'sb-t-dot', done ? '✓' : '·'),
+                const tBtn = el('button', `sb-topic-btn ${on ? 'on' : ''}`.trim(), [
+                  el('span', 'sb-t-dot', '·'),
                   el('span', '', tp.title),
                 ]);
                 tBtn.type = 'button';
+                if (on) tBtn.setAttribute('aria-current', 'page');
                 tBtn.onclick = () => navigateTo(u.id, li, ti);
                 tList.append(tBtn);
               });
@@ -418,11 +484,9 @@
     }
 
     function renderCtxBar(shell) {
-      const doneTopics = Object.keys(prog.topicsDone).length;
-      const pct = totals.totalTopics ? Math.round((doneTopics / totals.totalTopics) * 100) : 0;
-
       const menuBtn = el('button', 'menu-btn', '☰ Menu');
       menuBtn.type = 'button';
+      menuBtn.setAttribute('aria-label', 'Toggle navigation sidebar');
       menuBtn.onclick = () => {
         if (isMobileViewport()) state.sbMobileOpen = !state.sbMobileOpen;
         else state.sbCollapsed = !state.sbCollapsed;
@@ -430,15 +494,14 @@
       };
 
       let crumbText = 'Book Overview';
-      let rightChipText = `${pct}% Complete`;
       if (state.tab === 'glossary') {
         crumbText = `Glossary (${GLOSSARY.length} terms)`;
       } else if (state.tab === 'training') {
         crumbText = 'Field Training Guide (12 Lab Sessions + Git)';
       } else if (state.tab === 'exams') {
-        crumbText = 'Unit Exams, Spot & Fix Bugs & Predict Output';
+        crumbText = 'Unit Practice, Spot & Fix Bugs & Predict Output';
       } else if (state.tab === 'activities') {
-        crumbText = 'Coding Games & Activities (5 Games · 20 Levels)';
+        crumbText = 'Coding Games & Activities';
       } else if (state.tab === 'extensions') {
         crumbText = 'Useful VS Code Extensions & Emmet';
       } else if (state.tab.startsWith('unit')) {
@@ -448,63 +511,78 @@
           crumbText = state.topicIdx === 'all'
             ? `Unit ${u.number} › Lesson ${l.lessonNumber} › All Topics`
             : `Unit ${u.number} › Lesson ${l.lessonNumber} › Topic ${state.topicIdx + 1}/${l.topics.length}`;
-          const sc = computeLessonScore(l);
-          rightChipText = `${sc.right}/${sc.total} Passed`;
         }
       }
+
+      // Global Arabic Explanations display preference toggle
+      const arGlobalBtn = el('button', `ctx-pref-btn ${prefs.showArabicAll ? 'on' : ''}`, prefs.showArabicAll ? 'عربي: ظاهر' : 'عربي: إظهار الكل');
+      arGlobalBtn.type = 'button';
+      arGlobalBtn.setAttribute('aria-pressed', String(prefs.showArabicAll));
+      arGlobalBtn.setAttribute('aria-label', 'Show Arabic explanations everywhere');
+      arGlobalBtn.title = 'Show Arabic explanations everywhere';
+      arGlobalBtn.onclick = () => {
+        prefs.showArabicAll = !prefs.showArabicAll;
+        savePrefs(prefs);
+        render();
+      };
+
+      // Dark mode preference toggle
+      const themeBtn = el('button', `ctx-pref-btn ${prefs.darkMode ? 'on' : ''}`, prefs.darkMode ? 'Light' : 'Dark');
+      themeBtn.type = 'button';
+      themeBtn.setAttribute('aria-pressed', String(prefs.darkMode));
+      themeBtn.setAttribute('aria-label', 'Toggle dark theme');
+      themeBtn.onclick = () => {
+        prefs.darkMode = !prefs.darkMode;
+        if (prefs.darkMode) document.documentElement.dataset.theme = 'dark';
+        else delete document.documentElement.dataset.theme;
+        savePrefs(prefs);
+        render();
+      };
 
       const sbLink = el('a', 'ctx-sandbox', '</> Compiler');
       sbLink.href = 'playground.html';
 
-      const barFill = el('i');
-      barFill.style.width = `${pct}%`;
-
       return el('header', 'ctxbar', [
         el('div', 'ctxbar-in', [
           el('div', 'ctx-left', [menuBtn, el('span', 'crumb', crumbText)]),
-          el('div', 'ctx-right', [el('span', 'ctx-chip', rightChipText), sbLink]),
+          el('div', 'ctx-right', [arGlobalBtn, themeBtn, sbLink]),
         ]),
-        el('div', 'progressline', barFill),
       ]);
     }
 
     function renderOverview() {
       const wrap = el('div', 'wrap');
-      const doneTopics = Object.keys(prog.topicsDone).length;
-      const doneChecks = computeDoneChecks();
+      const bookMeta = BOOK.book || {};
 
       const startBtn = el('button', 'btn', 'Start Unit 9: HTML5 & CSS →');
       startBtn.type = 'button';
       startBtn.onclick = () => navigateTo('unit9', 0, 0);
 
       const heroActs = [startBtn];
-      if (prog.lastLoc && findUnit(prog.lastLoc.unitId)) {
-        const resBtn = el('button', 'btn ghost', `Resume: ${prog.lastLoc.label} →`);
+      if (prefs.lastLoc && findUnit(prefs.lastLoc.unitId)) {
+        const resBtn = el('button', 'btn ghost', `Open Last Read: ${prefs.lastLoc.label} →`);
         resBtn.type = 'button';
-        resBtn.onclick = () => navigateTo(prog.lastLoc.unitId, prog.lastLoc.lessonIdx || 0, prog.lastLoc.topicIdx ?? 0);
+        resBtn.onclick = () => navigateTo(prefs.lastLoc.unitId, prefs.lastLoc.lessonIdx || 0, prefs.lastLoc.topicIdx ?? 0);
         heroActs.push(resBtn);
       }
       const ftBtn = el('button', 'btn ghost', 'Field Training (12 Labs) →');
       ftBtn.type = 'button';
       ftBtn.onclick = () => navigateTo('training');
-      const exBtn = el('button', 'btn ghost', 'Exams & Bug Hunt →');
-      exBtn.type = 'button';
-      exBtn.onclick = () => navigateTo('exams');
-      const actBtn = el('button', 'btn ghost', 'Coding Games (20 lvls) →');
+      const actBtn = el('button', 'btn ghost', 'Coding Games →');
       actBtn.type = 'button';
       actBtn.onclick = () => navigateTo('activities');
-      heroActs.push(ftBtn, exBtn, actBtn);
+      heroActs.push(ftBtn, actBtn);
 
       const hero = el('div', 'hero-card', [
-        el('div', 'eyebrow', 'WE Applied Technology Schools · Grade 2 · Semester 1'),
-        el('h1', '', 'Web & Programming Development'),
-        el('p', 'lede', 'Your interactive Grade 2 theory & practical textbook. Browse Units, Lessons, and Topics in the sidebar, experiment with live HTML/CSS/JS/Bootstrap code in the built-in compiler, and test your knowledge.'),
+        el('div', 'eyebrow', bookMeta.subtitle || 'WE Applied Technology Schools · Grade 2 · Semester 1'),
+        el('h1', '', bookMeta.title || 'Web & Programming Development'),
+        el('p', 'lede', 'Your open interactive Grade 2 reference & learning book. Browse any Unit, Lesson, or Topic freely, switch on Egyptian Arabic explanations whenever you want, experiment in the live compiler, and practice with real coding games.'),
         el('div', 'hero-actions', heroActs),
         el('div', 'stats-row', [
           ['4 Units', 'HTML5 · CSS3 · JS · Bootstrap 5'],
           ['20 Lessons', 'Step-by-step guided chapters'],
-          [`${doneTopics} / ${totals.totalTopics}`, 'Topics explored'],
-          [`${doneChecks} / ${totals.totalChecks}`, 'Checks & labs passed'],
+          [`${totals.totalTopics} Topics`, 'Open reference + live labs'],
+          [`${totals.totalQuestions} Questions`, 'Theory & practical practice'],
         ].map(([num, lbl]) => el('div', 'stat-card', [el('div', 'stat-num', num), el('div', 'stat-lbl', lbl)]))),
       ]);
 
@@ -540,17 +618,11 @@
 
       const contents = el('section', 'block', [
         el('div', 'kicker', `CONTENTS · 4 UNITS · 20 LESSONS · ${totals.totalTopics} TOPICS`),
-        el('h2', '', 'Choose a Unit to begin'),
+        el('h2', '', 'Choose a Unit to open'),
         el('div', 'grid g2', BOOK.units.map(u => {
           const uTopics = u.lessons.reduce((s, l) => s + l.topics.length, 0);
-          const uDone = u.lessons.reduce((s, l) => s + l.topics.filter((_, i) => prog.topicsDone[`${l.id}:${i}`]).length, 0);
-          const uPct = uTopics ? Math.round((uDone / uTopics) * 100) : 0;
-
           const card = el('div', 'card white unit-card');
           card.dataset.unit = String(u.number);
-
-          const barFill = el('i');
-          barFill.style.width = `${uPct}%`;
 
           const btn = el('button', 'btn', `Open Unit ${u.number} →`);
           btn.type = 'button';
@@ -558,10 +630,9 @@
 
           const ul = el('ul', 'tight sub small', u.lessons.map(l => el('li', '', `Lesson ${l.lessonNumber}: ${l.title} (${l.topics.length} topics)`)));
           card.append(
-            el('div', 'kicker', `UNIT ${u.number} · ${u.lessons.length} LESSONS · ${uDone}/${uTopics} TOPICS`),
+            el('div', 'kicker', `UNIT ${u.number} · ${u.lessons.length} LESSONS · ${uTopics} TOPICS`),
             el('h4', '', u.title),
             el('p', 'sub small', u.description),
-            el('div', 'unit-bar', barFill),
             ul,
             el('div', 'unit-actions', btn)
           );
@@ -569,60 +640,57 @@
         })),
       ]);
 
-      wrap.append(hero, purpose, outcomes, contents, el('footer', '', 'Web & Programming Development · Grade 2 · WE Applied Technology Schools · Interactive Book'));
+      wrap.append(hero, purpose, outcomes, contents, el('footer', '', 'Web & Programming Development · Grade 2 · WE Applied Technology Schools · Interactive Reference'));
       return wrap;
     }
 
-    function renderQuestionList(items, storageMap, prefix, qLabel) {
+    function renderQuestionList(items, qLabel) {
       const frag = document.createDocumentFragment();
       items.forEach((q, qi) => {
-        const key = `${prefix}:${qi}`;
+        const diff = q.difficulty || (qi === 0 ? 'Easy' : 'Medium');
         const box = el('div', 'q');
         box.append(
-          el('div', 'qn', `${qLabel} ${qi + 1}`),
+          el('div', 'q-head-row', [
+            el('span', 'qn', `${qLabel} ${qi + 1}`),
+            el('span', `diff-badge diff-${diff.toLowerCase()}`, diff),
+          ]),
           el('div', 'qt', [renderRichText(q.q)])
         );
+
         const opts = el('div', 'opts');
         const fb = el('div', 'fb');
-        if (storageMap[key]) {
+        fb.setAttribute('role', 'status');
+
+        const explainBtn = el('button', 'btn ghost small explain-btn', 'Explain it to me');
+        explainBtn.type = 'button';
+        explainBtn.onclick = () => {
           fb.className = 'fb show good';
-          fb.textContent = `✓ ${q.why}`;
-        }
-        q.options.forEach((optText, oi) => {
-          const btn = el('button', 'opt', [renderRichText(optText)]);
+          fb.replaceChildren(document.createTextNode(`Explanation: ${q.why}`));
+        };
+
+        const order = shuffleOrder(q.options.length);
+        order.forEach(origIdx => {
+          const btn = el('button', 'opt', [renderRichText(q.options[origIdx])]);
           btn.type = 'button';
-          if (storageMap[key] && oi === q.answer) btn.classList.add('right');
           btn.onclick = () => {
             opts.querySelectorAll('.opt').forEach(b => b.classList.remove('right', 'wrong'));
-            if (oi === q.answer) {
+            if (origIdx === q.answer) {
               btn.classList.add('right');
               fb.className = 'fb show good';
               fb.textContent = `✓ Correct! ${q.why}`;
-              storageMap[key] = true;
-              saveProgress(prog);
-              refreshScorebar();
             } else {
               btn.classList.add('wrong');
               fb.className = 'fb show bad';
-              fb.textContent = `✗ Not quite. ${q.hint || 'Check the explanation and syntax above, then try again.'}`;
+              const specific = q.hintByOption && q.hintByOption[origIdx];
+              fb.textContent = `✗ ${specific || q.hint || 'Not quite — try another option or review the reading above.'}`;
             }
           };
           opts.append(btn);
         });
-        box.append(opts, fb);
+        box.append(opts, el('div', 'q-foot', [explainBtn]), fb);
         frag.append(box);
       });
       return frag;
-    }
-
-    let scorebarEl = null;
-    function refreshScorebar() {
-      if (!scorebarEl) return;
-      const u = findUnit(state.tab);
-      const l = u && u.lessons[state.lessonIdx];
-      if (!l) return;
-      const sc = computeLessonScore(l);
-      scorebarEl.querySelector('.sc-val').textContent = `${sc.right} / ${sc.total}`;
     }
 
     function buildSyntaxBlock(code) {
@@ -645,21 +713,39 @@
 
     function renderTopicBlock(unit, lesson, tp, idx) {
       const topicKey = `${lesson.id}:${idx}`;
-      if (!prog.topicsDone[topicKey]) {
-        prog.topicsDone[topicKey] = true;
-        saveProgress(prog);
-      }
-
       const sec = el('section', 'block');
       sec.id = `topic-${idx}`;
+
+      const badges = [el('div', 'kicker', `UNIT ${unit.number} · LESSON ${lesson.lessonNumber} · TOPIC ${idx + 1} OF ${lesson.topics.length}`)];
+      if (tp.extra) badges.push(el('span', 'extra-badge', 'Extra Beyond Book'));
+
       sec.append(
-        el('div', 'kicker', `UNIT ${unit.number} · LESSON ${lesson.lessonNumber} · TOPIC ${idx + 1} OF ${lesson.topics.length}`),
-        el('h2', '', tp.title),
-        el('p', '', [renderRichText(tp.explanation)])
+        el('div', 'topic-top-row', badges),
+        el('h2', '', tp.title)
       );
 
+      // Step 1: Read
+      sec.append(el('div', 'step-pill', '1. Read'));
+      sec.append(el('p', '', [renderRichText(tp.explanation)]));
+
+      if (tp.details && tp.details.length) {
+        tp.details.forEach(d => {
+          sec.append(el('div', 'detail-block', [el('h4', '', d.heading), el('p', '', [renderRichText(d.text)])]));
+        });
+      }
+
+      const arExp = buildArabicToggleBlock(tp.explanation_ar, prefs.showArabicAll, 'شرح بالعامية');
+      if (arExp) sec.append(arExp);
+
       if (tp.analogy) {
-        sec.append(el('div', 'note analogy', [el('b', '', '💡 Analogy: '), renderRichText(tp.analogy)]));
+        const anBox = el('div', 'note analogy', [el('b', '', 'Analogy: '), renderRichText(tp.analogy)]);
+        const arAn = buildArabicToggleBlock(tp.analogy_ar, prefs.showArabicAll, 'مثال بالعامية');
+        if (arAn) anBox.append(arAn);
+        sec.append(anBox);
+      }
+
+      if (tp.commonMistake) {
+        sec.append(el('div', 'note mistake', [el('b', '', 'Common Mistake: '), renderRichText(tp.commonMistake)]));
       }
 
       if (tp.points && tp.points.length) {
@@ -667,33 +753,25 @@
           el('div', 'point-card', [el('span', 'point-num', String(pi + 1)), el('span', '', [renderRichText(pt)])])
         ));
         sec.append(cards);
+        const arPts = buildArabicToggleBlock(tp.points_ar, prefs.showArabicAll, 'النقط الأساسية بالعامية');
+        if (arPts) sec.append(arPts);
       }
 
       if (tp.syntax) {
         sec.append(buildSyntaxBlock(tp.syntax));
       }
 
+      // Step 2: See (visual / animation)
       const vis = buildVisualWidget(lesson.id, idx);
-      if (vis) sec.append(vis);
-
-      const GAME_CALLOUTS = {
-        'u9l4:0': ['Practice CSS Selectors in Selector Target Game →', 'activities'],
-        'u10l1:1': ['Practice Flexbox in Flexbox Pond Game →', 'activities'],
-        'u10l2:2': ['Practice CSS Grid in Grid Garden Game →', 'activities'],
-        'u11l2:4': ['Practice JS Loops in Code Bot Maze →', 'activities'],
-        'u12l2:1': ['Practice Responsive Grid in Bootstrap Architect →', 'activities'],
-      };
-      const gc = GAME_CALLOUTS[topicKey];
-      if (gc) {
-        const gBtn = el('button', 'btn small', gc[0]);
-        gBtn.type = 'button';
-        gBtn.onclick = () => navigateTo(gc[1]);
-        sec.append(el('div', 'lesson-game-cta', [
-          el('span', 'small sub', 'Want a hands-on level challenge for this topic?'),
-          gBtn,
-        ]));
+      if (vis) {
+        sec.append(el('div', 'step-pill', '2. See'), vis);
       }
 
+      const videoSlot = buildVideoSlot(tp);
+      if (tp.videoPosition === 'beforeLab') sec.append(videoSlot);
+
+      // Step 3: Try (Live Compiler)
+      sec.append(el('div', 'step-pill', vis ? '3. Try' : '2. Try'));
       const lab = tp.lab || {};
       const exp = el('div', 'exp');
       exp.append(
@@ -706,18 +784,6 @@
         const ul = el('ul', 'tight sub small', lab.tasks.map(t => el('li', '', [renderRichText(t)])));
         exp.append(ul);
       }
-
-      const verifyFn = lab.verify
-        ? (ctx) => {
-            const res = lab.verify(ctx);
-            if (res && res.ok) {
-              prog.labsDone[topicKey] = true;
-              saveProgress(prog);
-              refreshScorebar();
-            }
-            return res;
-          }
-        : null;
 
       const compInst = LiveCompiler.createCompilerUI({
         kicker: lab.kicker || `Live Compiler · Topic ${idx + 1}`,
@@ -733,19 +799,55 @@
         hint: lab.hint || '',
         solution: lab.solution || null,
         checks: lab.checks || [],
-        verify: verifyFn,
+        verify: lab.verify || null,
       });
       state.compInsts.push(compInst);
       exp.append(compInst.el);
       sec.append(exp);
 
+      const GAME_CALLOUTS = {
+        'u9l4:0': ['Practice CSS Selectors in Selector Target Game →', 'activities'],
+        'u10l1:1': ['Practice Flexbox in Flexbox Pond Game →', 'activities'],
+        'u10l2:2': ['Practice CSS Grid in Grid Garden Game →', 'activities'],
+        'u11l2:4': ['Practice JS Loops in Code Bot Maze →', 'activities'],
+        'u12l2:1': ['Practice Responsive Grid in Bootstrap Architect →', 'activities'],
+      };
+      const gc = GAME_CALLOUTS[topicKey];
+      if (gc) {
+        const gBtn = el('button', 'btn small', gc[0]);
+        gBtn.type = 'button';
+        gBtn.onclick = () => navigateTo(gc[1]);
+        sec.append(el('div', 'lesson-game-cta', [
+          el('span', 'small sub', 'Practice this concept in Coding Games:'),
+          gBtn,
+        ]));
+      }
+
+      // Step 4: Test yourself
       const ths = tp.theoryQuestions || [];
       const pqs = tp.practicalQuestions || [];
       if (ths.length || pqs.length) {
+        sec.append(el('div', 'step-pill', vis ? '4. Test Yourself' : '3. Test Yourself'));
         sec.append(el('h3', '', 'Check Your Understanding (Theory & Practical)'));
-        if (ths.length) sec.append(renderQuestionList(ths, prog.theoryDone, `th:${topicKey}`, 'THEORY CHECK'));
-        if (pqs.length) sec.append(renderQuestionList(pqs, prog.labsDone, `pq:${topicKey}`, 'PRACTICAL CHECK'));
+        if (ths.length) sec.append(renderQuestionList(ths, 'THEORY CHECK'));
+        if (pqs.length) sec.append(renderQuestionList(pqs, 'PRACTICAL CHECK'));
       }
+
+      // W3Schools verified external practice link (Unit 9, 10, 11 only — never Bootstrap)
+      const w3Map = {
+        9: 'https://www.w3schools.com/html/html_exercises.asp',
+        10: 'https://www.w3schools.com/css/css_exercises.asp',
+        11: 'https://www.w3schools.com/js/js_exercises.asp',
+      };
+      if (w3Map[unit.number] && idx === lesson.topics.length - 1) {
+        const ext = el('a', 'btn ghost small', `Practice more Unit ${unit.number} exercises on W3Schools ↗`);
+        ext.href = w3Map[unit.number];
+        ext.target = '_blank';
+        ext.rel = 'noopener noreferrer';
+        sec.append(el('div', 'w3-ext-row', ext));
+      }
+
+      if (tp.videoPosition !== 'beforeLab') sec.append(videoSlot);
 
       return sec;
     }
@@ -764,7 +866,6 @@
         el('p', 'lede', lesson.summary),
       ]);
 
-      // Quick inline Topic Switcher bar (complements the Sidebar tree)
       const picker = el('div', 'picker-box');
       picker.append(el('div', 'picker-label', [
         el('span', '', `Lesson ${lesson.lessonNumber} Topics`),
@@ -778,40 +879,30 @@
       tPills.append(allBtn);
 
       lesson.topics.forEach((tp, ti) => {
-        const done = !!prog.topicsDone[`${lesson.id}:${ti}`];
-        const cls = `topic-pill ${state.topicIdx === ti ? 'on' : ''} ${done ? 'done' : ''}`.trim();
-        const b = el('button', cls, `${done ? '✓ ' : ''}${tp.title}`);
+        const cls = `topic-pill ${state.topicIdx === ti ? 'on' : ''}`.trim();
+        const b = el('button', cls, tp.title);
         b.type = 'button';
         b.onclick = () => navigateTo(unit.id, state.lessonIdx, ti);
         tPills.append(b);
       });
       picker.append(tPills);
 
-      const sc = computeLessonScore(lesson);
-      const resetLessonBtn = el('button', 'scorebar-reset', '↺ Reset Lesson Score');
-      resetLessonBtn.type = 'button';
-      resetLessonBtn.onclick = () => {
-        lesson.topics.forEach((_, ti) => {
-          delete prog.labsDone[`${lesson.id}:${ti}`];
-          Object.keys(prog.theoryDone).forEach(k => { if (k.startsWith(`th:${lesson.id}:${ti}:`)) delete prog.theoryDone[k]; });
-          Object.keys(prog.labsDone).forEach(k => { if (k.startsWith(`pq:${lesson.id}:${ti}:`)) delete prog.labsDone[k]; });
-        });
-        saveProgress(prog);
-        render();
-      };
-
-      scorebarEl = el('div', 'scorebar', [
-        el('div', 'scorebar-left', [
-          el('span', 'sub small', `Lesson ${lesson.lessonNumber} Mastery:`),
-          el('b', 'sc-val', `${sc.right} / ${sc.total}`),
-          el('span', 'sub small', 'checks & labs passed'),
-        ]),
-        resetLessonBtn,
-      ]);
-
-      wrap.append(hero, picker, scorebarEl);
+      wrap.append(hero, picker);
 
       if (state.topicIdx === 'all') {
+        const jump = el('div', 'jump-index', [
+          el('b', 'small', 'Quick Topic Index: '),
+          ...lesson.topics.map((tp, ti) => {
+            const a = el('a', 'jump-link', tp.title);
+            a.href = `#topic-${ti}`;
+            a.onclick = (e) => {
+              e.preventDefault();
+              document.getElementById(`topic-${ti}`)?.scrollIntoView({ behavior: 'smooth' });
+            };
+            return a;
+          }),
+        ]);
+        wrap.append(jump);
         lesson.topics.forEach((tp, ti) => {
           wrap.append(renderTopicBlock(unit, lesson, tp, ti));
         });
@@ -877,6 +968,7 @@
       const search = document.createElement('input');
       search.className = 'search';
       search.type = 'search';
+      search.setAttribute('aria-label', 'Search glossary terms');
       search.placeholder = 'Search the glossary… e.g. flexbox, DOM, box-sizing, modal';
 
       const cats = ['All', 'HTML5', 'CSS3 & Layout', 'JavaScript & DOM', 'Bootstrap 5'];
@@ -909,7 +1001,6 @@
 
     function render() {
       destroyCompilers();
-      scorebarEl = null;
 
       const shell = el('div', 'shell');
       if (state.tab.startsWith('unit')) {
