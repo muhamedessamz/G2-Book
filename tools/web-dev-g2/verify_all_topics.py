@@ -232,7 +232,7 @@ with sync_playwright() as p:
     page.locator("input[aria-label='Search Bootstrap 5 docs']").fill("carousel")
     assert page.locator(".bs-doc-card").count() == 1
 
-    # Verify Arabic toggle (EN | عربي) across all 4 units
+    # Verify Arabic toggle & Official Textbook Theory drawer across all 4 units
     for ar_url in [
         "http://localhost:8765/web-dev-g2/#unit9/u9l1/0",
         "http://localhost:8765/web-dev-g2/#unit10/u10l1/0",
@@ -241,10 +241,17 @@ with sync_playwright() as p:
     ]:
         page.goto(ar_url, wait_until="domcontentloaded")
         page.wait_for_timeout(120)
-        assert page.locator(".ar-tgl").count() >= 2, f"Missing Arabic toggles at {ar_url}"
-        page.locator(".ar-tgl").first.click()
+        assert page.locator(".book-theory-tgl").is_visible(), f"Missing Textbook Theory drawer at {ar_url}"
+        page.locator(".book-theory-tgl").click()
         page.wait_for_timeout(80)
-        assert page.locator('.ar-box[dir="rtl"]:visible').first.is_visible(), f"RTL Arabic box did not expand at {ar_url}"
+        assert page.locator(".book-theory-body").is_visible(), f"Textbook Theory body did not open at {ar_url}"
+        page.locator(".bt-ar-wrap .ar-tgl").click()
+        page.wait_for_timeout(60)
+        assert page.locator('.bt-ar-wrap .ar-box[dir="rtl"]:visible').is_visible(), f"Textbook Theory Arabic toggle failed at {ar_url}"
+        assert page.locator(".ar-tgl").count() >= 3, f"Missing Arabic toggles at {ar_url}"
+        page.locator("section.block .ar-tgl").first.click()
+        page.wait_for_timeout(80)
+        assert page.locator('section.block .ar-box[dir="rtl"]:visible').first.is_visible(), f"RTL Arabic box did not expand at {ar_url}"
 
     # Verify visual lab widgets render & respond across all 4 units
     for v_url, btn_label in [

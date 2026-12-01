@@ -1042,6 +1042,53 @@
 
       wrap.append(hero, picker);
 
+      const bt = window.BOOK_THEORY && window.BOOK_THEORY[lesson.id];
+      if (bt && bt.sections && bt.sections.length) {
+        let openTheory = false;
+        const btCard = el('section', 'book-theory-card');
+        const btBtn = el('button', 'book-theory-tgl', [
+          el('span', 'bt-tgl-l', [
+            el('span', 'bt-pill', 'TEXTBOOK THEORY'),
+            el('b', '', `Official Student Guide — Lesson ${lesson.lessonNumber} (${bt.pages})`),
+          ]),
+          el('span', 'bt-chev', 'Show ▾'),
+        ]);
+        btBtn.type = 'button';
+        btBtn.setAttribute('aria-expanded', 'false');
+
+        const btBody = el('div', 'book-theory-body');
+        btBody.hidden = true;
+
+        const secsWrap = el('div', 'bt-sections');
+        bt.sections.forEach(s => {
+          const secEl = el('div', 'bt-sec');
+          if (s.heading) secEl.append(el('h4', 'bt-sec-h', s.heading));
+          (s.blocks || []).forEach(b => {
+            if (b.type === 'p') {
+              secEl.append(el('p', 'bt-sec-p', [renderRichText(b.text)]));
+            } else if (b.type === 'ul') {
+              secEl.append(el('ul', 'tight bt-sec-ul', (b.items || []).map(it => el('li', '', [renderRichText(it)]))));
+            }
+          });
+          secsWrap.append(secEl);
+        });
+
+        btBody.append(secsWrap);
+        const btAr = buildArabicToggleBlock(bt.arabic, false, 'شرح النظري بالعربي');
+        if (btAr) btBody.append(el('div', 'bt-ar-wrap', btAr));
+
+        btBtn.onclick = () => {
+          openTheory = !openTheory;
+          btBody.hidden = !openTheory;
+          btBtn.setAttribute('aria-expanded', String(openTheory));
+          btBtn.querySelector('.bt-chev').textContent = openTheory ? 'Hide ▴' : 'Show ▾';
+          btCard.classList.toggle('open', openTheory);
+        };
+
+        btCard.append(btBtn, btBody);
+        wrap.append(btCard);
+      }
+
       if (state.topicIdx === 'all') {
         const jump = el('div', 'jump-index', [
           el('b', 'small', 'Quick Topic Index: '),
