@@ -2549,3 +2549,19 @@ html[data-theme="dark"] .book-theory-tgl {
   background: var(--card2);
   color: var(--ink);
 }
+
+/* ---------- Multi-Instructor Video Walkthrough ---------- */
+.vid-head h3 { margin: 2px 0 8px; }
+.vid-tabs { margin: 4px 0 10px; }
+.vid-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.vid-title {
+  font-weight: 600;
+  color: var(--sub);
+}

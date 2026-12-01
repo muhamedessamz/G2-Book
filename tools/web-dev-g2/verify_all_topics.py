@@ -252,6 +252,13 @@ with sync_playwright() as p:
         page.locator("section.block .ar-tgl").first.click()
         page.wait_for_timeout(80)
         assert page.locator('section.block .ar-box[dir="rtl"]:visible').first.is_visible(), f"RTL Arabic box did not expand at {ar_url}"
+        if "unit12" not in ar_url:
+            assert page.locator("section.video-slot iframe").is_visible(), f"Expected embedded YouTube video at {ar_url}"
+            if page.locator(".vid-tabs button").count() >= 2:
+                first_id = page.locator("section.video-slot").get_attribute("data-video-id")
+                page.locator(".vid-tabs button").nth(1).click()
+                second_id = page.locator("section.video-slot").get_attribute("data-video-id")
+                assert first_id and second_id and first_id != second_id, f"Video instructor switcher failed at {ar_url}"
 
     # Verify visual lab widgets render & respond across all 4 units
     for v_url, btn_label in [

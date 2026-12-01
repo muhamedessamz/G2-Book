@@ -184,27 +184,70 @@
     return wrap;
   }
 
-  function buildVideoSlot(tp) {
-    const id = tp.youtubeId ? String(tp.youtubeId).trim() : '';
+  function buildVideoSlot(tp, topicKey) {
+    const mapped = (window.TOPIC_VIDEOS && topicKey && window.TOPIC_VIDEOS[topicKey]) || [];
+    const customId = tp.youtubeId ? String(tp.youtubeId).trim() : '';
+    const list = [];
+    if (customId) list.push({ instructor: 'Lesson Video', id: customId, title: tp.title });
+    mapped.forEach(v => {
+      if (v && v.id && !list.some(x => x.id === v.id)) list.push(v);
+    });
+
     const slot = el('section', 'video-slot');
-    slot.dataset.videoId = id;
-    if (!id) {
+    slot.dataset.videoId = list[0] ? list[0].id : '';
+    if (!list.length) {
       slot.hidden = true;
       return slot;
     }
-    slot.append(
-      el('div', 'kicker', 'VIDEO WALKTHROUGH'),
-      el('h3', '', `Video: ${tp.title}`)
-    );
+
+    let curIdx = 0;
+    const headRow = el('div', 'vid-head', [
+      el('div', '', [
+        el('div', 'kicker', 'VIDEO EXPLANATION · ARABIC'),
+        el('h3', '', `Watch: ${tp.title}`),
+      ]),
+    ]);
+
+    const titleEl = el('div', 'vid-title sub small');
+    const ytLink = el('a', 'btn ghost small', 'Watch on YouTube ↗');
+    ytLink.target = '_blank';
+    ytLink.rel = 'noopener noreferrer';
+
     const frameWrap = el('div', 'video-16x9');
     const ifr = document.createElement('iframe');
-    ifr.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`;
-    ifr.title = `Video lesson: ${tp.title}`;
     ifr.loading = 'lazy';
-    ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+    ifr.referrerPolicy = 'strict-origin-when-cross-origin';
+    ifr.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
     ifr.allowFullscreen = true;
     frameWrap.append(ifr);
-    slot.append(frameWrap);
+
+    const tabsWrap = el('div', 'seg seg-compact vid-tabs');
+    const tabBtns = [];
+
+    function selectVideo(i) {
+      curIdx = i;
+      const v = list[curIdx];
+      slot.dataset.videoId = v.id;
+      ifr.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?rel=0`;
+      ifr.title = `${v.instructor}: ${v.title}`;
+      titleEl.textContent = `${v.instructor} — ${v.title}`;
+      ytLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
+      tabBtns.forEach((b, bi) => b.classList.toggle('on', bi === curIdx));
+    }
+
+    if (list.length > 1) {
+      list.forEach((v, i) => {
+        const b = el('button', i === 0 ? 'on' : '', v.instructor);
+        b.type = 'button';
+        b.onclick = () => selectVideo(i);
+        tabBtns.push(b);
+        tabsWrap.append(b);
+      });
+    }
+
+    selectVideo(0);
+    const metaBar = el('div', 'vid-meta-bar', [titleEl, ytLink]);
+    slot.append(headRow, list.length > 1 ? tabsWrap : null, metaBar, frameWrap);
     return slot;
   }
 
@@ -908,7 +951,7 @@
         sec.append(el('div', 'step-pill', '2. See'), vis);
       }
 
-      const videoSlot = buildVideoSlot(tp);
+      const videoSlot = buildVideoSlot(tp, topicKey);
       if (tp.videoPosition === 'beforeLab') sec.append(videoSlot);
 
       // Step 3: Try (Live Compiler)
