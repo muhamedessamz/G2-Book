@@ -78,6 +78,7 @@ with sync_playwright() as p:
             "http://localhost:8765/web-dev-g2/#exams",
             "http://localhost:8765/web-dev-g2/#activities",
             "http://localhost:8765/web-dev-g2/#extensions",
+            "http://localhost:8765/web-dev-g2/#bootstrap",
             "http://localhost:8765/web-dev-g2/#glossary",
             "http://localhost:8765/web-dev-g2/playground.html",
         ]:
@@ -219,6 +220,17 @@ with sync_playwright() as p:
     assert page.locator(".ext-card").count() == 2
     page.get_by_role("button", name="ul>li*3", exact=True).click()
     assert "<ul>" in page.locator(".vis-code-live").first.inner_text()
+
+    # Verify Bootstrap 5 Official Docs Cheat Sheet (#bootstrap)
+    page.goto("http://localhost:8765/web-dev-g2/#bootstrap", wait_until="domcontentloaded")
+    page.wait_for_timeout(200)
+    assert page.locator(".bs-doc-card").count() == 16, f"Expected 16 Bootstrap doc sections, got {page.locator('.bs-doc-card').count()}"
+    assert page.locator(".bs-doc-iframe").count() == 15, "Expected 15 live Bootstrap preview iframes"
+    page.get_by_role("button", name="JS Plugins & Data API (3)").click()
+    assert page.locator(".bs-doc-card").count() == 3
+    page.get_by_role("button", name="All (16)").click()
+    page.locator("input[aria-label='Search Bootstrap 5 docs']").fill("carousel")
+    assert page.locator(".bs-doc-card").count() == 1
 
     # Verify Arabic toggle (EN | عربي) across all 4 units
     for ar_url in [

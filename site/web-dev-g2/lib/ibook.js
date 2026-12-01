@@ -241,7 +241,7 @@
     }
 
     function syncHash() {
-      if (['overview', 'glossary', 'activities', 'extensions', 'training', 'exams'].includes(state.tab)) {
+      if (['overview', 'glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap'].includes(state.tab)) {
         history.replaceState(null, '', `#${state.tab}`);
       } else {
         const u = findUnit(state.tab);
@@ -259,7 +259,7 @@
     function readHash() {
       const h = (location.hash || '').replace(/^#/, '');
       if (!h || h === 'overview') { state.tab = 'overview'; return; }
-      if (['glossary', 'activities', 'extensions', 'training', 'exams'].includes(h)) { state.tab = h; return; }
+      if (['glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap'].includes(h)) { state.tab = h; return; }
       const [uid, lid, tidx] = h.split('/');
       const u = findUnit(uid);
       if (!u) { state.tab = 'overview'; return; }
@@ -498,6 +498,9 @@
         }
 
         const refRows = [];
+        if (!q || 'bootstrap 5 docs official reference grid modal accordion carousel navbar forms'.includes(q)) {
+          refRows.push(makeNavRow('bootstrap', 'Bootstrap 5 Docs', '16 docs', 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'));
+        }
         if (!q || 'extensions vscode emmet live server prettier ui kit components'.includes(q)) {
           refRows.push(makeNavRow('extensions', 'VS Code & UI Kit', '10 tools', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'));
         }
@@ -550,6 +553,8 @@
         crumbText = 'Coding Games & Activities';
       } else if (state.tab === 'extensions') {
         crumbText = 'Useful VS Code Extensions & Emmet';
+      } else if (state.tab === 'bootstrap') {
+        crumbText = 'Bootstrap 5 Official Docs Cheat Sheet (v5.3.3)';
       } else if (state.tab.startsWith('unit')) {
         const u = findUnit(state.tab);
         const l = u && u.lessons[state.lessonIdx];
@@ -1000,10 +1005,18 @@
       const wrap = el('div', 'wrap');
       wrap.dataset.unit = String(unit.number);
 
+      const bsRefBtn = unit.number === 12 ? el('button', 'btn ghost small', 'Open Bootstrap 5.3 Official Reference →') : null;
+      if (bsRefBtn) {
+        bsRefBtn.type = 'button';
+        bsRefBtn.style.marginTop = '8px';
+        bsRefBtn.onclick = () => navigateTo('bootstrap');
+      }
+
       const hero = el('div', 'hero', [
         el('div', 'eyebrow', `UNIT ${unit.number} · ${unit.title}`),
         el('h1', '', `Lesson ${lesson.lessonNumber}: ${lesson.title}`),
         el('p', 'lede', lesson.summary),
+        bsRefBtn,
       ]);
 
       const picker = el('div', 'picker-box');
@@ -1162,6 +1175,7 @@
       else if (state.tab === 'exams' && window.AssessmentsModule) page = window.AssessmentsModule.renderExamsAndDebugPage(state.compInsts);
       else if (state.tab === 'activities' && window.InteractiveActivities) page = window.InteractiveActivities.renderActivitiesPage(navigateTo);
       else if (state.tab === 'extensions' && window.InteractiveActivities) page = window.InteractiveActivities.renderExtensionsPage();
+      else if (state.tab === 'bootstrap' && window.BootstrapDocsModule) page = window.BootstrapDocsModule.renderBootstrapDocsPage();
       else if (state.tab.startsWith('unit')) page = renderUnitPage();
       else page = renderOverview();
 

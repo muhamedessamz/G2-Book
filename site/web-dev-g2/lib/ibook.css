@@ -2405,3 +2405,45 @@ html[data-theme="dark"] .seg.seg-tabs button.on { background: var(--card); color
 .fill-inp.right { border-color: var(--green); background: var(--green-bg); }
 .fill-inp.wrong { border-color: var(--red); background: var(--red-bg); }
 .fill-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- Official Bootstrap 5.3 Docs Cheat Sheet ---------- */
+.bs-docs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
+.bs-doc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bs-doc-head h2 {
+  margin: 2px 0 8px;
+  font-size: 19px;
+}
+.bs-doc-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bs-doc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.bs-doc-prev-wrap {
+  border: 1px solid var(--line2);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+  margin-bottom: 10px;
+}
+.bs-doc-iframe {
+  width: 100%;
+  border: 0;
+  display: block;
+}

@@ -247,7 +247,9 @@ PRESETS.forEach((p, idx) => {
   presetsEl.append(btn);
 });
 
-loadPreset(0);
+const qp = new URLSearchParams(location.search).get('preset');
+const startIdx = qp !== null && Number.isInteger(+qp) && PRESETS[+qp] ? +qp : 0;
+loadPreset(startIdx);
 </script>
 </body>
 </html>
