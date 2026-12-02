@@ -482,45 +482,318 @@
     return card;
   }
 
+  // ==================== P4.1: HTML5 & CSS STRUCTURE CODER (WRITE CODE) ====================
+  function renderOrderBuilder() {
+    const PUZZLES = [
+      {
+        title: 'Level 1: HTML5 Document Skeleton',
+        prompt: 'Write a valid HTML5 document containing `<!DOCTYPE html>`, `<html>`, `<head>` with `<title>`, and `<body>` with an `<h1>` heading.',
+        hint: 'Include <!DOCTYPE html>, <html>, <head><title>My Page</title></head>, and <body><h1>Hello World</h1></body>.',
+        prefill: '<!DOCTYPE html>\n<html lang="en">\n  <!-- Add <head> with <title> and <body> with <h1> -->\n</html>',
+        solution: '<!DOCTYPE html>\n<html lang="en">\n  <head><title>My Page</title></head>\n  <body><h1>Hello World</h1></body>\n</html>',
+        check: (raw) => {
+          const s = raw.replace(/<!--[\s\S]*?-->/g, '');
+          return /<!doctype\s+html>/i.test(s) && /<html[\s>]/i.test(s) && /<head>[\s\S]*?<title>[\s\S]+?<\/title>[\s\S]*?<\/head>/i.test(s) && /<body>[\s\S]*?<h1>[\s\S]+?<\/h1>[\s\S]*?<\/body>/i.test(s);
+        },
+        preview: (raw) => {
+          const m = raw.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+          return m ? m[1] : raw.replace(/<!doctype[^>]*>|<\/?(html|head|title|body)[^>]*>/gi, '');
+        },
+      },
+      {
+        title: 'Level 2: Semantic HTML5 Page Landmarks',
+        prompt: 'Write semantic HTML5 landmarks in order: `<header>`, `<nav>` with an `<a>`, `<main>` with `<article>`, and `<footer>`.',
+        hint: 'Write <header>...</header>, <nav><a href="#">Home</a></nav>, <main><article>...</article></main>, and <footer>...</footer>.',
+        prefill: '<header>WE Grade 2</header>\n<!-- Add <nav> with <a>, <main> with <article>, and <footer> -->',
+        solution: '<header>WE Grade 2</header>\n<nav><a href="#home">Home</a></nav>\n<main><article>Lesson Content</article></main>\n<footer>© 2026 WE Grade 2</footer>',
+        check: (raw) => {
+          const s = raw.replace(/<!--[\s\S]*?-->/g, '');
+          const h = s.search(/<header[\s>]/i);
+          const n = s.search(/<nav[\s>]/i);
+          const m = s.search(/<main[\s>]/i);
+          const f = s.search(/<footer[\s>]/i);
+          return h >= 0 && n > h && m > n && f > m && /<a[\s>]/i.test(s) && /<article[\s>]/i.test(s);
+        },
+        preview: (raw) => raw,
+      },
+      {
+        title: 'Level 3: Flexbox Centered Card CSS',
+        prompt: 'Write a CSS rule for `.card-row` using `display: flex;`, `justify-content: center;`, and `align-items: center;`.',
+        hint: '.card-row { display: flex; justify-content: center; align-items: center; }',
+        prefill: '.card-row {\n  /* Center items along both Flexbox axes */\n}',
+        solution: '.card-row {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n}',
+        isCss: true,
+        check: (raw) => {
+          const s = raw.replace(/\/\*[\s\S]*?\*\//g, '');
+          return /\.card-row\s*\{[\s\S]*display\s*:\s*flex/i.test(s) && /justify-content\s*:\s*center/i.test(s) && /align-items\s*:\s*center/i.test(s);
+        },
+      },
+    ];
+    let pIdx = 0;
+    const card = el('div', 'act-card');
+
+    function draw() {
+      const puz = PUZZLES[pIdx];
+      card.replaceChildren();
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'STRUCTURE CODER · WRITE HTML5 & CSS (U9–10)'),
+          el('h2', '', puz.title),
+          el('p', 'sub small', puz.prompt),
+        ]),
+        el('div', 'act-lvl-pills', PUZZLES.map((p, i) => {
+          const b = el('button', `act-lvl-btn ${i === pIdx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.title = p.title;
+          b.onclick = () => { pIdx = i; draw(); };
+          return b;
+        })),
+      ]);
+
+      const editorCard = el('div', 'gg-editor');
+      const ta = document.createElement('textarea');
+      ta.className = 'gg-input mono';
+      ta.rows = 6;
+      ta.spellcheck = false;
+      ta.value = puz.prefill;
+      ta.setAttribute('aria-label', 'Structure Coder input');
+
+      const status = el('div', 'vis-status', 'Write the required HTML5 / CSS structure above.');
+      status.setAttribute('role', 'status');
+
+      const hintBtn = el('button', 'btn ghost', '💡 Hint');
+      hintBtn.type = 'button';
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      const nextBtn = el('button', 'btn', pIdx < PUZZLES.length - 1 ? 'Next Level →' : '↺ Level 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { pIdx = pIdx < PUZZLES.length - 1 ? pIdx + 1 : 0; draw(); };
+
+      editorCard.append(el('div', 'picker-label', puz.isCss ? 'Write CSS Code' : 'Write HTML5 Code'), ta, status, el('div', 'act-btn-row', [hintBtn, solBtn, nextBtn]));
+
+      const previewStage = el('div', 'vis-stage');
+      const liveBox = el('div', 'eye-ruler');
+      liveBox.style.minHeight = '130px';
+      const styleEl = document.createElement('style');
+      previewStage.append(el('div', 'picker-label', 'Live Rendered Preview'), styleEl, liveBox);
+
+      function evaluate() {
+        const raw = ta.value;
+        if (puz.isCss) {
+          styleEl.textContent = raw.replace(/(^|\n)\s*(\.card-row)/g, '$1.ord-scope $2');
+          liveBox.innerHTML = '<div class="ord-scope"><div class="card-row" style="min-height:110px;background:#f1f5f9;border-radius:8px;padding:8px;"><span style="background:#04AA6D;color:#fff;padding:8px 14px;border-radius:8px;font-weight:700;">Centered Card</span></div></div>';
+        } else {
+          styleEl.textContent = '.ord-html header,.ord-html nav,.ord-html main,.ord-html article,.ord-html footer{padding:6px 10px;margin:4px 0;border-radius:6px;border:1px solid #cbd5e1;font-size:13px}.ord-html header{background:#eff6ff}.ord-html nav{background:#ecfdf5}.ord-html main{background:#f8fafc}.ord-html footer{background:#f1f5f9}';
+          const safe = (puz.preview(raw) || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+          liveBox.innerHTML = `<div class="ord-html">${safe}</div>`;
+        }
+        const ok = puz.check(raw);
+        if (ok) {
+          status.className = 'vis-status on';
+          status.textContent = '✓ Valid Structure! Your code passed all checks.';
+        } else {
+          status.className = 'vis-status';
+          status.textContent = 'Keep typing your code until all required tags/properties are in place.';
+        }
+      }
+
+      ta.addEventListener('input', evaluate);
+      hintBtn.onclick = () => { status.className = 'vis-status warn'; status.textContent = `💡 Hint: ${puz.hint}`; };
+      solBtn.onclick = () => { ta.value = puz.solution; evaluate(); };
+
+      card.append(header, el('div', 'act-split', [editorCard, previewStage]));
+      evaluate();
+    }
+
+    draw();
+    return card;
+  }
+
+  // ==================== P4.3: STYLE IT LIVE (BEFORE / AFTER CSS CODING CHALLENGE) ====================
+  function renderBeforeAfterCss() {
+    const DEMOS = [
+      {
+        id: 'ba1',
+        title: 'Level 1: Style a Raw HTML Card',
+        prompt: 'Write CSS for `.ba-card` so it has `padding: 18px`, `border-radius: 12px`, `border: 1px solid #cbd5e1`, and a `#ffffff` background — then slide the wipe bar to compare with the Target!',
+        hint: '.ba-card { background: #ffffff; padding: 18px; border-radius: 12px; border: 1px solid #cbd5e1; box-shadow: 0 8px 20px rgba(15,23,42,.08); }',
+        targetCss: '.ba-t1 .ba-card{background:#ffffff;color:#0f172a;padding:18px;border-radius:12px;border:1px solid #cbd5e1;box-shadow:0 8px 20px rgba(15,23,42,.08);font-family:sans-serif}.ba-t1 .ba-card h3{margin:0 0 6px;color:#0062c4}.ba-t1 .ba-card p{margin:0 0 12px;color:#475569;line-height:1.5}.ba-t1 .ba-card a{display:inline-block;padding:8px 14px;background:#047857;color:#fff;border-radius:8px;text-decoration:none;font-weight:700}',
+        html: '<div class="ba-card"><h3>WE Grade 2 Portal</h3><p>Clean spacing, contrast, and hierarchy turn plain HTML into a readable UI card.</p><a href="javascript:void(0)">Open Lesson</a></div>',
+        prefill: '.ba-card {\n  /* Add background: #ffffff; padding: 18px; border-radius: 12px; border: 1px solid #cbd5e1; */\n}',
+        solution: '.ba-card {\n  background: #ffffff;\n  color: #0f172a;\n  padding: 18px;\n  border-radius: 12px;\n  border: 1px solid #cbd5e1;\n  box-shadow: 0 8px 20px rgba(15,23,42,.08);\n}\n.ba-card a {\n  display: inline-block;\n  padding: 8px 14px;\n  background: #047857;\n  color: #fff;\n  border-radius: 8px;\n  text-decoration: none;\n}',
+        check: (cs) => parseFloat(cs.paddingTop) >= 14 && parseFloat(cs.borderTopLeftRadius) >= 10 && parseFloat(cs.borderTopWidth) >= 1,
+      },
+      {
+        id: 'ba2',
+        title: 'Level 2: Turn Stacked Divs into a Flexbox Navbar',
+        prompt: 'Write CSS for `.ba-nav` and `.ba-links` using `display: flex;`, `justify-content: space-between;`, `align-items: center;`, and dark background `#0f172a`.',
+        hint: '.ba-nav { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0f172a; color: #f8fafc; border-radius: 10px; } .ba-links { display: flex; gap: 12px; }',
+        targetCss: '.ba-t2 .ba-nav{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;background:#0f172a;color:#f8fafc;border-radius:10px;font-family:sans-serif}.ba-t2 .ba-links{display:flex;gap:12px}.ba-t2 .ba-nav a{color:#93c5fd;text-decoration:none;font-weight:600}',
+        html: '<div class="ba-nav"><b>WebDev G2</b><div class="ba-links"><a href="javascript:void(0)">HTML</a><a href="javascript:void(0)">CSS</a><a href="javascript:void(0)">JS</a></div></div>',
+        prefill: '.ba-nav {\n  /* Add display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #fff; padding: 12px 16px; */\n}\n.ba-links {\n  /* Add display: flex; gap: 12px; */\n}',
+        solution: '.ba-nav {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  padding: 12px 16px;\n  background: #0f172a;\n  color: #f8fafc;\n  border-radius: 10px;\n}\n.ba-links {\n  display: flex;\n  gap: 12px;\n}\n.ba-nav a {\n  color: #93c5fd;\n  text-decoration: none;\n}',
+        check: (cs, linksCs) => cs.display === 'flex' && cs.justifyContent === 'space-between' && linksCs && linksCs.display === 'flex',
+      },
+    ];
+    let dIdx = 0;
+    let pct = 50;
+    const card = el('div', 'act-card');
+
+    function draw() {
+      const demo = DEMOS[dIdx];
+      card.replaceChildren();
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'STYLE IT LIVE · WRITE CSS & COMPARE (U9–10)'),
+          el('h2', '', demo.title),
+          el('p', 'sub small', demo.prompt),
+        ]),
+        el('div', 'act-lvl-pills', DEMOS.map((d, i) => {
+          const b = el('button', `act-lvl-btn ${i === dIdx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.onclick = () => { dIdx = i; pct = 50; draw(); };
+          return b;
+        })),
+      ]);
+
+      const editorCard = el('div', 'gg-editor');
+      const ta = document.createElement('textarea');
+      ta.className = 'gg-input mono';
+      ta.rows = 7;
+      ta.spellcheck = false;
+      ta.value = demo.prefill;
+      ta.setAttribute('aria-label', 'Style It Live CSS input');
+
+      const status = el('div', 'vis-status', 'Write CSS above to style the raw HTML, then slide the wipe bar to compare with Target.');
+      status.setAttribute('role', 'status');
+
+      const hintBtn = el('button', 'btn ghost', '💡 Hint');
+      hintBtn.type = 'button';
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      const nextBtn = el('button', 'btn', dIdx < DEMOS.length - 1 ? 'Next Level →' : '↺ Level 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { dIdx = dIdx < DEMOS.length - 1 ? dIdx + 1 : 0; pct = 50; draw(); };
+      editorCard.append(el('div', 'picker-label', 'Write Your CSS'), ta, status, el('div', 'act-btn-row', [hintBtn, solBtn, nextBtn]));
+
+      const stageWrap = el('div', 'vis-stage');
+      const stage = el('div', 'ba-stage');
+      const userStyle = document.createElement('style');
+      const scopeCls = `ba-u${dIdx + 1}`;
+      const targetCls = `ba-t${dIdx + 1}`;
+
+      const userPane = el('div', `ba-pane ba-before ${scopeCls}`);
+      userPane.innerHTML = `<div class="ba-label">Your Live CSS</div><div>${demo.html}</div>`;
+
+      const targetPane = el('div', `ba-pane ba-after ${targetCls}`);
+      targetPane.style.clipPath = `inset(0 0 0 ${pct}%)`;
+      targetPane.innerHTML = `<style>${demo.targetCss}</style><div class="ba-label ba-label-r">Target CSS</div><div>${demo.html}</div>`;
+
+      const divider = el('div', 'ba-divider');
+      divider.style.left = `${pct}%`;
+      stage.append(userStyle, userPane, targetPane, divider);
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '100';
+      slider.value = String(pct);
+      slider.className = 'ba-range';
+      slider.setAttribute('aria-label', 'Compare your CSS with target CSS');
+      slider.oninput = () => {
+        pct = Number(slider.value);
+        targetPane.style.clipPath = `inset(0 0 0 ${pct}%)`;
+        divider.style.left = `${pct}%`;
+      };
+
+      stageWrap.append(el('div', 'small sub', 'Left = Your CSS | Slide to inspect against Target CSS on right'), stage, slider);
+
+      function evaluate() {
+        userStyle.textContent = ta.value.replace(/(^|\n)\s*(\.[a-zA-Z0-9_-]+)/g, `$1.${scopeCls} $2`);
+        requestAnimationFrame(() => {
+          const probe = userPane.querySelector('.ba-card, .ba-nav');
+          const links = userPane.querySelector('.ba-links');
+          const ok = probe && demo.check(getComputedStyle(probe), links ? getComputedStyle(links) : null);
+          if (ok) {
+            status.className = 'vis-status on';
+            status.textContent = '✓ Styled! Slide the divider across to compare your CSS with the Target.';
+          } else {
+            status.className = 'vis-status';
+            status.textContent = 'Keep writing CSS rules until your live component matches the Target.';
+          }
+        });
+      }
+
+      ta.addEventListener('input', evaluate);
+      hintBtn.onclick = () => { status.className = 'vis-status warn'; status.textContent = `💡 Hint: ${demo.hint}`; };
+      solBtn.onclick = () => { ta.value = demo.solution; evaluate(); };
+
+      card.append(header, el('div', 'act-split', [editorCard, stageWrap]));
+      evaluate();
+    }
+
+    draw();
+    return card;
+  }
+
+  const GAME_DEFS = [
+    { key: 'html', name: 'HTML5 Tag Craft', unit: 'U9 L1–2', cat: 'css', desc: 'Write HTML5 lists, forms, tables & attributes', lesson: { unitId: 'unit9', lessonIdx: 0, topicIdx: 3, label: 'Unit 9 · Lesson 1–2 (HTML5 & Forms)' } },
+    { key: 'order', name: 'Structure Coder', unit: 'U9 L1 & L5', cat: 'css', desc: 'Write HTML5 skeleton, semantic tags & flex CSS', lesson: { unitId: 'unit9', lessonIdx: 0, topicIdx: 2, label: 'Unit 9 · Lesson 1 & 5 (Structure & Semantics)' } },
+    { key: 'deck', name: 'CSS Style Builder', unit: 'U9 L3', cat: 'css', desc: 'Write CSS declarations to match target shapes', lesson: { unitId: 'unit9', lessonIdx: 2, topicIdx: 3, label: 'Unit 9 · Lesson 3 (CSS Box Model & Styling)' } },
+    { key: 'eye', name: 'CSS Value Coder', unit: 'U9 L3', cat: 'css', desc: 'Write px, deg, radius & gap CSS to match targets', lesson: { unitId: 'unit9', lessonIdx: 2, topicIdx: 2, label: 'Unit 9 · Lesson 3 (CSS Sizing & Typography)' } },
+    { key: 'beforeafter', name: 'Style It Live', unit: 'U9 L3–4', cat: 'css', desc: 'Write CSS for raw HTML & slide to compare target', lesson: { unitId: 'unit9', lessonIdx: 2, topicIdx: 0, label: 'Unit 9 · Lesson 3 (Styling with CSS)' } },
+    { key: 'sel', name: 'CSS Selectors', unit: 'U9 L4 & U10 L4', cat: 'css', desc: 'Write CSS selectors & combinators to hit targets', lesson: { unitId: 'unit9', lessonIdx: 3, topicIdx: 0, label: 'Unit 9 · Lesson 4 (Classes, IDs & Selectors)' } },
+    { key: 'spec', name: 'Specificity Override', unit: 'U9 L5 & U10 L4', cat: 'css', desc: 'Write stronger CSS selectors to beat rival rules', lesson: { unitId: 'unit9', lessonIdx: 4, topicIdx: 0, label: 'Unit 9 · Lesson 5 (Debugging CSS & Specificity)' } },
+    { key: 'flex', name: 'Flexbox Pond', unit: 'U10 L1', cat: 'css', desc: 'Write Flexbox CSS to align & wrap frogs live', lesson: { unitId: 'unit10', lessonIdx: 0, topicIdx: 1, label: 'Unit 10 · Lesson 1 (Flexbox)' } },
+    { key: 'grid', name: 'Grid Garden', unit: 'U10 L2–3', cat: 'css', desc: 'Write CSS Grid columns, rows & areas to water', lesson: { unitId: 'unit10', lessonIdx: 1, topicIdx: 2, label: 'Unit 10 · Lesson 2–3 (CSS Grid)' } },
+    { key: 'battle', name: 'Shape Battle', unit: 'U10 L4', cat: 'css', desc: 'Write CSS3 gradients, radii & transforms + wipe', lesson: { unitId: 'unit10', lessonIdx: 3, topicIdx: 3, label: 'Unit 10 · Lesson 4 (CSS3 Transforms)' } },
+    { key: 'jslogic', name: 'JS Logic Lab', unit: 'U11 L1–2', cat: 'js', desc: 'Write JS if/else, ternary, switch & functions', lesson: { unitId: 'unit11', lessonIdx: 1, topicIdx: 0, label: 'Unit 11 · Lesson 2 (Conditionals & Functions)' } },
+    { key: 'bot', name: 'JS Code Bot', unit: 'U11 L2', cat: 'js', desc: 'Write JS loops & conditionals to guide the robot', lesson: { unitId: 'unit11', lessonIdx: 1, topicIdx: 4, label: 'Unit 11 · Lesson 2 (JS Loops)' } },
+    { key: 'dom', name: 'DOM Hacker Studio', unit: 'U11 L3–4', cat: 'js', desc: 'Write querySelector, classList & event listeners', lesson: { unitId: 'unit11', lessonIdx: 3, topicIdx: 0, label: 'Unit 11 · Lesson 4 (DOM & Events)' } },
+    { key: 'es6', name: 'ES6 Array Pipeline', unit: 'U11 L5', cat: 'js', desc: 'Write .filter(), .map(), .reduce() & templates', lesson: { unitId: 'unit11', lessonIdx: 4, topicIdx: 2, label: 'Unit 11 · Lesson 5 (ES6 Methods)' } },
+    { key: 'bs', name: 'Bootstrap Grid', unit: 'U12 L2', cat: 'bs', desc: 'Write Bootstrap 12-col responsive grid classes', lesson: { unitId: 'unit12', lessonIdx: 1, topicIdx: 1, label: 'Unit 12 · Lesson 2 (Bootstrap Grid)' } },
+    { key: 'bscomp', name: 'Bootstrap Components', unit: 'U12 L3–4', cat: 'bs', desc: 'Write Bootstrap buttons, alerts, cards & lists', lesson: { unitId: 'unit12', lessonIdx: 2, topicIdx: 3, label: 'Unit 12 · Lesson 3 (Bootstrap Components)' } },
+    { key: 'fix', name: 'Fix the Page', unit: 'U9–12', cat: 'mixed', desc: 'Repair broken CSS layouts & box-sizing bugs', lesson: { unitId: 'unit9', lessonIdx: 4, topicIdx: 0, label: 'Unit 9 · Lesson 5 (Troubleshooting CSS)' } },
+    { key: 'match', name: 'Code-to-UI Studio', unit: 'U9–12', cat: 'mixed', desc: 'Write CSS to recreate live UI target components', lesson: { unitId: 'unit10', lessonIdx: 0, topicIdx: 0, label: 'Unit 10 · CSS3 Layouts' } },
+  ];
+
   function renderActivitiesPage(onNavUnit) {
     const wrap = el('div', 'wrap');
     const ex = window.ExtraActivities || null;
 
+    const returnLoc = window.__returnToLesson || null;
+    window.__returnToLesson = null;
+
     const progressLine = el('div', 'hero-actions');
-    const goGridLesson = el('button', 'btn ghost', 'Study Unit 10 (CSS Grid) →');
-    goGridLesson.type = 'button';
-    goGridLesson.onclick = () => onNavUnit && onNavUnit('unit10', 1, 0);
-    progressLine.append(goGridLesson);
+    if (returnLoc) {
+      const backLessonBtn = el('button', 'btn', `← Back to ${returnLoc.label}`);
+      backLessonBtn.type = 'button';
+      backLessonBtn.onclick = () => onNavUnit && onNavUnit(returnLoc.unitId, returnLoc.lessonIdx, returnLoc.topicIdx);
+      progressLine.append(backLessonBtn);
+    } else {
+      const goGridLesson = el('button', 'btn ghost', 'Study Unit 10 (CSS Grid) →');
+      goGridLesson.type = 'button';
+      goGridLesson.onclick = () => onNavUnit && onNavUnit('unit10', 1, 0);
+      progressLine.append(goGridLesson);
+    }
 
     const hero = el('div', 'hero', [
-      el('div', 'eyebrow', 'INTERACTIVE CHALLENGES · UNITS 9–12'),
-      el('h1', '', 'Coding Games & Activities'),
-      el('p', 'lede', '11 interactive coding challenges covering Units 9–12: CSS Selectors, Grid Garden, Flexbox Pond, Declaration Deck, Shape Battle, Specificity Showdown, Eyeball Estimator, Render Match, Fix the Page, JS Code Bot, and Bootstrap Grids.'),
+      el('div', 'eyebrow', 'INTERACTIVE CODING GAMES · WRITE REAL CODE · UNITS 9–12'),
+      el('h1', '', 'Coding Games & Challenges'),
+      el('p', 'lede', `${GAME_DEFS.length} hands-on coding games where you write real HTML5, CSS3, JavaScript, DOM, ES6, and Bootstrap 5 code to solve every level — directly linked to your textbook lessons.`),
       progressLine,
     ]);
 
     const gamesList = el('div');
-    const GAME_DEFS = [
-      { key: 'sel', name: 'CSS Selectors', unit: 'U9–10', cat: 'css', desc: 'Target DOM elements precisely' },
-      { key: 'grid', name: 'Grid Garden', unit: 'U10', cat: 'css', desc: 'Master CSS Grid columns & rows' },
-      { key: 'flex', name: 'Flexbox Pond', unit: 'U10', cat: 'css', desc: 'Align & wrap flex items live' },
-      { key: 'bot', name: 'JS Code Bot', unit: 'U11', cat: 'js', desc: 'Program maze loops & steps' },
-      { key: 'bs', name: 'Bootstrap Grid', unit: 'U12', cat: 'bs', desc: 'Build 12-col responsive rows' },
-      { key: 'fix', name: 'Fix the Page', unit: 'U9–12', cat: 'mixed', desc: 'Repair broken layout & tags' },
-      { key: 'deck', name: 'Declaration Deck', unit: 'U9–10', cat: 'css', desc: 'Match CSS rules to visuals' },
-      { key: 'battle', name: 'Shape Battle', unit: 'U9–10', cat: 'css', desc: 'Slide & compare CSS targets' },
-      { key: 'spec', name: 'Specificity Showdown', unit: 'U9–10', cat: 'css', desc: 'Predict winning CSS rule' },
-      { key: 'eye', name: 'Eyeball Estimator', unit: 'U9–10', cat: 'css', desc: 'Estimate px, deg & radius' },
-      { key: 'match', name: 'Render Match', unit: 'U9–12', cat: 'mixed', desc: 'Pair code snippets to output' },
-    ];
     const cats = [
-      ['All (11)', 'all'],
-      ['CSS & Layout (7)', 'css'],
-      ['JavaScript (1)', 'js'],
-      ['Bootstrap 5 (1)', 'bs'],
+      [`All (${GAME_DEFS.length})`, 'all'],
+      ['HTML & CSS (10)', 'css'],
+      ['JavaScript & DOM (4)', 'js'],
+      ['Bootstrap 5 (2)', 'bs'],
       ['Mixed Challenges (2)', 'mixed'],
     ];
-    let curFilter = 'all';
+    let curFilter = window.__openGameKey || 'all';
+    window.__openGameKey = null;
     const filterSeg = el('div', 'seg seg-tabs');
     filterSeg.style.marginTop = '16px';
     const hubGrid = el('div', 'games-hub-grid');
@@ -535,30 +808,51 @@
         return curFilter === key;
       };
       const blocks = [];
-      if (show('sel') && ex) blocks.push(el('section', 'block', [ex.renderSelectorGame()]));
-      if (show('grid')) blocks.push(el('section', 'block', [renderGridGarden()]));
-      if (show('flex')) blocks.push(el('section', 'block', [renderFlexboxPond()]));
-      if (show('bot') && ex) blocks.push(el('section', 'block', [ex.renderBotMaze()]));
-      if (show('bs') && ex) blocks.push(el('section', 'block', [ex.renderBootstrapBuilder()]));
-      if (show('fix') && ex && ex.renderFixPageGame) blocks.push(el('section', 'block', [ex.renderFixPageGame()]));
+      if (show('html') && ex && ex.renderHtmlCraftGame) blocks.push(el('section', 'block', [ex.renderHtmlCraftGame()]));
+      if (show('order')) blocks.push(el('section', 'block', [renderOrderBuilder()]));
       if (show('deck') && ex && ex.renderDeclarationDeckGame) blocks.push(el('section', 'block', [ex.renderDeclarationDeckGame()]));
-      if (show('battle') && ex && ex.renderShapeBattleGame) blocks.push(el('section', 'block', [ex.renderShapeBattleGame()]));
-      if (show('spec') && ex && ex.renderSpecificityShowdownGame) blocks.push(el('section', 'block', [ex.renderSpecificityShowdownGame()]));
       if (show('eye') && ex && ex.renderEyeballGame) blocks.push(el('section', 'block', [ex.renderEyeballGame()]));
+      if (show('beforeafter')) blocks.push(el('section', 'block', [renderBeforeAfterCss()]));
+      if (show('sel') && ex) blocks.push(el('section', 'block', [ex.renderSelectorGame()]));
+      if (show('spec') && ex && ex.renderSpecificityShowdownGame) blocks.push(el('section', 'block', [ex.renderSpecificityShowdownGame()]));
+      if (show('flex')) blocks.push(el('section', 'block', [renderFlexboxPond()]));
+      if (show('grid')) blocks.push(el('section', 'block', [renderGridGarden()]));
+      if (show('battle') && ex && ex.renderShapeBattleGame) blocks.push(el('section', 'block', [ex.renderShapeBattleGame()]));
+      if (show('jslogic') && ex && ex.renderJsLogicGame) blocks.push(el('section', 'block', [ex.renderJsLogicGame()]));
+      if (show('bot') && ex) blocks.push(el('section', 'block', [ex.renderBotMaze()]));
+      if (show('dom') && ex && ex.renderDomHackerGame) blocks.push(el('section', 'block', [ex.renderDomHackerGame()]));
+      if (show('es6') && ex && ex.renderEs6PipelineGame) blocks.push(el('section', 'block', [ex.renderEs6PipelineGame()]));
+      if (show('bs') && ex) blocks.push(el('section', 'block', [ex.renderBootstrapBuilder()]));
+      if (show('bscomp') && ex && ex.renderBsComponentGame) blocks.push(el('section', 'block', [ex.renderBsComponentGame()]));
+      if (show('fix') && ex && ex.renderFixPageGame) blocks.push(el('section', 'block', [ex.renderFixPageGame()]));
       if (show('match') && ex && ex.renderMatchGame) blocks.push(el('section', 'block', [ex.renderMatchGame()]));
-      const isSingleGame = GAME_DEFS.some(g => g.key === curFilter);
+      const singleDef = GAME_DEFS.find(g => g.key === curFilter);
+      const isSingleGame = !!singleDef;
       hubGrid.hidden = isSingleGame;
       filterSeg.hidden = isSingleGame;
       if (isSingleGame) {
-        const backAll = el('button', 'btn ghost', '← All Coding Games (11)');
+        const navBar = el('div', 'act-btn-row');
+        navBar.style.marginBottom = '12px';
+        if (returnLoc) {
+          const backL = el('button', 'btn', `← Back to ${returnLoc.label}`);
+          backL.type = 'button';
+          backL.onclick = () => onNavUnit && onNavUnit(returnLoc.unitId, returnLoc.lessonIdx, returnLoc.topicIdx);
+          navBar.append(backL);
+        } else if (singleDef.lesson && onNavUnit) {
+          const studyBtn = el('button', 'btn ghost', `📖 Study ${singleDef.lesson.label} →`);
+          studyBtn.type = 'button';
+          studyBtn.onclick = () => onNavUnit(singleDef.lesson.unitId, singleDef.lesson.lessonIdx, singleDef.lesson.topicIdx);
+          navBar.append(studyBtn);
+        }
+        const backAll = el('button', 'btn ghost', `← All Coding Games (${GAME_DEFS.length})`);
         backAll.type = 'button';
-        backAll.style.marginBottom = '12px';
         backAll.onclick = () => {
           curFilter = 'all';
           filterSeg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.textContent.startsWith('All')));
           drawGames();
         };
-        blocks.unshift(backAll);
+        navBar.append(backAll);
+        blocks.unshift(navBar);
       }
       gamesList.replaceChildren(...blocks);
       hubGrid.querySelectorAll('.game-hub-card').forEach(c => c.classList.toggle('on', c.dataset.gkey === curFilter));
@@ -753,6 +1047,7 @@
   }
 
   window.InteractiveActivities = {
+    GAMES: GAME_DEFS,
     renderActivitiesPage,
     renderExtensionsPage,
   };

@@ -313,8 +313,25 @@
       { kind: 'Extras', title: 'Curriculum Extra Topics (12)', sub: 'Optional Deep-Dives Extending Units 9–12', go: () => navigateTo('extras') },
       { kind: 'Page', title: 'Field Training & Build It (10 Projects)', sub: '12 Lab Sessions + Git Simulator', go: () => navigateTo('training') },
       { kind: 'Page', title: 'Exams, Bug Hunt (22) & Predict Output (20)', sub: 'Unit 9–12 Assessments & Assignments', go: () => navigateTo('exams') },
-      { kind: 'Games', title: 'Coding Games & Activities (11 Studios)', sub: 'Selectors, Grid Garden, Flexbox Pond, Shape Battle, JS Bot...', go: () => navigateTo('activities') },
+      { kind: 'Games', title: 'Coding Games & Activities (18 Studios)', sub: 'HTML5, CSS3, Grid, Flexbox, JS Logic, DOM, ES6, Bootstrap 5...', go: () => navigateTo('activities') },
+      { kind: 'Game', title: 'HTML5 Tag Craft (Unit 9 Game)', sub: 'Write HTML5 lists, forms, tables & attributes', hay: 'html5 tag craft form table list game u9', go: () => { window.__openGameKey = 'html'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'Structure Coder (HTML5 & CSS Game)', sub: 'Write HTML5 skeleton, semantic landmarks & flex CSS', hay: 'structure coder html5 semantic skeleton game u9', go: () => { window.__openGameKey = 'order'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'CSS Style Builder (Box Model & Styling)', sub: 'Write CSS declarations to match target shapes', hay: 'css style builder declaration deck box model game u9 u10', go: () => { window.__openGameKey = 'deck'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'CSS Value Coder (Sizing & Spacing)', sub: 'Write px, deg, radius & gap CSS to match targets', hay: 'css value coder eyeball width radius gap game u9 u10', go: () => { window.__openGameKey = 'eye'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'Style It Live (Before / After CSS)', sub: 'Write CSS for raw HTML & slide to compare target', hay: 'style it live before after css card navbar game u9', go: () => { window.__openGameKey = 'beforeafter'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'CSS Selectors Challenge', sub: 'Target DOM elements precisely', hay: 'css selectors class id pseudo game u9 u10', go: () => { window.__openGameKey = 'sel'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'Specificity Override Arena', sub: 'Write stronger CSS selectors to beat rival rules', hay: 'specificity override showdown selector priority game u9 u10', go: () => { window.__openGameKey = 'spec'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'Flexbox Pond (CSS Flexbox Game)', sub: 'Align & wrap flex items live', hay: 'flexbox pond flex justify-content align-items game u10', go: () => { window.__openGameKey = 'flex'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'Grid Garden (CSS Grid Game)', sub: 'Interactive CSS Grid columns & rows challenge', hay: 'grid garden css grid columns rows game u10', go: () => { window.__openGameKey = 'grid'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'Shape Battle (CSS3 Transforms)', sub: 'Write CSS3 shapes & slide wipe comparison', hay: 'shape battle transform rotate gradient game u10', go: () => { window.__openGameKey = 'battle'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'JS Logic Lab (Conditionals & Functions)', sub: 'Write JS if/else, ternary, switch & loops', hay: 'js logic lab conditionals if else switch ternary function game u11', go: () => { window.__openGameKey = 'jslogic'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'JS Code Bot Maze', sub: 'Program JavaScript loops & steps', hay: 'js javascript code bot maze loop game u11', go: () => { window.__openGameKey = 'bot'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'DOM Hacker Studio', sub: 'Write querySelector, classList & click event listeners', hay: 'dom hacker queryselector classlist addeventlistener game u11', go: () => { window.__openGameKey = 'dom'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'ES6 Array Pipeline', sub: 'Write .filter(), .map(), .reduce() & template literals', hay: 'es6 array pipeline map filter reduce template literals game u11', go: () => { window.__openGameKey = 'es6'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'Bootstrap 5 Grid Builder', sub: 'Build 12-column responsive rows', hay: 'bootstrap grid 12 col responsive game u12', go: () => { window.__openGameKey = 'bs'; navigateTo('activities'); } },
+      { kind: 'Game', title: 'Bootstrap 5 Component Studio', sub: 'Write Bootstrap buttons, badges, alerts, cards & lists', hay: 'bootstrap components card alert badge button list-group game u12', go: () => { window.__openGameKey = 'bscomp'; navigateTo('activities'); } },
       { kind: 'Docs', title: 'Bootstrap 5 Official Docs Cheat Sheet (v5.3.3)', sub: '16 offline interactive BS5 sections', go: () => navigateTo('bootstrap') },
+      { kind: 'Docs', title: 'Learn Tailwind CSS (v4 Official Guide + Video)', sub: 'Utility-first intro, Vite/CLI/CDN install, roadmap & video reference', hay: 'tailwind css v4 utility first install vite cli cdn video learn', go: () => navigateTo('tailwind') },
       { kind: 'Tools', title: 'VS Code Extensions, Emmet & UI Component Kit', sub: '10 extensions + 4 starter UI cards', go: () => navigateTo('extensions') },
       { kind: 'Ref', title: `Glossary (${GLOSSARY.length} Terms)`, sub: 'Quick web development definitions', go: () => navigateTo('glossary') },
       { kind: 'Studio', title: 'WebDev G2 Studio · Free Code Compiler', sub: 'HTML · CSS · JS · Bootstrap 5 sandbox', go: () => { location.href = 'playground.html'; } },
@@ -404,12 +421,61 @@
       let matches = [];
       let activeIdx = 0;
 
+      function fuzzyScore(q, text) {
+        const t = text.toLowerCase();
+        if (t.includes(q)) return t.startsWith(q) ? 100 : 80;
+        const qWords = q.split(/\s+/).filter(Boolean);
+        const tWords = t.split(/[^a-z0-9]+/).filter(Boolean);
+        let hits = 0;
+        for (const qw of qWords) {
+          if (t.includes(qw)) { hits += 2; continue; }
+          // 1-edit typo tolerance for words >= 4 chars
+          if (qw.length >= 4) {
+            const close = tWords.some(tw => {
+              if (Math.abs(tw.length - qw.length) > 1) return false;
+              let diff = 0, i = 0, j = 0;
+              while (i < qw.length && j < tw.length) {
+                if (qw[i] === tw[j]) { i++; j++; }
+                else {
+                  diff++;
+                  if (diff > 1) return false;
+                  if (qw[i] === tw[j + 1] && qw[i + 1] === tw[j]) { i += 2; j += 2; }
+                  else if (qw.length > tw.length) i++;
+                  else if (tw.length > qw.length) j++;
+                  else { i++; j++; }
+                }
+              }
+              return diff + (qw.length - i) + (tw.length - j) <= 1;
+            });
+            if (close) { hits += 1.5; continue; }
+          }
+          // Subsequence fallback
+          let qi = 0;
+          for (let ti = 0; ti < t.length && qi < qw.length; ti++) {
+            if (t[ti] === qw[qi]) qi++;
+          }
+          if (qi === qw.length && qw.length >= 3) hits += 0.6;
+        }
+        return hits > 0 ? Math.round((hits / (qWords.length * 2)) * 70) : 0;
+      }
+
       function renderResults() {
         const q = inp.value.trim().toLowerCase();
-        matches = (q
-          ? searchIndex.filter(it => (it.hay || `${it.title} ${it.sub}`).toLowerCase().includes(q))
-          : searchIndex.slice(0, 10)
-        ).slice(0, 14);
+        if (!q) {
+          matches = searchIndex.slice(0, 10);
+        } else {
+          matches = searchIndex
+            .map(it => {
+              const hay = it.hay || `${it.title} ${it.sub}`;
+              let sc = fuzzyScore(q, hay);
+              if (sc > 0 && it.kind === 'Game' && (q.length <= 6 && hay.toLowerCase().includes(q))) sc += 25;
+              return { it, sc };
+            })
+            .filter(x => x.sc >= 25)
+            .sort((a, b) => b.sc - a.sc)
+            .slice(0, 14)
+            .map(x => x.it);
+        }
         activeIdx = 0;
         if (!matches.length) {
           listEl.replaceChildren(el('div', 'cmdk-empty', `No results for "${inp.value.trim()}"`));
@@ -464,9 +530,17 @@
       topBtn.title = 'Back to top';
       topBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
       document.body.append(topBtn);
-      window.addEventListener('scroll', () => {
-        topBtn.classList.toggle('show', window.scrollY > 360);
-      }, { passive: true });
+      const syncTopBtn = () => {
+        const vh = window.innerHeight;
+        let overlapsMsg = false;
+        document.querySelectorAll('.vis-status, .fb.show').forEach(m => {
+          const r = m.getBoundingClientRect();
+          if (r.height > 0 && r.bottom > vh - 96 && r.top < vh) overlapsMsg = true;
+        });
+        topBtn.classList.toggle('show', window.scrollY > 360 && !overlapsMsg);
+      };
+      window.addEventListener('scroll', syncTopBtn, { passive: true });
+      document.addEventListener('click', () => setTimeout(syncTopBtn, 60));
 
       const syncKbOpen = () => {
         const ae = document.activeElement;
@@ -510,26 +584,36 @@
       state.compInsts = [];
     }
 
-    function syncHash() {
+    function syncHash(push = false) {
+      let target = '#home';
       if (state.tab === 'home') {
-        history.replaceState(null, '', '#home');
-      } else if (state.tab === 'general' && state.subId) {
-        history.replaceState(null, '', `#general/${state.subId}`);
+        target = '#home';
       } else if (state.tab === 'extra' && state.subId) {
         const suffix = state.returnTo ? `?from=${state.returnTo.unitId}/${state.returnTo.lessonIdx}/${state.returnTo.topicIdx}` : '';
-        history.replaceState(null, '', `#extra/${state.subId}${suffix}`);
-      } else if (['overview', 'glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap', 'general', 'extras'].includes(state.tab)) {
-        history.replaceState(null, '', `#${state.tab}`);
+        target = `#extra/${state.subId}${suffix}`;
+      } else if (['overview', 'glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap', 'tailwind', 'extras'].includes(state.tab)) {
+        target = `#${state.tab}`;
       } else {
         const u = findUnit(state.tab);
-        const l = u && u.lessons[state.lessonIdx];
-        if (u && l) {
-          history.replaceState(null, '', `#${u.id}/${l.id}/${state.topicIdx}`);
-          prefs.lastLoc = { unitId: u.id, lessonIdx: state.lessonIdx, topicIdx: state.topicIdx, label: `Unit ${u.number} · Lesson ${l.lessonNumber}` };
-          savePrefs(prefs);
+        if (u) {
+          if (state.lessonIdx == null) {
+            target = `#${u.id}`;
+          } else {
+            const l = u.lessons[state.lessonIdx];
+            if (l) {
+              target = state.topicIdx == null ? `#${u.id}/${l.id}` : `#${u.id}/${l.id}/${state.topicIdx}`;
+            } else {
+              target = `#${u.id}`;
+            }
+          }
         } else {
-          history.replaceState(null, '', `#${state.tab}`);
+          target = `#${state.tab}`;
         }
+      }
+      if (push && location.hash !== target) {
+        history.pushState(null, '', target);
+      } else {
+        history.replaceState(null, '', target);
       }
     }
 
@@ -539,13 +623,19 @@
       state.subId = null;
       if (!h || h === 'home') { state.tab = 'home'; return; }
       if (h === 'overview') { state.tab = 'overview'; return; }
-      if (['glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap', 'general', 'extras'].includes(h)) {
-        state.tab = h;
+      if (h === 'general' || h.startsWith('general/')) {
+        const hasGen = window.BEYOND_BOOK && window.BEYOND_BOOK.generalTopics && window.BEYOND_BOOK.generalTopics.length > 0;
+        if (!hasGen) {
+          state.tab = 'home';
+          history.replaceState(null, '', '#home');
+          return;
+        }
+        state.tab = 'general';
+        state.subId = h.startsWith('general/') ? h.slice('general/'.length) : null;
         return;
       }
-      if (h.startsWith('general/')) {
-        state.tab = 'general';
-        state.subId = h.slice('general/'.length);
+      if (['glossary', 'activities', 'extensions', 'training', 'exams', 'bootstrap', 'tailwind', 'extras'].includes(h)) {
+        state.tab = h;
         return;
       }
       if (h.startsWith('extra/')) {
@@ -567,18 +657,33 @@
         }
         return;
       }
-      const [uid, lid, tidx] = h.split('/');
+      const parts = h.split('/');
+      const [uid, lid, tidx] = parts;
       const u = findUnit(uid);
       if (!u) { state.tab = 'home'; return; }
       state.tab = u.id;
       state.openUnits = { [u.id]: true };
-      const li = lid ? u.lessons.findIndex(l => l.id === lid) : 0;
-      state.lessonIdx = li >= 0 ? li : 0;
+      if (!lid) {
+        state.lessonIdx = null;
+        state.topicIdx = null;
+        return;
+      }
+      const li = u.lessons.findIndex(l => l.id === lid);
+      if (li < 0) {
+        state.lessonIdx = null;
+        state.topicIdx = null;
+        return;
+      }
+      state.lessonIdx = li;
+      if (tidx == null || tidx === '') {
+        state.topicIdx = null;
+        return;
+      }
       const l = u.lessons[state.lessonIdx];
       if (tidx === 'all') {
         state.topicIdx = 'all';
       } else {
-        const idx = parseInt(tidx || '0', 10);
+        const idx = parseInt(tidx, 10);
         state.topicIdx = Number.isFinite(idx) && idx >= 0 && idx < l.topics.length ? idx : 0;
       }
     }
@@ -590,7 +695,7 @@
       state.topicIdx = topicIdx;
       if (tab.startsWith('unit')) state.openUnits = { [tab]: true };
       state.sbMobileOpen = false;
-      syncHash();
+      syncHash(true);
       render();
       window.scrollTo(0, 0);
     }
@@ -849,8 +954,8 @@
         if (!q || 'exams debug bug output true false match assignments'.includes(q)) {
           practiceRows.push(makeNavRow('exams', 'Exams & Bug Hunt', '4 units', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'));
         }
-        if (!q || 'activities games grid garden flexbox selector bot bootstrap eyeball match'.includes(q)) {
-          practiceRows.push(makeNavRow('activities', 'Coding Games', '11 games', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
+        if (!q || 'activities games grid garden flexbox selector bot bootstrap eyeball match html dom es6 logic'.includes(q)) {
+          practiceRows.push(makeNavRow('activities', 'Coding Games', '18 games', 'M6 12h4m-2-2v4m7-3h.01M18 13h.01M5 7h14a3 3 0 0 1 3 3v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a3 3 0 0 1 3-3z'));
         }
         if (practiceRows.length) {
           navList.append(el('div', 'sb-sec-lbl', 'Practice & Labs'));
@@ -860,6 +965,9 @@
         const refRows = [];
         if (!q || 'bootstrap 5 docs official reference grid modal accordion carousel navbar forms'.includes(q)) {
           refRows.push(makeNavRow('bootstrap', 'Bootstrap 5 Docs', '16 docs', 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'));
+        }
+        if (!q || 'tailwind css v4 utility first install vite cli cdn video learn'.includes(q)) {
+          refRows.push(makeNavRow('tailwind', 'Learn Tailwind CSS', 'v4 + Video', 'M12 6c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.31.74 1.91 1.35.98 1 2.09 2.15 4.59 2.15 2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.31-.74-1.91-1.35C15.61 7.15 14.5 6 12 6zM7 12c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.31.74 1.91 1.35.98 1 2.09 2.15 4.59 2.15 2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.31-.74-1.91-1.35C10.61 13.15 9.5 12 7 12z'));
         }
         if (!q || 'extensions vscode emmet live server prettier ui kit components'.includes(q)) {
           refRows.push(makeNavRow('extensions', 'VS Code & UI Kit', '10 tools', 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'));
@@ -893,7 +1001,10 @@
     }
 
     function renderCtxBar(shell) {
-      const menuBtn = el('button', 'menu-btn', [svgIcon('M3 6h18M3 12h18M3 18h18', 15), document.createTextNode(' Menu')]);
+      const menuBtn = el('button', 'menu-btn', [
+        svgIcon('M3 6h18M3 12h18M3 18h18', 16),
+        el('span', 'ctx-btn-lbl', 'Menu'),
+      ]);
       menuBtn.type = 'button';
       menuBtn.setAttribute('aria-label', 'Toggle navigation sidebar');
       menuBtn.onclick = () => {
@@ -903,44 +1014,91 @@
       };
 
       const compact = window.innerWidth <= 720;
-      let crumbText = 'Book Overview';
-      if (state.tab === 'glossary') {
-        crumbText = compact ? `Glossary (${GLOSSARY.length})` : `Glossary (${GLOSSARY.length} terms)`;
+      const crumbParts = [];
+      const addLink = (label, href) => {
+        const a = el('a', 'crumb-link', label);
+        a.href = href;
+        crumbParts.push(a);
+      };
+      const addSep = () => {
+        const s = el('span', 'crumb-sep', '›');
+        s.setAttribute('aria-hidden', 'true');
+        crumbParts.push(s);
+      };
+      const addCur = (label) => {
+        const cur = el('span', 'crumb-cur', label);
+        cur.setAttribute('aria-current', 'page');
+        crumbParts.push(cur);
+      };
+
+      if (state.tab === 'overview') {
+        addCur(compact ? 'Book' : 'Book Overview');
+      } else if (state.tab === 'glossary') {
+        addLink('Book', '#overview'); addSep();
+        addCur(compact ? 'Glossary' : `Glossary (${GLOSSARY.length} terms)`);
       } else if (state.tab === 'training') {
-        crumbText = compact ? 'Field Training' : 'Field Training Guide (12 Lab Sessions + Git)';
+        addLink('Book', '#overview'); addSep();
+        addCur(compact ? 'Field Training' : 'Field Training Guide');
       } else if (state.tab === 'exams') {
-        crumbText = compact ? 'Exams & Practice' : 'Unit Practice, Spot & Fix Bugs & Predict Output';
+        addLink('Book', '#overview'); addSep();
+        addCur(compact ? 'Exams' : 'Exams & Practice');
       } else if (state.tab === 'activities') {
-        crumbText = compact ? 'Coding Games' : 'Coding Games & Activities';
+        addLink('Book', '#overview'); addSep();
+        addCur(compact ? 'Games' : 'Coding Games');
       } else if (state.tab === 'extensions') {
-        crumbText = compact ? 'VS Code & UI Kit' : 'Useful VS Code Extensions & Emmet';
+        addLink('Book', '#overview'); addSep();
+        addCur('VS Code & UI Kit');
       } else if (state.tab === 'bootstrap') {
-        crumbText = compact ? 'Bootstrap 5' : 'Bootstrap 5 Official Docs Cheat Sheet (v5.3.3)';
-      } else if (state.tab === 'general') {
-        const g = state.subId && window.BEYOND_BOOK ? window.BEYOND_BOOK.findGeneral(state.subId) : null;
-        crumbText = g ? `General › ${g.title}` : 'General Topics';
+        addLink('Book', '#overview'); addSep();
+        addCur('Bootstrap 5');
+      } else if (state.tab === 'tailwind') {
+        addLink('Book', '#overview'); addSep();
+        addCur('Tailwind CSS');
       } else if (state.tab === 'extras' || state.tab === 'extra') {
         const ex = state.subId && window.BEYOND_BOOK ? window.BEYOND_BOOK.findExtra(state.subId) : null;
-        crumbText = ex ? `Extras › ${ex.title}` : (compact ? 'Curriculum Extras' : 'Beyond the Book › Curriculum Extras');
+        if (ex) {
+          addLink('Extras', '#extras'); addSep();
+          addCur(ex.title);
+        } else {
+          addLink('Book', '#overview'); addSep();
+          addCur(compact ? 'Extras' : 'Curriculum Extras');
+        }
       } else if (state.tab.startsWith('unit')) {
         const u = findUnit(state.tab);
-        const l = u && u.lessons[state.lessonIdx];
-        if (u && l) {
-          if (compact) {
-            crumbText = state.topicIdx === 'all'
-              ? `U${u.number} · L${l.lessonNumber} (All)`
-              : `U${u.number} · L${l.lessonNumber} (${state.topicIdx + 1}/${l.topics.length})`;
+        if (u) {
+          const uLbl = compact ? `U${u.number}` : `Unit ${u.number}`;
+          if (state.lessonIdx == null) {
+            addLink('Book', '#overview'); addSep();
+            addCur(uLbl);
           } else {
-            crumbText = state.topicIdx === 'all'
-              ? `Unit ${u.number} › Lesson ${l.lessonNumber} › All Topics`
-              : `Unit ${u.number} › Lesson ${l.lessonNumber} › Topic ${state.topicIdx + 1}/${l.topics.length}`;
+            const l = u.lessons[state.lessonIdx];
+            const lLbl = compact ? `L${l ? l.lessonNumber : 1}` : `Lesson ${l ? l.lessonNumber : 1}`;
+            if (state.topicIdx == null || !l) {
+              addLink(uLbl, `#${u.id}`); addSep();
+              addCur(lLbl);
+            } else {
+              addLink(uLbl, `#${u.id}`); addSep();
+              addLink(lLbl, `#${u.id}/${l.id}`); addSep();
+              const tLbl = state.topicIdx === 'all'
+                ? (compact ? 'All' : 'All Topics')
+                : (compact ? `T${state.topicIdx + 1}/${l.topics.length}` : `Topic ${state.topicIdx + 1}/${l.topics.length}`);
+              addCur(tLbl);
+            }
           }
+        } else {
+          addCur('Book');
         }
+      } else {
+        addCur('Book Overview');
       }
+
+      const crumbNav = el('nav', 'crumb-nav', crumbParts);
+      crumbNav.setAttribute('aria-label', 'Breadcrumb');
 
       // Quick Ctrl+K Search trigger
       const cmdkBtn = el('button', 'ctx-pref-btn ctx-cmdk-btn', [
-        document.createTextNode('Search '),
+        svgIcon('M21 21l-4.35-4.35M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16z', 15),
+        el('span', 'ctx-btn-lbl', 'Search'),
         el('kbd', 'ctx-kbd', 'Ctrl K'),
       ]);
       cmdkBtn.type = 'button';
@@ -988,7 +1146,7 @@
 
       return el('header', 'ctxbar', [
         el('div', 'ctxbar-in', [
-          el('div', 'ctx-left', [menuBtn, el('span', 'crumb', crumbText)]),
+          el('div', 'ctx-left', [menuBtn, crumbNav]),
           el('div', 'ctx-right', [cmdkBtn, fontGrp, themeBtn, sbLink]),
         ]),
       ]);
@@ -1131,7 +1289,7 @@
         const qFootChildren = [explainBtn];
         let arHelpBox = null;
         if (q.why_ar || arContext) {
-          const arBtn = el('button', 'ar-tgl q-ar-btn', 'توضيح الفكرة بالعربي');
+          const arBtn = el('button', 'ar-tgl q-ar-btn', 'بالعربي');
           arBtn.type = 'button';
           let openAr = false;
           arHelpBox = el('div', 'ar-box');
@@ -1148,26 +1306,38 @@
             openAr = !openAr;
             arHelpBox.hidden = !openAr;
             arBtn.classList.toggle('on', openAr);
-            arBtn.textContent = openAr ? 'إخفاء التوضيح' : 'توضيح الفكرة بالعربي';
+            arBtn.textContent = openAr ? 'إخفاء بالعربي' : 'بالعربي';
           };
           qFootChildren.push(arBtn);
         }
 
         const order = shuffleOrder(q.options.length);
+        const btnByOrig = {};
         order.forEach(origIdx => {
           const btn = el('button', 'opt', [renderRichText(q.options[origIdx])]);
           btn.type = 'button';
+          btnByOrig[origIdx] = btn;
           btn.onclick = () => {
             opts.querySelectorAll('.opt').forEach(b => b.classList.remove('right', 'wrong'));
             if (origIdx === q.answer) {
               btn.classList.add('right');
               fb.className = 'fb show good';
-              fb.textContent = `✓ Correct! ${q.why}`;
+              const otherWhy = q.hintByOption
+                ? Object.entries(q.hintByOption).filter(([k]) => Number(k) !== q.answer).map(([, v]) => v)[0]
+                : '';
+              fb.replaceChildren(
+                el('div', '', `✓ Correct! ${q.why}`),
+                otherWhy ? el('div', 'sub small', `Why other options are wrong: ${otherWhy}`) : null
+              );
             } else {
               btn.classList.add('wrong');
+              if (btnByOrig[q.answer]) btnByOrig[q.answer].classList.add('right');
               fb.className = 'fb show bad';
               const specific = q.hintByOption && q.hintByOption[origIdx];
-              fb.textContent = `✗ ${specific || q.hint || 'Not quite — try another option or review the reading above.'}`;
+              fb.replaceChildren(
+                el('div', '', `✗ ${specific || q.hint || 'That choice does not match this concept.'}`),
+                el('div', 'sub small', `✓ Correct: ${q.options[q.answer]} — ${q.why}`)
+              );
             }
           };
           opts.append(btn);
@@ -1244,6 +1414,66 @@
       const wrap = el('div', 'code-card');
       const copyBtn = el('button', 'code-copy-btn', 'Copy');
       copyBtn.type = 'button';
+      const explainLine = (raw) => {
+        const s = raw.trim();
+        if (!s || s === '{' || s === '}' || s === ');') return null;
+        if (/^<!DOCTYPE/i.test(s)) return 'Declares HTML5 document mode so browsers render modern standards.';
+        if (/^<html/i.test(s)) return 'Root element wrapping the entire webpage.';
+        if (/^<head/i.test(s)) return 'Metadata section (title, styles, viewport) not shown directly on the page.';
+        if (/^<body/i.test(s)) return 'Visible page content rendered inside the browser window.';
+        if (/^<(header|nav|main|section|article|aside|footer)/i.test(s)) return `Semantic HTML5 landmark (<${s.match(/^<(\w+)/i)[1]}>) describing page structure.`;
+        if (/^<h[1-6]/i.test(s)) return 'Heading element establishing visual and document hierarchy.';
+        if (/^<p[\s>]/i.test(s)) return 'Paragraph block of body text.';
+        if (/^<a\s/i.test(s)) return 'Hyperlink navigating to another URL, section, or file via href.';
+        if (/^<img\s/i.test(s)) return 'Embeds an image (src) with accessible fallback description (alt).';
+        if (/^<(ul|ol|li)/i.test(s)) return 'List structure organizing related items.';
+        if (/^<(table|tr|th|td)/i.test(s)) return 'HTML table structure for rows, headers, and data cells.';
+        if (/^<(form|input|label|button|select|textarea)/i.test(s)) return 'Interactive form control for collecting or submitting user input.';
+        if (/^<\//.test(s)) return `Closes the ${s.replace(/[<\/>]/g, '')} element.`;
+        if (/display\s*:\s*grid/i.test(s)) return 'Turns the container into a 2D CSS Grid layout.';
+        if (/display\s*:\s*flex/i.test(s)) return 'Turns the container into a 1D Flexbox row/column layout.';
+        if (/grid-template/i.test(s)) return 'Defines the number and widths/heights of Grid tracks.';
+        if (/justify-content|align-items/i.test(s)) return 'Aligns child items along the main or cross axis.';
+        if (/^(margin|padding|border|box-sizing)/i.test(s)) return 'Controls Box Model spacing, border, or sizing calculation.';
+        if (/^(color|background|font-|line-height)/i.test(s)) return 'Sets typography or color styling for the matched element.';
+        if (/^@media/i.test(s)) return 'Media query applying responsive styles when the viewport condition matches.';
+        if (/^(const|let|var)\s+/i.test(s)) return 'Declares a JavaScript variable to store a value or DOM reference.';
+        if (/addEventListener/i.test(s)) return 'Listens for a user/browser event and runs a callback function.';
+        if (/querySelector|getElementById/i.test(s)) return 'Selects an HTML element from the DOM so JavaScript can read or update it.';
+        if (/console\.log/i.test(s)) return 'Prints a value to the browser console for inspection and debugging.';
+        if (/^function\s+|=>/.test(s)) return 'Defines a reusable JavaScript function.';
+        if (/^(if|else|for|while)\b/.test(s)) return 'Control-flow statement deciding when or how many times code runs.';
+        if (/^\.[a-zA-Z0-9_-]+|^#[a-zA-Z0-9_-]+/.test(s) && s.endsWith('{')) return `CSS selector targeting "${s.replace('{', '').trim()}" elements.`;
+        if (s.includes(':')) return `Sets the "${s.split(':')[0].trim()}" property to "${s.split(':').slice(1).join(':').replace(/;$/, '').trim()}".`;
+        return 'Executes this markup or code statement as part of the example.';
+      };
+
+      const explainBtn = el('button', 'code-copy-btn', 'What does this code do?');
+      explainBtn.type = 'button';
+      const explainBox = el('div', 'code-explain-box');
+      explainBox.hidden = true;
+      let explainBuilt = false;
+      explainBtn.onclick = () => {
+        if (!explainBuilt) {
+          const lines = code.split('\n').map(l => ({ raw: l.trim(), desc: explainLine(l) })).filter(x => x.desc);
+          const list = el('ul', 'code-explain-list', lines.slice(0, 14).map(x => el('li', '', [
+            el('code', 'mono', x.raw.slice(0, 56) + (x.raw.length > 56 ? '…' : '')),
+            document.createTextNode(' — ' + x.desc),
+          ])));
+          const tryBtn = el('button', 'btn ghost small', 'Try in Lab ↓');
+          tryBtn.type = 'button';
+          tryBtn.onclick = () => {
+            const labCard = wrap.closest('section')?.querySelector('.lc-card');
+            if (labCard) labCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else window.open('playground.html', '_blank', 'noopener');
+          };
+          explainBox.append(list, tryBtn);
+          explainBuilt = true;
+        }
+        explainBox.hidden = !explainBox.hidden;
+        explainBtn.setAttribute('aria-expanded', String(!explainBox.hidden));
+      };
+
       copyBtn.onclick = () => {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(code).catch(() => {});
@@ -1252,8 +1482,9 @@
         setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
       };
       wrap.append(
-        el('div', 'code-card-head', [el('span', '', 'Syntax Reference'), copyBtn]),
-        el('pre', 'syntax-pre', code)
+        el('div', 'code-card-head', [el('span', '', 'Syntax Reference'), el('div', 'code-card-acts', [explainBtn, copyBtn])]),
+        el('pre', 'syntax-pre', code),
+        explainBox
       );
       return wrap;
     }
@@ -1272,7 +1503,9 @@
       );
 
       // Step 1: Read
-      sec.append(el('div', 'step-pill', '1. Read'));
+      const readPill = el('div', 'step-pill', '1. Read');
+      readPill.id = `sec-read-${idx}`;
+      sec.append(readPill);
       sec.append(renderScannableParagraphs(tp.explanation));
 
       if (tp.details && tp.details.length) {
@@ -1285,7 +1518,31 @@
       if (arExp) sec.append(arExp);
 
       if (tp.analogy) {
+        const anText = String(tp.analogy || '').toLowerCase() + ' ' + String(tp.title || '').toLowerCase();
+        let svgMarkup = '';
+        let svgAlt = '';
+        if (/server|browser|restaurant|waiter|kitchen|client/.test(anText)) {
+          svgAlt = 'Diagram showing Browser requesting a page and Server returning HTML/CSS/JS response';
+          svgMarkup = '<svg viewBox="0 0 320 76" width="100%" height="76" role="img" aria-label="' + svgAlt + '"><rect x="8" y="16" width="96" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="56" y="42" text-anchor="middle" fill="currentColor" font-size="12" font-weight="700">Browser</text><path d="M112 30h92M196 24l8 6-8 6" fill="none" stroke="var(--accent-text)" stroke-width="2" stroke-linecap="round"/><text x="160" y="22" text-anchor="middle" fill="var(--accent-text)" font-size="11">Request</text><path d="M204 48h-92M120 42l-8 6 8 6" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round"/><text x="160" y="65" text-anchor="middle" fill="var(--green)" font-size="11">HTML/CSS/JS</text><rect x="216" y="16" width="96" height="44" rx="8" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="264" y="42" text-anchor="middle" fill="currentColor" font-size="12" font-weight="700">Server</text></svg>';
+        } else if (/box model|margin|padding|border|frame/.test(anText)) {
+          svgAlt = 'Diagram of the CSS Box Model nested layers: Margin, Border, Padding, Content';
+          svgMarkup = '<svg viewBox="0 0 320 96" width="100%" height="96" role="img" aria-label="' + svgAlt + '"><rect x="10" y="6" width="300" height="84" rx="8" fill="none" stroke="var(--faint)" stroke-dasharray="4 3" stroke-width="1.5"/><text x="20" y="20" fill="var(--sub)" font-size="11">Margin</text><rect x="46" y="22" width="228" height="58" rx="6" fill="none" stroke="var(--accent-text)" stroke-width="2"/><text x="56" y="36" fill="var(--accent-text)" font-size="11">Border</text><rect x="82" y="38" width="156" height="34" rx="5" fill="none" stroke="var(--green)" stroke-width="1.5"/><text x="160" y="59" text-anchor="middle" fill="currentColor" font-size="12" font-weight="700">Padding + Content</text></svg>';
+        } else if (/flex|justify|align/.test(anText)) {
+          svgAlt = 'Diagram of a CSS Flexbox row aligning 3 equal items along the main axis';
+          svgMarkup = '<svg viewBox="0 0 320 72" width="100%" height="72" role="img" aria-label="' + svgAlt + '"><rect x="8" y="10" width="304" height="52" rx="8" fill="none" stroke="var(--line)" stroke-width="1.8"/><rect x="24" y="20" width="74" height="32" rx="6" fill="var(--accent-soft)" stroke="var(--accent-text)" stroke-width="1.5"/><text x="61" y="40" text-anchor="middle" fill="var(--accent-text)" font-size="12" font-weight="700">Item 1</text><rect x="123" y="20" width="74" height="32" rx="6" fill="var(--accent-soft)" stroke="var(--accent-text)" stroke-width="1.5"/><text x="160" y="40" text-anchor="middle" fill="var(--accent-text)" font-size="12" font-weight="700">Item 2</text><rect x="222" y="20" width="74" height="32" rx="6" fill="var(--accent-soft)" stroke="var(--accent-text)" stroke-width="1.5"/><text x="259" y="40" text-anchor="middle" fill="var(--accent-text)" font-size="12" font-weight="700">Item 3</text></svg>';
+        } else if (/grid|column|row|bootstrap/.test(anText)) {
+          svgAlt = 'Diagram of a 2D CSS Grid with 3 columns and 2 rows';
+          svgMarkup = '<svg viewBox="0 0 320 76" width="100%" height="76" role="img" aria-label="' + svgAlt + '"><rect x="10" y="8" width="94" height="26" rx="5" fill="var(--accent-soft)" stroke="var(--accent-text)"/><rect x="113" y="8" width="94" height="26" rx="5" fill="var(--accent-soft)" stroke="var(--accent-text)"/><rect x="216" y="8" width="94" height="26" rx="5" fill="var(--accent-soft)" stroke="var(--accent-text)"/><rect x="10" y="42" width="197" height="26" rx="5" fill="var(--green-bg)" stroke="var(--green)"/><rect x="216" y="42" width="94" height="26" rx="5" fill="var(--accent-soft)" stroke="var(--accent-text)"/><text x="108" y="59" text-anchor="middle" fill="var(--green)" font-size="11" font-weight="700">span 2 cols</text></svg>';
+        } else if (/dom|tree|document|event|javascript|function|loop/.test(anText)) {
+          svgAlt = 'Diagram of the DOM tree with document root branching to head and body elements';
+          svgMarkup = '<svg viewBox="0 0 320 76" width="100%" height="76" role="img" aria-label="' + svgAlt + '"><rect x="114" y="6" width="92" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent-text)"/><text x="160" y="22" text-anchor="middle" fill="var(--accent-text)" font-size="11" font-weight="700">document</text><path d="M160 30v10M86 40h148M86 40v8M234 40v8" stroke="var(--faint)" stroke-width="1.6" fill="none"/><rect x="44" y="48" width="84" height="22" rx="5" fill="none" stroke="currentColor"/><text x="86" y="63" text-anchor="middle" fill="currentColor" font-size="11">&lt;head&gt;</text><rect x="192" y="48" width="84" height="22" rx="5" fill="none" stroke="currentColor"/><text x="234" y="63" text-anchor="middle" fill="currentColor" font-size="11">&lt;body&gt;</text></svg>';
+        }
         const anBox = el('div', 'note analogy', [el('b', '', 'Analogy'), renderRichText(tp.analogy)]);
+        if (svgMarkup) {
+          const fig = el('div', 'analogy-svg-wrap');
+          fig.innerHTML = svgMarkup;
+          anBox.append(fig);
+        }
         const arAn = buildArabicToggleBlock(tp.analogy_ar, false, 'مثال بالعربي');
         if (arAn) anBox.append(arAn);
         sec.append(anBox);
@@ -1337,15 +1594,21 @@
 
       // Step 2: See (visual / animation)
       const vis = buildVisualWidget(lesson.id, idx);
+      let seePill = null;
       if (vis) {
-        sec.append(el('div', 'step-pill', '2. See'), vis);
+        seePill = el('div', 'step-pill', '2. See');
+        seePill.id = `sec-see-${idx}`;
+        sec.append(seePill, vis);
       }
 
       const videoSlot = buildVideoSlot(tp, topicKey);
+      videoSlot.id = `sec-video-${idx}`;
       if (tp.videoPosition === 'beforeLab') sec.append(videoSlot);
 
       // Step 3: Try (Live Compiler)
-      sec.append(el('div', 'step-pill', vis ? '3. Try' : '2. Try'));
+      const tryPill = el('div', 'step-pill', vis ? '3. Try' : '2. Try');
+      tryPill.id = `sec-try-${idx}`;
+      sec.append(tryPill);
       const lab = tp.lab || {};
       const tryBrief = el('div', 'try-brief', [
         el('h4', 'try-title', lab.kicker || `Practice: ${tp.title}`),
@@ -1379,22 +1642,61 @@
       sec.append(compInst.el);
 
       const GAME_CALLOUTS = {
-        'u9l3:3': ['Practice Box Model & Borders in Declaration Deck Game →', 'activities'],
-        'u9l4:0': ['Practice Selectors & Specificity Showdown →', 'activities'],
-        'u9l5:0': ['Test Rule Priority in Specificity Showdown Game →', 'activities'],
-        'u10l1:1': ['Practice Flexbox in Flexbox Pond Game →', 'activities'],
-        'u10l2:2': ['Practice CSS Grid in Grid Garden Game →', 'activities'],
-        'u10l4:3': ['Practice Transforms & Visual Targets in Shape Battle →', 'activities'],
-        'u11l2:4': ['Practice JS Loops in Code Bot Maze →', 'activities'],
-        'u12l2:1': ['Practice Responsive Grid in Bootstrap Architect →', 'activities'],
+        // Unit 9: HTML5 & CSS3 Fundamentals
+        'u9l1:2': { key: 'order', title: 'Structure Coder', desc: 'Write a complete HTML5 document skeleton & semantic landmarks.' },
+        'u9l1:4': { key: 'html', title: 'HTML5 Tag Craft', desc: 'Write real HTML5 headings, lists, links, forms & tables.' },
+        'u9l2:0': { key: 'html', title: 'HTML5 Tag Craft', desc: 'Build a signup <form> with required email input & submit button.' },
+        'u9l2:2': { key: 'html', title: 'HTML5 Tag Craft', desc: 'Code an HTML <table> with colspan merged headers.' },
+        'u9l3:0': { key: 'beforeafter', title: 'Style It Live', desc: 'Write CSS for raw HTML & slide to compare with the target.' },
+        'u9l3:2': { key: 'eye', title: 'CSS Value Coder', desc: 'Write width, border-radius, gap & font-size CSS to match targets.' },
+        'u9l3:3': { key: 'deck', title: 'CSS Style Builder', desc: 'Write CSS Box Model, border & background rules to match target shapes.' },
+        'u9l4:0': { key: 'sel', title: 'CSS Selectors Challenge', desc: 'Write exact class, ID, pseudo-class & attribute CSS selectors.' },
+        'u9l5:0': { key: 'spec', title: 'Specificity Override Arena', desc: 'Write higher-specificity CSS selectors to beat locked rival rules.' },
+        'u9l5:1': { key: 'order', title: 'Structure Coder', desc: 'Write semantic <header>, <nav>, <main>, <article> & <footer> markup.' },
+        'u9l5:2': { key: 'fix', title: 'Fix the Page', desc: 'Repair broken CSS layouts & box-sizing overflow bugs.' },
+        // Unit 10: Flexbox, Grid, Transforms & Blog Project
+        'u10l1:1': { key: 'flex', title: 'Flexbox Pond', desc: 'Write justify-content, align-items & flex-direction to land every frog.' },
+        'u10l1:2': { key: 'flex', title: 'Flexbox Pond', desc: 'Master flex-wrap, align-content & gap across 7 live levels.' },
+        'u10l2:2': { key: 'grid', title: 'Grid Garden', desc: 'Write grid-column, grid-row & grid-area to water every carrot.' },
+        'u10l3:0': { key: 'grid', title: 'Grid Garden', desc: 'Practice line-based Grid placement, span & negative lines (-1).' },
+        'u10l4:0': { key: 'sel', title: 'CSS Selectors Challenge', desc: 'Write :nth-child, :first-child & combinator selectors live.' },
+        'u10l4:3': { key: 'battle', title: 'Shape Battle', desc: 'Write CSS3 gradients, border-radius & rotate() with wipe compare.' },
+        'u10l4:5': { key: 'spec', title: 'Specificity Override Arena', desc: 'Beat rival CSS combinator rules by writing stronger selectors.' },
+        'u10l5:1': { key: 'match', title: 'Code-to-UI Studio', desc: 'Write CSS to recreate real UI badges, grids & styled cards.' },
+        // Unit 11: JavaScript, DOM & ES6
+        'u11l2:0': { key: 'jslogic', title: 'JS Logic Lab', desc: 'Write if/else, ternary (? :), switch & functions to pass live tests.' },
+        'u11l2:4': { key: 'bot', title: 'JS Code Bot Maze', desc: 'Write JavaScript for-loops & if (!frontClear()) to guide the robot.' },
+        'u11l2:5': { key: 'jslogic', title: 'JS Logic Lab', desc: 'Write user-defined JS functions with parameters and return values.' },
+        'u11l3:4': { key: 'dom', title: 'DOM Hacker Studio', desc: 'Write querySelector & textContent to transform a live DOM stage.' },
+        'u11l4:0': { key: 'dom', title: 'DOM Hacker Studio', desc: 'Write querySelector, classList.add() & addEventListener() live.' },
+        'u11l4:4': { key: 'dom', title: 'DOM Hacker Studio', desc: 'Wire a live click event listener to increment a counter.' },
+        'u11l5:2': { key: 'es6', title: 'ES6 Array Pipeline', desc: 'Write .filter(), .map(), .reduce() & template literals to transform data.' },
+        // Unit 12: Bootstrap 5
+        'u12l2:1': { key: 'bs', title: 'Bootstrap 5 Grid Architect', desc: 'Write responsive col-*, col-md-* & col-lg-* classes across 5 levels.' },
+        'u12l3:3': { key: 'bscomp', title: 'Bootstrap Component Studio', desc: 'Write Bootstrap 5 buttons, badges, alerts, cards & list-groups.' },
+        'u12l3:4': { key: 'bscomp', title: 'Bootstrap Component Studio', desc: 'Build a Bootstrap .card with .card-body, .card-title & .card-text.' },
+        'u12l5:3': { key: 'bs', title: 'Bootstrap 5 Grid Architect', desc: 'Practice multi-breakpoint 12-column Bootstrap layouts.' },
       };
       const gc = GAME_CALLOUTS[topicKey];
       if (gc) {
-        const gBtn = el('button', 'btn small', gc[0]);
+        const gBtn = el('button', 'btn small', 'Play Coding Game →');
         gBtn.type = 'button';
-        gBtn.onclick = () => navigateTo(gc[1]);
+        gBtn.onclick = () => {
+          window.__openGameKey = gc.key;
+          window.__returnToLesson = {
+            unitId: unit.id,
+            lessonIdx: state.lessonIdx,
+            topicIdx: idx,
+            label: `Unit ${unit.number} · Lesson ${lesson.lessonNumber}`,
+          };
+          navigateTo('activities');
+        };
         sec.append(el('div', 'lesson-game-cta', [
-          el('span', 'small sub', 'Practice this concept in Coding Games:'),
+          el('div', 'lesson-game-meta', [
+            el('span', 'lesson-game-badge', '🎮 CODING GAME · WRITE CODE'),
+            el('strong', 'lesson-game-title', gc.title),
+            el('span', 'small sub', gc.desc),
+          ]),
           gBtn,
         ]));
       }
@@ -1403,8 +1705,11 @@
       const ths = tp.theoryQuestions || [];
       const pqs = tp.practicalQuestions || [];
       const fqs = tp.fillQuestions || [];
+      let quizPill = null;
       if (ths.length || pqs.length || fqs.length) {
-        sec.append(el('div', 'step-pill', vis ? '4. Test Yourself' : '3. Test Yourself'));
+        quizPill = el('div', 'step-pill', vis ? '4. Test Yourself' : '3. Test Yourself');
+        quizPill.id = `sec-quiz-${idx}`;
+        sec.append(quizPill);
         sec.append(el('h3', '', 'Check Your Understanding (Theory & Practical)'));
         if (ths.length) sec.append(renderQuestionList(ths, 'THEORY CHECK', tp.explanation_ar));
         if (pqs.length) sec.append(renderQuestionList(pqs, 'PRACTICAL CHECK', tp.points_ar || tp.explanation_ar));
@@ -1426,6 +1731,42 @@
       }
 
       if (tp.videoPosition !== 'beforeLab') sec.append(videoSlot);
+
+      // P3.1: Sticky in-page topic mini navigation (Read / See / Try / Quiz / Video)
+      if (state.topicIdx !== 'all') {
+        const navItems = [
+          { lbl: 'Read', target: readPill },
+          ...(seePill ? [{ lbl: 'See', target: seePill }] : []),
+          { lbl: 'Try', target: tryPill },
+          ...(quizPill ? [{ lbl: 'Quiz', target: quizPill }] : []),
+          ...(videoSlot && videoSlot.childElementCount ? [{ lbl: 'Video', target: videoSlot }] : []),
+        ];
+        const miniNav = el('nav', 'topic-mini-nav');
+        miniNav.setAttribute('aria-label', 'Topic sections');
+        const navBtns = navItems.map((it, ni) => {
+          const b = el('button', `topic-mini-btn ${ni === 0 ? 'on' : ''}`, it.lbl);
+          b.type = 'button';
+          b.onclick = () => {
+            it.target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            navBtns.forEach(x => x.classList.remove('on'));
+            b.classList.add('on');
+          };
+          return b;
+        });
+        miniNav.append(...navBtns);
+        sec.insertBefore(miniNav, readPill);
+        if (typeof IntersectionObserver !== 'undefined') {
+          const io = new IntersectionObserver(entries => {
+            entries.forEach(ent => {
+              if (ent.isIntersecting) {
+                const matchIdx = navItems.findIndex(x => x.target === ent.target);
+                if (matchIdx >= 0) navBtns.forEach((b, bi) => b.classList.toggle('on', bi === matchIdx));
+              }
+            });
+          }, { rootMargin: '-120px 0px -65% 0px', threshold: 0 });
+          navItems.forEach(it => io.observe(it.target));
+        }
+      }
 
       // Subtle optional "Beyond the Book" card linking to related Curriculum Extra topic(s)
       const linkedExtras = window.BEYOND_BOOK ? window.BEYOND_BOOK.getExtrasForTopic(topicKey) : [];
@@ -1452,10 +1793,72 @@
       return sec;
     }
 
+    function renderUnitIndexPage(unit) {
+      const wrap = el('div', 'wrap');
+      const hero = el('div', 'hero', [
+        el('div', 'eyebrow', `UNIT ${unit.number} · ${unit.lessons.length} LESSONS`),
+        el('h1', '', unit.title),
+        unit.overview ? el('p', 'lede', unit.overview) : null,
+      ]);
+      const list = el('div', 'index-list', unit.lessons.map((l) => {
+        const card = el('a', 'index-card', [
+          el('div', 'index-card-top', [
+            el('span', 'index-badge', `Lesson ${l.lessonNumber}`),
+            el('span', 'index-meta', `${l.topics.length} topics`),
+          ]),
+          el('h3', 'index-title', l.title),
+          l.overview ? el('p', 'sub small', l.overview) : null,
+        ]);
+        card.href = `#${unit.id}/${l.id}`;
+        return card;
+      }));
+      const backOverview = el('a', 'btn ghost', '← Book Overview');
+      backOverview.href = '#overview';
+      const firstLesson = unit.lessons[0] ? (() => {
+        const a = el('a', 'btn', `Start Lesson 1 →`);
+        a.href = `#${unit.id}/${unit.lessons[0].id}/0`;
+        return a;
+      })() : null;
+      wrap.append(hero, list, el('div', 'pagenav', [backOverview, firstLesson].filter(Boolean)));
+      return wrap;
+    }
+
+    function renderLessonIndexPage(unit, lesson) {
+      const wrap = el('div', 'wrap');
+      const hero = el('div', 'hero', [
+        el('div', 'eyebrow', `UNIT ${unit.number} · LESSON ${lesson.lessonNumber}`),
+        el('h1', '', lesson.title),
+        lesson.overview ? el('p', 'lede', lesson.overview) : null,
+      ]);
+      const list = el('div', 'index-list', lesson.topics.map((t, ti) => {
+        const cleanTitle = t.title.replace(/^\d+\.\s*/, '');
+        const qCount = (t.theoryQuestions || []).length + (t.practicalQuestions || []).length;
+        const card = el('a', 'index-card', [
+          el('div', 'index-card-top', [
+            el('span', 'index-badge', `Topic ${ti + 1}`),
+            el('span', 'index-meta', `${qCount} quiz Qs`),
+          ]),
+          el('h3', 'index-title', cleanTitle),
+          t.explanation ? el('p', 'sub small', t.explanation.slice(0, 140) + (t.explanation.length > 140 ? '…' : '')) : null,
+        ]);
+        card.href = `#${unit.id}/${lesson.id}/${ti}`;
+        return card;
+      }));
+      const backUnit = el('a', 'btn ghost', `← Unit ${unit.number} Lessons`);
+      backUnit.href = `#${unit.id}`;
+      const allLink = el('a', 'btn', `Read All ${lesson.topics.length} Topics →`);
+      allLink.href = `#${unit.id}/${lesson.id}/all`;
+      wrap.append(hero, list, el('div', 'pagenav', [backUnit, allLink]));
+      return wrap;
+    }
+
     function renderUnitPage() {
       const unit = findUnit(state.tab);
       if (!unit) return renderOverview();
-      const lesson = unit.lessons[state.lessonIdx] || unit.lessons[0];
+      if (state.lessonIdx == null) return renderUnitIndexPage(unit);
+      const lesson = unit.lessons[state.lessonIdx];
+      if (!lesson) return renderUnitIndexPage(unit);
+      if (state.topicIdx == null) return renderLessonIndexPage(unit, lesson);
 
       const wrap = el('div', 'wrap');
       wrap.dataset.unit = String(unit.number);
@@ -1566,6 +1969,66 @@
         wrap.append(renderTopicBlock(unit, lesson, lesson.topics[ti], ti));
       }
 
+      // Optional Advanced Deep-Dive Card (Distinct Color, Separated at Very End, Beyond the Textbook)
+      const advData = window.LESSON_ADVANCED && window.LESSON_ADVANCED[lesson.id];
+      if (advData && advData.items && advData.items.length) {
+        let advOpen = false;
+        const advWrap = el('section', 'lesson-adv-card');
+        advWrap.setAttribute('aria-label', `Advanced optional topics for Lesson ${lesson.lessonNumber}`);
+
+        const advBtn = el('button', 'lesson-adv-tgl', [
+          el('div', 'lesson-adv-head', [
+            el('div', 'lesson-adv-badges', [
+              el('span', 'lesson-adv-badge', '✨ ADVANCED · BEYOND THE TEXTBOOK'),
+              el('span', 'lesson-adv-badge-ar', 'إضافي متقدم · خارج المنهج الرسمي'),
+            ]),
+            el('h3', 'lesson-adv-title', `Level Up: Advanced Concepts for Lesson ${lesson.lessonNumber}`),
+            el('p', 'lesson-adv-sub', `${advData.subtitle} — Optional real-world skills not in the official Student Guide.`),
+            el('div', 'lesson-adv-pills', advData.items.map(it => el('span', 'lesson-adv-pill', it.title.split('(')[0].trim()))),
+          ]),
+          el('span', 'lesson-adv-chev', `Explore (${advData.items.length}) ▾`),
+        ]);
+        advBtn.type = 'button';
+        advBtn.setAttribute('aria-expanded', 'false');
+
+        const advBody = el('div', 'lesson-adv-body');
+        advBody.hidden = true;
+
+        advData.items.forEach((it, idx) => {
+          const itemCard = el('div', 'lesson-adv-item');
+          const copyBtn = el('button', 'code-copy-btn', 'Copy');
+          copyBtn.type = 'button';
+          copyBtn.onclick = () => {
+            if (navigator.clipboard?.writeText) navigator.clipboard.writeText(it.code).catch(() => {});
+            copyBtn.textContent = 'Copied ✓';
+            setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1100);
+          };
+          const codeHead = el('div', 'ext-top', [
+            el('span', 'lesson-adv-num', `PRO TIP ${idx + 1}`),
+            copyBtn,
+          ]);
+          itemCard.append(
+            codeHead,
+            el('h4', '', it.title),
+            el('p', 'sub small', [renderRichText(it.summary)]),
+            el('pre', 'vis-code-live small', it.code),
+            buildArabicToggleBlock(it.ar, prefs.showArabicAll, 'شرح بالعربي')
+          );
+          advBody.append(itemCard);
+        });
+
+        advBtn.onclick = () => {
+          advOpen = !advOpen;
+          advBody.hidden = !advOpen;
+          advBtn.setAttribute('aria-expanded', String(advOpen));
+          advBtn.querySelector('.lesson-adv-chev').textContent = advOpen ? 'Hide ▴' : `Explore (${advData.items.length}) ▾`;
+          advWrap.classList.toggle('open', advOpen);
+        };
+
+        advWrap.append(advBtn, advBody);
+        wrap.append(el('div', 'lesson-adv-sep', el('span', '', 'OPTIONAL · BEYOND THE OFFICIAL STUDENT GUIDE')), advWrap);
+      }
+
       const pnav = el('div', 'pagenav');
       if (state.topicIdx !== 'all' && state.topicIdx > 0) {
         const prevT = el('button', 'btn ghost', `← Topic ${state.topicIdx}`);
@@ -1616,10 +2079,20 @@
       wrap.append(
         el('div', 'hero', [
           el('div', 'eyebrow', 'UNITS 9–12 TERMINOLOGY'),
-          el('h1', '', 'Glossary'),
-          el('p', 'lede', 'Every key web development term across HTML5, CSS3, Flexbox, Grid, JavaScript, DOM, and Bootstrap 5. Search or filter by category below.'),
+          el('h1', '', 'Glossary & Flashcards'),
+          el('p', 'lede', 'Every key web development term across HTML5, CSS3, Flexbox, Grid, JavaScript, DOM, and Bootstrap 5. Browse the list or flip interactive flashcards.'),
         ])
       );
+
+      let mode = 'list'; // 'list' | 'cards'
+      const modeSeg = el('div', 'seg seg-tabs');
+      modeSeg.style.marginBottom = '14px';
+      const listModeBtn = el('button', 'on', `List View (${GLOSSARY.length})`);
+      const cardModeBtn = el('button', '', `Flashcards (${GLOSSARY.length})`);
+      listModeBtn.type = 'button';
+      cardModeBtn.type = 'button';
+      modeSeg.append(listModeBtn, cardModeBtn);
+
       const search = document.createElement('input');
       search.className = 'search';
       search.type = 'search';
@@ -1629,6 +2102,82 @@
       const cats = ['All', 'HTML5', 'CSS3 & Layout', 'JavaScript & DOM', 'Bootstrap 5'];
       const list = el('div');
       const count = el('p', 'sub small');
+
+      // Flashcards container (P4.4 — zero tracking, prev/next/shuffle only)
+      const fcWrap = el('div', 'fc-wrap');
+      fcWrap.hidden = true;
+      let fcDeck = GLOSSARY.slice();
+      let fcIdx = 0;
+      let fcFlipped = false;
+
+      const GLOSS_AR = {
+        'HTML': 'لغة ترميز النص التشعبي لبناء هيكل صفحات الويب.',
+        '<!DOCTYPE html>': 'إعلان يحدد للمتصفح أن الصفحة مكتوبة بمعيار HTML5 الحديث.',
+        'Browser': 'المتصفح (مثل Chrome وEdge) الذي يطلب الصفحة ويعرضها للمستخدم.',
+        'Web Server': 'الخادم الذي يخزن ملفات الموقع ويرسلها للمتصفح عند الطلب.',
+        'Sitemap': 'خريطة توضح صفحات الموقع وتسلسل التنقل بينها.',
+        'Wireframe': 'مخطط مبدئي لتخطيط عناصر الصفحة قبل كتابة الكود.',
+        'Self-Closing Tag': 'وسم HTML لا يحتاج إلى وسم إغلاق مثل br وhr وimg.',
+        'Semantic HTML': 'وسوم دلالية (header, nav, main, footer) تصف معنى المحتوى.',
+        '<form>': 'نموذج HTML يجمع مدخلات المستخدم مثل الحقول والأزرار.',
+        'colspan / rowspan': 'خصائص لدمج خلايا الجدول أفقياً أو رأسياً.',
+        '<iframe>': 'وسم لتضمين صفحة خارجية أو فيديو داخل صفحتك.',
+        'CSS': 'لغة تنسيق صفحات الويب للتحكم بالألوان والخطوط والتخطيط.',
+        'Box Model': 'نموذج الصندوق: كل عنصر يتكون من محتوى وحشوة وحدود وهامش.',
+        'box-sizing: border-box': 'يجعل العرض والارتفاع يشملان الحشوة والحدود لمنع التمدد الزائد.',
+        'Class (.name) vs ID (#name)': 'الـ Class يُعاد استخدامه لأكثر من عنصر، بينما الـ ID فريد لعنصر واحد.',
+        'display': 'خاصية تحدد طريقة عرض العنصر (block, inline, flex, grid, none).',
+        'position': 'خاصية تحدد تموضع العنصر (static, relative, absolute, fixed, sticky).',
+        'z-index': 'يتحكم في ترتيب تراكب العناصر فوق بعضها (الأعلى يظهر في المقدمة).',
+        'Media Query (@media)': 'قاعدة CSS لتطبيق تنسيقات متجاوبة حسب عرض الشاشة.',
+        'Flexbox': 'نظام تخطيط أحادي البعد لمحاذاة وتوزيع العناصر في صف أو عمود.',
+        'justify-content': 'توزيع العناصر على المحور الرئيسي في Flexbox أو Grid.',
+        'align-items': 'محاذاة العناصر على المحور المتقاطع.',
+        'flex-grow / flex-shrink / flex-basis': 'خصائص تحكم تمدد وانكماش وحجم العنصر داخل Flexbox.',
+        'CSS Grid': 'نظام تخطيط ثنائي البعد للتحكم بالصفوف والأعمدة معاً.',
+        'fr (Fractional Unit)': 'وحدة نسبية في CSS Grid لتوزيع المساحة المتاحة.',
+        'repeat() & minmax()': 'دوال لتكرار الأعمدة وتحديد الحد الأدنى والأقصى لحجم المسار.',
+        'grid-template-areas': 'تسمية مناطق الشبكة بالاسم لتخطيط مرئي سهل القراءة.',
+        'Pseudo-class (:hover, :focus)': 'حالات تفاعلية للعنصر مثل مرور الفأرة أو التركيز.',
+      };
+
+      function drawFlashcard() {
+        const [term, cat, def] = fcDeck[fcIdx];
+        const arMeaning = GLOSS_AR[term] || `مصطلح (${cat}): ${def}`;
+        const cardBtn = el('button', `fc-card ${fcFlipped ? 'flipped' : ''}`, [
+          el('span', 'fc-kicker', `${cat} · Card ${fcIdx + 1} / ${fcDeck.length}`),
+          el('div', 'fc-face', fcFlipped
+            ? [
+                el('div', 'fc-ar', arMeaning),
+                el('p', 'sub small fc-en-def', def),
+              ]
+            : [
+                el('div', 'fc-term', term),
+                el('span', 'sub small', 'Tap card to flip for Arabic & definition'),
+              ]
+          ),
+        ]);
+        cardBtn.type = 'button';
+        cardBtn.setAttribute('aria-label', fcFlipped ? `Showing meaning of ${term}. Tap to flip back.` : `${term}. Tap to flip card.`);
+        cardBtn.onclick = () => { fcFlipped = !fcFlipped; drawFlashcard(); };
+
+        const prevBtn = el('button', 'btn ghost', '← Previous');
+        prevBtn.type = 'button';
+        prevBtn.onclick = () => { fcIdx = (fcIdx - 1 + fcDeck.length) % fcDeck.length; fcFlipped = false; drawFlashcard(); };
+
+        const shufBtn = el('button', 'btn ghost', 'Shuffle');
+        shufBtn.type = 'button';
+        shufBtn.onclick = () => {
+          fcDeck = GLOSSARY.slice().sort(() => Math.random() - 0.5);
+          fcIdx = 0; fcFlipped = false; drawFlashcard();
+        };
+
+        const nextBtn = el('button', 'btn', 'Next →');
+        nextBtn.type = 'button';
+        nextBtn.onclick = () => { fcIdx = (fcIdx + 1) % fcDeck.length; fcFlipped = false; drawFlashcard(); };
+
+        fcWrap.replaceChildren(cardBtn, el('div', 'fc-controls', [prevBtn, shufBtn, nextBtn]));
+      }
 
       const draw = () => {
         const ql = search.value.trim().toLowerCase();
@@ -1646,11 +2195,25 @@
       search.addEventListener('input', draw);
       draw();
 
+      const syncMode = (m) => {
+        mode = m;
+        listModeBtn.classList.toggle('on', m === 'list');
+        cardModeBtn.classList.toggle('on', m === 'cards');
+        search.hidden = m !== 'list';
+        filterBar.hidden = m !== 'list';
+        list.hidden = m !== 'list';
+        count.hidden = m !== 'list';
+        fcWrap.hidden = m !== 'cards';
+        if (m === 'cards') drawFlashcard();
+      };
+      listModeBtn.onclick = () => syncMode('list');
+      cardModeBtn.onclick = () => syncMode('cards');
+
       const back = el('button', 'btn dark', 'Back to Overview →');
       back.type = 'button';
       back.onclick = () => navigateTo('overview');
 
-      wrap.append(search, filterBar, list, count, el('div', 'pagenav', [el('span'), back]), el('footer', '', 'Web & Programming Development · Grade 2 · Glossary'));
+      wrap.append(modeSeg, search, filterBar, list, count, fcWrap, el('div', 'pagenav', [el('span'), back]), el('footer', '', 'Web & Programming Development · Grade 2 · Glossary'));
       return wrap;
     }
 
@@ -1779,8 +2342,9 @@
 
       // Quick tools strip
       const quickLinks = [
-        ['Coding Games (11)', () => navigateTo('activities')],
+        ['Coding Games (18)', () => navigateTo('activities')],
         ['Bootstrap 5 Docs (16)', () => navigateTo('bootstrap')],
+        ['Learn Tailwind CSS (v4)', () => navigateTo('tailwind')],
         ['Field Training (12 Labs)', () => navigateTo('training')],
         ['Exams & Bug Hunt', () => navigateTo('exams')],
         [`Glossary (${GLOSSARY.length})`, () => navigateTo('glossary')],
@@ -2081,6 +2645,7 @@
       else if (state.tab === 'activities' && window.InteractiveActivities) page = window.InteractiveActivities.renderActivitiesPage(navigateTo);
       else if (state.tab === 'extensions' && window.InteractiveActivities) page = window.InteractiveActivities.renderExtensionsPage();
       else if (state.tab === 'bootstrap' && window.BootstrapDocsModule) page = window.BootstrapDocsModule.renderBootstrapDocsPage();
+      else if (state.tab === 'tailwind' && window.TailwindDocsModule) page = window.TailwindDocsModule.renderTailwindDocsPage();
       else if (state.tab.startsWith('unit')) page = renderUnitPage();
       else page = renderOverview();
 
@@ -2094,7 +2659,8 @@
       const shell = root.querySelector('.shell');
       if (shell) applyShellClasses(shell);
     });
-    window.addEventListener('hashchange', () => { readHash(); render(); });
+    window.addEventListener('hashchange', () => { readHash(); render(); window.scrollTo(0, 0); });
+    window.addEventListener('popstate', () => { readHash(); render(); window.scrollTo(0, 0); });
     readHash();
     render();
   }
