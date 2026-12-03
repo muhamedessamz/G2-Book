@@ -1,5 +1,8 @@
 {
   "framework": null,
   "buildCommand": "",
-  "outputDirectory": "site/web-dev-g2"
+  "outputDirectory": "site/web-dev-g2",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
