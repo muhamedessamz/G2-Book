@@ -738,11 +738,14 @@
 
   const GAME_DEFS = [
     { key: 'html', name: 'HTML5 Tag Craft', unit: 'U9 L1–2', cat: 'css', desc: 'Write HTML5 lists, forms, tables & attributes', lesson: { unitId: 'unit9', lessonIdx: 0, topicIdx: 3, label: 'Unit 9 · Lesson 1–2 (HTML5 & Forms)' } },
+    { key: 'formarch', name: 'Form Architect', unit: 'U9 L2', cat: 'css', desc: 'Build validated HTML5 forms, radios, ranges & selects', lesson: { unitId: 'unit9', lessonIdx: 1, topicIdx: 1, label: 'Unit 9 · Lesson 2 (HTML Forms & Validation)' } },
     { key: 'order', name: 'Structure Coder', unit: 'U9 L1 & L5', cat: 'css', desc: 'Write HTML5 skeleton, semantic tags & flex CSS', lesson: { unitId: 'unit9', lessonIdx: 0, topicIdx: 2, label: 'Unit 9 · Lesson 1 & 5 (Structure & Semantics)' } },
-    { key: 'deck', name: 'CSS Style Builder', unit: 'U9 L3', cat: 'css', desc: 'Write CSS declarations to match target shapes', lesson: { unitId: 'unit9', lessonIdx: 2, topicIdx: 3, label: 'Unit 9 · Lesson 3 (CSS Box Model & Styling)' } },
+    { key: 'boxfit', name: 'Box Model Fit', unit: 'U9 L3', cat: 'css', desc: 'Master width, padding, border & box-sizing live', lesson: { unitId: 'unit9', lessonIdx: 2, topicIdx: 3, label: 'Unit 9 · Lesson 3 (CSS Box Model)' } },
+    { key: 'deck', name: 'CSS Style Builder', unit: 'U9 L3', cat: 'css', desc: 'Write CSS declarations to match target shapes', lesson: { unitId: 'unit9', lessonIdx: 2, topicIdx: 1, label: 'Unit 9 · Lesson 3 (CSS Colors & Styling)' } },
     { key: 'eye', name: 'CSS Value Coder', unit: 'U9 L3', cat: 'css', desc: 'Write px, deg, radius & gap CSS to match targets', lesson: { unitId: 'unit9', lessonIdx: 2, topicIdx: 2, label: 'Unit 9 · Lesson 3 (CSS Sizing & Typography)' } },
     { key: 'beforeafter', name: 'Style It Live', unit: 'U9 L3–4', cat: 'css', desc: 'Write CSS for raw HTML & slide to compare target', lesson: { unitId: 'unit9', lessonIdx: 2, topicIdx: 0, label: 'Unit 9 · Lesson 3 (Styling with CSS)' } },
     { key: 'sel', name: 'CSS Selectors', unit: 'U9 L4 & U10 L4', cat: 'css', desc: 'Write CSS selectors & combinators to hit targets', lesson: { unitId: 'unit9', lessonIdx: 3, topicIdx: 0, label: 'Unit 9 · Lesson 4 (Classes, IDs & Selectors)' } },
+    { key: 'posrescue', name: 'Position & Z-Index Rescue', unit: 'U9 L4', cat: 'css', desc: 'Pin badges, center overlays & layer cards with z-index', lesson: { unitId: 'unit9', lessonIdx: 3, topicIdx: 2, label: 'Unit 9 · Lesson 4 (CSS Positioning & z-index)' } },
     { key: 'spec', name: 'Specificity Override', unit: 'U9 L5 & U10 L4', cat: 'css', desc: 'Write stronger CSS selectors to beat rival rules', lesson: { unitId: 'unit9', lessonIdx: 4, topicIdx: 0, label: 'Unit 9 · Lesson 5 (Debugging CSS & Specificity)' } },
     { key: 'flex', name: 'Flexbox Pond', unit: 'U10 L1', cat: 'css', desc: 'Write Flexbox CSS to align & wrap frogs live', lesson: { unitId: 'unit10', lessonIdx: 0, topicIdx: 1, label: 'Unit 10 · Lesson 1 (Flexbox)' } },
     { key: 'grid', name: 'Grid Garden', unit: 'U10 L2–3', cat: 'css', desc: 'Write CSS Grid columns, rows & areas to water', lesson: { unitId: 'unit10', lessonIdx: 1, topicIdx: 2, label: 'Unit 10 · Lesson 2–3 (CSS Grid)' } },
@@ -753,6 +756,7 @@
     { key: 'es6', name: 'ES6 Array Pipeline', unit: 'U11 L5', cat: 'js', desc: 'Write .filter(), .map(), .reduce() & templates', lesson: { unitId: 'unit11', lessonIdx: 4, topicIdx: 2, label: 'Unit 11 · Lesson 5 (ES6 Methods)' } },
     { key: 'bs', name: 'Bootstrap Grid', unit: 'U12 L2', cat: 'bs', desc: 'Write Bootstrap 12-col responsive grid classes', lesson: { unitId: 'unit12', lessonIdx: 1, topicIdx: 1, label: 'Unit 12 · Lesson 2 (Bootstrap Grid)' } },
     { key: 'bscomp', name: 'Bootstrap Components', unit: 'U12 L3–4', cat: 'bs', desc: 'Write Bootstrap buttons, alerts, cards & lists', lesson: { unitId: 'unit12', lessonIdx: 2, topicIdx: 3, label: 'Unit 12 · Lesson 3 (Bootstrap Components)' } },
+    { key: 'bsutil', name: 'Bootstrap Utilities & Plugins', unit: 'U12 L1 & L4', cat: 'bs', desc: 'Code Bootstrap spacing, flex utilities & Data API plugins', lesson: { unitId: 'unit12', lessonIdx: 3, topicIdx: 0, label: 'Unit 12 · Lesson 4 (Bootstrap Plug-ins)' } },
     { key: 'fix', name: 'Fix the Page', unit: 'U9–12', cat: 'mixed', desc: 'Repair broken CSS layouts & box-sizing bugs', lesson: { unitId: 'unit9', lessonIdx: 4, topicIdx: 0, label: 'Unit 9 · Lesson 5 (Troubleshooting CSS)' } },
     { key: 'match', name: 'Code-to-UI Studio', unit: 'U9–12', cat: 'mixed', desc: 'Write CSS to recreate live UI target components', lesson: { unitId: 'unit10', lessonIdx: 0, topicIdx: 0, label: 'Unit 10 · CSS3 Layouts' } },
   ];
@@ -785,12 +789,13 @@
     ]);
 
     const gamesList = el('div');
+    const countCat = c => GAME_DEFS.filter(g => g.cat === c).length;
     const cats = [
       [`All (${GAME_DEFS.length})`, 'all'],
-      ['HTML & CSS (10)', 'css'],
-      ['JavaScript & DOM (4)', 'js'],
-      ['Bootstrap 5 (2)', 'bs'],
-      ['Mixed Challenges (2)', 'mixed'],
+      [`HTML & CSS (${countCat('css')})`, 'css'],
+      [`JavaScript & DOM (${countCat('js')})`, 'js'],
+      [`Bootstrap 5 (${countCat('bs')})`, 'bs'],
+      [`Mixed Challenges (${countCat('mixed')})`, 'mixed'],
     ];
     let curFilter = window.__openGameKey || 'all';
     window.__openGameKey = null;
@@ -809,11 +814,14 @@
       };
       const blocks = [];
       if (show('html') && ex && ex.renderHtmlCraftGame) blocks.push(el('section', 'block', [ex.renderHtmlCraftGame()]));
+      if (show('formarch') && ex && ex.renderFormArchitectGame) blocks.push(el('section', 'block', [ex.renderFormArchitectGame()]));
       if (show('order')) blocks.push(el('section', 'block', [renderOrderBuilder()]));
+      if (show('boxfit') && ex && ex.renderBoxModelFitGame) blocks.push(el('section', 'block', [ex.renderBoxModelFitGame()]));
       if (show('deck') && ex && ex.renderDeclarationDeckGame) blocks.push(el('section', 'block', [ex.renderDeclarationDeckGame()]));
       if (show('eye') && ex && ex.renderEyeballGame) blocks.push(el('section', 'block', [ex.renderEyeballGame()]));
       if (show('beforeafter')) blocks.push(el('section', 'block', [renderBeforeAfterCss()]));
       if (show('sel') && ex) blocks.push(el('section', 'block', [ex.renderSelectorGame()]));
+      if (show('posrescue') && ex && ex.renderPositionRescueGame) blocks.push(el('section', 'block', [ex.renderPositionRescueGame()]));
       if (show('spec') && ex && ex.renderSpecificityShowdownGame) blocks.push(el('section', 'block', [ex.renderSpecificityShowdownGame()]));
       if (show('flex')) blocks.push(el('section', 'block', [renderFlexboxPond()]));
       if (show('grid')) blocks.push(el('section', 'block', [renderGridGarden()]));
@@ -824,6 +832,7 @@
       if (show('es6') && ex && ex.renderEs6PipelineGame) blocks.push(el('section', 'block', [ex.renderEs6PipelineGame()]));
       if (show('bs') && ex) blocks.push(el('section', 'block', [ex.renderBootstrapBuilder()]));
       if (show('bscomp') && ex && ex.renderBsComponentGame) blocks.push(el('section', 'block', [ex.renderBsComponentGame()]));
+      if (show('bsutil') && ex && ex.renderBsUtilitiesGame) blocks.push(el('section', 'block', [ex.renderBsUtilitiesGame()]));
       if (show('fix') && ex && ex.renderFixPageGame) blocks.push(el('section', 'block', [ex.renderFixPageGame()]));
       if (show('match') && ex && ex.renderMatchGame) blocks.push(el('section', 'block', [ex.renderMatchGame()]));
       const singleDef = GAME_DEFS.find(g => g.key === curFilter);

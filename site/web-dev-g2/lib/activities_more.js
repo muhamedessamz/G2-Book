@@ -560,7 +560,7 @@
       targetPreview: '<div style="width:220px;box-sizing:border-box;padding:18px;border:4px solid #6d28d9;border-radius:10px;background:#f5f3ff;font-weight:700;text-align:center;">Locked 220px Promo Card</div>',
       prefill: '.promo {\n  width: 220px;\n  padding: 18px;\n  border: 4px solid #6d28d9;\n  border-radius: 10px;\n  background: #f5f3ff;\n  font-weight: 700;\n  text-align: center;\n  /* Fix overflow! */\n}',
       solution: '.promo {\n  width: 220px;\n  box-sizing: border-box;\n  padding: 18px;\n  border: 4px solid #6d28d9;\n  border-radius: 10px;\n  background: #f5f3ff;\n  font-weight: 700;\n  text-align: center;\n}',
-      check: (cs, raw, elNode) => cs.boxSizing === 'border-box' && Math.round(elNode.getBoundingClientRect().width) <= 222,
+      check: (cs, raw, elNode) => cs.boxSizing === 'border-box' && /box-sizing\s*:\s*border-box/i.test(raw.replace(/\/\*[\s\S]*?\*\//g, '')) && Math.round(elNode.getBoundingClientRect().width) <= 222,
     },
     {
       id: 'fix3',
@@ -631,7 +631,8 @@
 
       function evaluate() {
         const scope = lv.id === 'fix1' ? '.fix-scope1 ' : lv.id === 'fix2' ? '.fix-scope2 ' : '.fix-scope3 ';
-        liveStyle.textContent = ta.value.replace(/(^|\n)\s*(\.[a-zA-Z0-9_-]+)/g, `$1${scope}$2`);
+        const baseFixCss = lv.id === 'fix2' ? '.fix-scope2 .promo { box-sizing: content-box; }\n' : '';
+        liveStyle.textContent = baseFixCss + ta.value.replace(/(^|\n)\s*(\.[a-zA-Z0-9_-]+)/g, `$1${scope}$2`);
         const probe = liveMarkup.querySelector('.top-nav, .promo, .hero-box');
         requestAnimationFrame(() => {
           const ok = probe && lv.check(getComputedStyle(probe), ta.value, probe);
@@ -2133,6 +2134,691 @@
     return card;
   }
 
+  // ==================== 15. FORM ARCHITECT (UNIT 9 L2 — HTML FORMS & VALIDATION — 5 LEVELS) ====================
+  const FORM_ARCH_LEVELS = [
+    {
+      id: 'fa1',
+      title: 'Level 1: Accessible Required Email Input',
+      prompt: 'Build a `<form>` containing a `<label for="studentEmail">` linked to `<input id="studentEmail" type="email" required>` and a `<button type="submit">`.',
+      hint: '<form><label for="studentEmail">Email</label><input id="studentEmail" type="email" required><button type="submit">Send</button></form>',
+      prefill: '<form>\n  <label>Email</label>\n  <input type="text">\n  <button type="submit">Send</button>\n</form>',
+      solution: '<form>\n  <label for="studentEmail">Email</label>\n  <input id="studentEmail" type="email" required placeholder="ali@school.edu">\n  <button type="submit">Send</button>\n</form>',
+      verify: (host) => {
+        const form = host.querySelector('form');
+        const label = form && form.querySelector('label[for]');
+        const inp = form && form.querySelector('input[type="email"]');
+        const btn = form && form.querySelector('button[type="submit"], input[type="submit"]');
+        const linked = !!(label && inp && inp.id && label.getAttribute('for') === inp.id);
+        let validCheck = false;
+        if (inp && inp.required) {
+          const prev = inp.value;
+          inp.value = '';
+          const emptyBad = !inp.checkValidity();
+          inp.value = 'not-an-email';
+          const badEmail = !inp.checkValidity();
+          inp.value = 'ali@school.edu';
+          const goodEmail = inp.checkValidity();
+          inp.value = prev;
+          validCheck = emptyBad && badEmail && goodEmail;
+        }
+        return [
+          { ok: !!form, label: 'Has <form> container' },
+          { ok: !!inp, label: 'Has <input type="email">' },
+          { ok: linked, label: '<label for="..."> matches input id' },
+          { ok: validCheck, label: 'HTML5 required + email validation passes live test' },
+          { ok: !!btn, label: 'Has submit button' },
+        ];
+      },
+    },
+    {
+      id: 'fa2',
+      title: 'Level 2: Exclusive Radio Group (Same name)',
+      prompt: 'Create a `<form>` with at least 2 `<input type="radio">` buttons sharing the exact same `name="track"` (so only one can be picked at a time) plus labels and a submit button.',
+      hint: '<input type="radio" name="track" value="web" checked> Web  and  <input type="radio" name="track" value="mobile"> Mobile',
+      prefill: '<form>\n  <label><input type="radio" name="opt1" value="web"> Web Dev</label>\n  <label><input type="radio" name="opt2" value="mobile"> Mobile</label>\n  <button type="submit">Choose</button>\n</form>',
+      solution: '<form>\n  <label><input type="radio" name="track" value="web" checked> Web Dev</label>\n  <label><input type="radio" name="track" value="mobile"> Mobile</label>\n  <button type="submit">Choose</button>\n</form>',
+      verify: (host) => {
+        const form = host.querySelector('form');
+        const radios = form ? Array.from(form.querySelectorAll('input[type="radio"]')) : [];
+        const sameName = radios.length >= 2 && radios.every(r => r.name === 'track');
+        const hasValues = radios.length >= 2 && radios.every(r => (r.getAttribute('value') || '').trim().length > 0);
+        const btn = form && form.querySelector('button[type="submit"], input[type="submit"]');
+        return [
+          { ok: radios.length >= 2, label: 'At least 2 <input type="radio"> controls' },
+          { ok: sameName, label: 'All radios share name="track"' },
+          { ok: hasValues, label: 'Each radio has a non-empty value attribute' },
+          { ok: !!btn, label: 'Has submit button' },
+        ];
+      },
+    },
+    {
+      id: 'fa3',
+      title: 'Level 3: Numeric Range Validation (min & max)',
+      prompt: 'Create a `<form>` with `<input type="number" min="1" max="100" required>` so values outside 1–100 are automatically rejected by the browser.',
+      hint: '<input type="number" min="1" max="100" required placeholder="Score (1-100)">',
+      prefill: '<form>\n  <label for="score">Exam Score</label>\n  <input id="score" type="number">\n  <button type="submit">Save</button>\n</form>',
+      solution: '<form>\n  <label for="score">Exam Score</label>\n  <input id="score" type="number" min="1" max="100" required placeholder="1–100">\n  <button type="submit">Save</button>\n</form>',
+      verify: (host) => {
+        const form = host.querySelector('form');
+        const inp = form && form.querySelector('input[type="number"]');
+        let rangeOk = false;
+        if (inp) {
+          const prev = inp.value;
+          inp.value = '0';
+          const lowBad = !inp.checkValidity();
+          inp.value = '150';
+          const highBad = !inp.checkValidity();
+          inp.value = '85';
+          const midGood = inp.checkValidity();
+          inp.value = prev;
+          rangeOk = lowBad && highBad && midGood;
+        }
+        return [
+          { ok: !!inp, label: 'Has <input type="number">' },
+          { ok: !!(inp && inp.required), label: 'Has required attribute' },
+          { ok: !!(inp && inp.min === '1' && inp.max === '100'), label: 'Sets min="1" and max="100"' },
+          { ok: rangeOk, label: 'Rejects 0 & 150, accepts 85 via checkValidity()' },
+        ];
+      },
+    },
+    {
+      id: 'fa4',
+      title: 'Level 4: Select Dropdown & Textarea',
+      prompt: 'Build a feedback `<form>` with a `<select name="grade">` containing at least 3 `<option>` choices AND a `<textarea rows="3">` for comments.',
+      hint: '<select name="grade"><option value="g1">Grade 1</option><option value="g2">Grade 2</option><option value="g3">Grade 3</option></select><textarea rows="3"></textarea>',
+      prefill: '<form>\n  <select name="grade">\n    <option value="g2">Grade 2</option>\n  </select>\n  <!-- Add 2 more options + a <textarea rows="3"> -->\n</form>',
+      solution: '<form>\n  <label for="grade">Grade</label>\n  <select id="grade" name="grade">\n    <option value="g1">Grade 1</option>\n    <option value="g2" selected>Grade 2</option>\n    <option value="g3">Grade 3</option>\n  </select>\n  <label for="notes">Notes</label>\n  <textarea id="notes" rows="3" placeholder="Your feedback..."></textarea>\n</form>',
+      verify: (host) => {
+        const form = host.querySelector('form');
+        const sel = form && form.querySelector('select[name="grade"]');
+        const opts = sel ? sel.querySelectorAll('option').length : 0;
+        const ta = form && form.querySelector('textarea');
+        const rowsOk = !!(ta && parseInt(ta.getAttribute('rows') || '0', 10) >= 2);
+        return [
+          { ok: !!sel, label: 'Has <select name="grade">' },
+          { ok: opts >= 3, label: `Has at least 3 <option> items (currently ${opts})` },
+          { ok: !!ta, label: 'Has <textarea> element' },
+          { ok: rowsOk, label: '<textarea> specifies rows attribute' },
+        ];
+      },
+    },
+    {
+      id: 'fa5',
+      title: 'Level 5: Complete Signup Form',
+      prompt: 'Create a complete signup `<form>` with: required username (`type="text"`, `minlength="3"`), required password (`type="password"`, `minlength="6"`), a required terms checkbox (`type="checkbox"`), and a submit button.',
+      hint: 'Include <input type="text" required minlength="3">, <input type="password" required minlength="6">, <input type="checkbox" required>, and <button type="submit">.',
+      prefill: '<form>\n  <input type="text" placeholder="Username">\n  <input type="password" placeholder="Password">\n  <label><input type="checkbox"> I agree</label>\n  <button type="submit">Create Account</button>\n</form>',
+      solution: '<form>\n  <input type="text" required minlength="3" placeholder="Username">\n  <input type="password" required minlength="6" placeholder="Password">\n  <label><input type="checkbox" required> I agree to terms</label>\n  <button type="submit">Create Account</button>\n</form>',
+      verify: (host) => {
+        const form = host.querySelector('form');
+        const user = form && form.querySelector('input[type="text"]');
+        const pass = form && form.querySelector('input[type="password"]');
+        const chk = form && form.querySelector('input[type="checkbox"]');
+        const btn = form && form.querySelector('button[type="submit"], input[type="submit"]');
+        return [
+          { ok: !!(user && user.required && user.minLength >= 3), label: 'Username: type="text" required minlength >= 3' },
+          { ok: !!(pass && pass.required && pass.minLength >= 6), label: 'Password: type="password" required minlength >= 6' },
+          { ok: !!(chk && chk.required), label: 'Terms: <input type="checkbox" required>' },
+          { ok: !!btn, label: 'Has submit button' },
+        ];
+      },
+    },
+  ];
+
+  function renderFormArchitectGame() {
+    let idx = 0;
+    const card = el('div', 'act-card');
+
+    function draw() {
+      const lv = FORM_ARCH_LEVELS[idx];
+      card.replaceChildren();
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'FORM ARCHITECT · HTML5 FORMS & VALIDATION (UNIT 9 · LESSON 2)'),
+          el('h2', '', lv.title),
+          el('p', 'sub small', lv.prompt),
+        ]),
+        el('div', 'act-lvl-pills', FORM_ARCH_LEVELS.map((l, i) => {
+          const b = el('button', `act-lvl-btn ${i === idx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.title = l.title;
+          b.onclick = () => { idx = i; draw(); };
+          return b;
+        })),
+      ]);
+
+      const editorCard = el('div', 'gg-editor');
+      const ta = document.createElement('textarea');
+      ta.className = 'gg-input mono';
+      ta.rows = 7;
+      ta.spellcheck = false;
+      ta.value = lv.prefill;
+      ta.setAttribute('aria-label', 'Form Architect HTML input');
+
+      const status = el('div', 'vis-status', 'Edit the HTML form above — validation checks run live.');
+      status.setAttribute('role', 'status');
+      const hintBtn = el('button', 'btn ghost', '💡 Hint');
+      hintBtn.type = 'button';
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      const nextBtn = el('button', 'btn', idx < FORM_ARCH_LEVELS.length - 1 ? 'Next Level →' : '↺ Level 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { idx = idx < FORM_ARCH_LEVELS.length - 1 ? idx + 1 : 0; draw(); };
+
+      editorCard.append(el('div', 'picker-label', 'Write HTML5 Form Code'), ta, status, el('div', 'act-btn-row', [hintBtn, solBtn, nextBtn]));
+
+      const previewStage = el('div', 'vis-stage');
+      const styleEl = document.createElement('style');
+      styleEl.textContent = '.fa-prev form{display:flex;flex-direction:column;gap:8px;max-width:340px}.fa-prev label{font-size:13px;font-weight:600;color:#1e293b;display:flex;align-items:center;gap:6px}.fa-prev input:not([type="radio"]):not([type="checkbox"]),.fa-prev select,.fa-prev textarea{padding:7px 10px;border:1.5px solid #cbd5e1;border-radius:8px;font:13px/1.4 inherit;background:#fff;color:#0f172a}.fa-prev button[type="submit"],.fa-prev input[type="submit"]{padding:8px 14px;border:0;border-radius:8px;background:#04AA6D;color:#fff;font-weight:700;cursor:pointer;align-self:flex-start}.fa-checks{display:grid;gap:5px;margin-top:10px}.fa-chk{font-size:12.5px;padding:5px 9px;border-radius:7px;background:#f8fafc;border:1px solid #e2e8f0;color:#475569}.fa-chk.ok{background:#ecfdf5;border-color:#86efac;color:#065f46;font-weight:600}';
+      const liveHost = el('div', 'eye-ruler fa-prev');
+      liveHost.style.minHeight = '120px';
+      const checksBox = el('div', 'fa-checks');
+      previewStage.append(el('div', 'picker-label', 'Live Interactive Form Preview'), styleEl, liveHost, el('div', 'picker-label', 'Automated Validation Checks'), checksBox);
+
+      function evaluate() {
+        const safeHtml = ta.value.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=/gi, ' data-blocked=');
+        liveHost.innerHTML = safeHtml;
+        liveHost.querySelectorAll('form').forEach(f => {
+          f.addEventListener('submit', e => {
+            e.preventDefault();
+            status.className = 'vis-status on';
+            status.textContent = '✓ Form submitted validly in preview (reload prevented)!';
+          });
+        });
+        const results = lv.verify(liveHost);
+        checksBox.replaceChildren(...results.map(r => el('div', `fa-chk ${r.ok ? 'ok' : ''}`.trim(), `${r.ok ? '✓' : '○'} ${r.label}`)));
+        const allOk = results.every(r => r.ok);
+        if (allOk) {
+          status.className = 'vis-status on';
+          status.textContent = `✓ All ${results.length}/${results.length} form & validation checks passed!`;
+        } else {
+          const passed = results.filter(r => r.ok).length;
+          status.className = 'vis-status';
+          status.textContent = `${passed}/${results.length} checks passed — complete the remaining items.`;
+        }
+      }
+
+      ta.addEventListener('input', evaluate);
+      hintBtn.onclick = () => { status.className = 'vis-status warn'; status.textContent = `💡 Hint: ${lv.hint}`; };
+      solBtn.onclick = () => { ta.value = lv.solution; evaluate(); };
+
+      card.append(header, el('div', 'act-split', [editorCard, previewStage]));
+      evaluate();
+    }
+
+    draw();
+    return card;
+  }
+
+  // ==================== 16. POSITION & Z-INDEX RESCUE (UNIT 9 L4 — 5 LEVELS) ====================
+  const POS_RESCUE_LEVELS = [
+    {
+      id: 'pr1',
+      title: 'Level 1: Pin Badge to Top-Right Corner',
+      prompt: 'The card container has `position: relative;`. Position the red `.badge` into the dashed top-right target box using `position: absolute; top: 10px; right: 10px;`.',
+      hint: 'position: absolute;\ntop: 10px;\nright: 10px;',
+      selector: '.pr-item',
+      prefill: 'position: static;',
+      solution: 'position: absolute;\ntop: 10px;\nright: 10px;',
+      stageHtml: '<div class="pr-card"><div class="pr-target" style="position:absolute;top:10px;right:10px;width:64px;height:28px;"></div><div class="pr-item" style="width:64px;height:28px;background:#ef4444;color:#fff;border-radius:999px;display:grid;place-items:center;font-size:12px;font-weight:800;">NEW</div><div class="pr-copy"><strong>Course Card</strong><span>HTML5 & CSS3</span></div></div>',
+      verify: (stage, item, target) => {
+        const cs = getComputedStyle(item);
+        const ir = item.getBoundingClientRect();
+        const tr = target.getBoundingClientRect();
+        const aligned = Math.abs(ir.left - tr.left) <= 6 && Math.abs(ir.top - tr.top) <= 6;
+        return cs.position === 'absolute' && aligned;
+      },
+    },
+    {
+      id: 'pr2',
+      title: 'Level 2: Rescue Card Above the Overlay (z-index)',
+      prompt: 'The dark curtain has `z-index: 10` and covers `.pr-item`. Give `.pr-item` a non-static `position` (e.g. `relative`) AND a `z-index` higher than `10`!',
+      hint: 'position: relative;\nz-index: 20;',
+      selector: '.pr-item',
+      prefill: 'z-index: 20;',
+      solution: 'position: relative;\nz-index: 20;',
+      stageHtml: '<div class="pr-card" style="display:grid;place-items:center;"><div style="position:absolute;inset:14px;background:rgba(15,23,42,.78);color:#94a3b8;border-radius:10px;z-index:10;display:flex;align-items:flex-end;justify-content:center;padding:8px;font-size:11px;font-weight:700;">Overlay (z-index: 10)</div><div class="pr-item" style="padding:14px 22px;background:#10b981;color:#fff;border-radius:10px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.2);">🎉 Unlocked Card!</div></div>',
+      verify: (stage, item) => {
+        const cs = getComputedStyle(item);
+        const z = parseInt(cs.zIndex, 10);
+        return cs.position !== 'static' && Number.isFinite(z) && z > 10;
+      },
+    },
+    {
+      id: 'pr3',
+      title: 'Level 3: Bottom-Left Photo Caption',
+      prompt: 'Pin the `.pr-item` caption pill to the bottom-left corner (`bottom: 12px; left: 12px;`) inside the relative frame.',
+      hint: 'position: absolute;\nbottom: 12px;\nleft: 12px;',
+      selector: '.pr-item',
+      prefill: 'position: absolute;\ntop: 12px;\nleft: 12px;',
+      solution: 'position: absolute;\nbottom: 12px;\nleft: 12px;',
+      stageHtml: '<div class="pr-card" style="background:linear-gradient(135deg,#dbeafe,#ede9fe);"><div class="pr-target" style="position:absolute;bottom:12px;left:12px;width:128px;height:30px;"></div><div class="pr-item" style="width:128px;height:30px;background:#0f172a;color:#fff;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;">📷 Cairo Lab</div></div>',
+      verify: (stage, item, target) => {
+        const cs = getComputedStyle(item);
+        const ir = item.getBoundingClientRect();
+        const tr = target.getBoundingClientRect();
+        return cs.position === 'absolute' && Math.abs(ir.left - tr.left) <= 6 && Math.abs(ir.bottom - tr.bottom) <= 6;
+      },
+    },
+    {
+      id: 'pr4',
+      title: 'Level 4: Dead-Center Play Button',
+      prompt: 'Center the play button `.pr-item` right on the crosshair target using `position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);`.',
+      hint: 'position: absolute;\ntop: 50%;\nleft: 50%;\ntransform: translate(-50%, -50%);',
+      selector: '.pr-item',
+      prefill: 'position: absolute;\ntop: 50%;\nleft: 50%;',
+      solution: 'position: absolute;\ntop: 50%;\nleft: 50%;\ntransform: translate(-50%, -50%);',
+      stageHtml: '<div class="pr-card" style="background:#0f172a;"><div class="pr-target" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;"></div><div class="pr-item" style="width:54px;height:54px;border-radius:50%;background:#2563eb;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:800;">▶</div></div>',
+      verify: (stage, item, target) => {
+        const cs = getComputedStyle(item);
+        const ir = item.getBoundingClientRect();
+        const tr = target.getBoundingClientRect();
+        const cx = Math.abs((ir.left + ir.width / 2) - (tr.left + tr.width / 2));
+        const cy = Math.abs((ir.top + ir.height / 2) - (tr.top + tr.height / 2));
+        return cs.position === 'absolute' && cx <= 5 && cy <= 5;
+      },
+    },
+    {
+      id: 'pr5',
+      title: 'Level 5: Lift VIP Layer Over Both Cards',
+      prompt: 'Raise the gold `.pr-item` above Layer B (`z-index: 15`) AND shift it up by `-18px` using `position: relative; top: -18px; z-index: 20;`.',
+      hint: 'position: relative;\ntop: -18px;\nz-index: 20;',
+      selector: '.pr-item',
+      prefill: 'position: relative;\ntop: 0;\nz-index: 1;',
+      solution: 'position: relative;\ntop: -18px;\nz-index: 20;',
+      stageHtml: '<div class="pr-card" style="display:flex;align-items:center;justify-content:center;gap:0;"><div style="width:92px;height:78px;background:#cbd5e1;color:#334155;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700;position:relative;z-index:5;margin-right:-24px;">Layer A (5)</div><div class="pr-item" style="width:104px;height:84px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:800;box-shadow:0 8px 20px rgba(217,119,6,.35);">★ VIP Card</div><div style="width:92px;height:78px;background:#334155;color:#fff;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700;position:relative;z-index:15;margin-left:-24px;">Layer B (15)</div></div>',
+      verify: (stage, item) => {
+        const cs = getComputedStyle(item);
+        const z = parseInt(cs.zIndex, 10);
+        const topVal = parseFloat(cs.top);
+        return cs.position === 'relative' && Number.isFinite(z) && z > 15 && Number.isFinite(topVal) && topVal <= -10;
+      },
+    },
+  ];
+
+  function renderPositionRescueGame() {
+    let idx = 0;
+    const card = el('div', 'act-card');
+
+    function draw() {
+      const lv = POS_RESCUE_LEVELS[idx];
+      card.replaceChildren();
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'POSITION & Z-INDEX RESCUE · CSS LAYOUT (UNIT 9 · LESSON 4)'),
+          el('h2', '', lv.title),
+          el('p', 'sub small', lv.prompt),
+        ]),
+        el('div', 'act-lvl-pills', POS_RESCUE_LEVELS.map((l, i) => {
+          const b = el('button', `act-lvl-btn ${i === idx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.title = l.title;
+          b.onclick = () => { idx = i; draw(); };
+          return b;
+        })),
+      ]);
+
+      const editorCard = el('div', 'gg-editor');
+      const preBefore = el('pre', 'gg-code-ro', `${lv.selector} {`);
+      const ta = document.createElement('textarea');
+      ta.className = 'gg-input mono';
+      ta.rows = 4;
+      ta.spellcheck = false;
+      ta.value = lv.prefill;
+      ta.setAttribute('aria-label', 'Position Rescue CSS input');
+      const preAfter = el('pre', 'gg-code-ro', '}');
+
+      const status = el('div', 'vis-status', 'Write CSS position & z-index declarations to land on target!');
+      status.setAttribute('role', 'status');
+      const hintBtn = el('button', 'btn ghost', '💡 Hint');
+      hintBtn.type = 'button';
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      const nextBtn = el('button', 'btn', idx < POS_RESCUE_LEVELS.length - 1 ? 'Next Level →' : '↺ Level 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { idx = idx < POS_RESCUE_LEVELS.length - 1 ? idx + 1 : 0; draw(); };
+
+      editorCard.append(preBefore, ta, preAfter, status, el('div', 'act-btn-row', [hintBtn, solBtn, nextBtn]));
+
+      const previewStage = el('div', 'vis-stage');
+      const styleEl = document.createElement('style');
+      styleEl.textContent = '.pr-stage .pr-card{position:relative;height:185px;border-radius:12px;border:1.5px solid #cbd5e1;background:#f8fafc;padding:16px;overflow:hidden}.pr-stage .pr-target{border:2.5px dashed #10b981;background:rgba(16,185,129,.12);border-radius:10px;pointer-events:none;z-index:2}.pr-stage .pr-copy{display:flex;flex-direction:column;gap:4px;margin-top:40px;color:#334155;font-size:13px}';
+      const stageWrap = el('div', 'pr-stage');
+      stageWrap.innerHTML = lv.stageHtml;
+      const readout = el('div', 'small sub mono');
+      readout.style.marginTop = '8px';
+      previewStage.append(el('div', 'picker-label', 'Live Positioning Stage (parent: position: relative)'), styleEl, stageWrap, readout);
+
+      const item = stageWrap.querySelector('.pr-item');
+      const baseStyle = item ? item.getAttribute('style') || '' : '';
+      const target = stageWrap.querySelector('.pr-target');
+
+      function evaluate() {
+        if (!item) return;
+        const cleanCss = ta.value.replace(/[{}]/g, '');
+        item.setAttribute('style', `${baseStyle};${cleanCss}`);
+        const cs = getComputedStyle(item);
+        readout.textContent = `Computed → position: ${cs.position} | z-index: ${cs.zIndex} | top: ${cs.top} | left: ${cs.left}`;
+        if (lv.verify(stageWrap, item, target)) {
+          status.className = 'vis-status on';
+          status.textContent = '✓ Rescued! Element is positioned & layered accurately.';
+        } else {
+          status.className = 'vis-status';
+          status.textContent = 'Keep adjusting position, offsets, or z-index to match the goal.';
+        }
+      }
+
+      ta.addEventListener('input', evaluate);
+      hintBtn.onclick = () => { status.className = 'vis-status warn'; status.textContent = `💡 Hint: ${lv.hint.replace(/\n/g, ' ')}`; };
+      solBtn.onclick = () => { ta.value = lv.solution; evaluate(); };
+
+      card.append(header, el('div', 'act-split', [editorCard, previewStage]));
+      requestAnimationFrame(evaluate);
+    }
+
+    draw();
+    return card;
+  }
+
+  // ==================== 17. BOX MODEL FIT (UNIT 9 L3 — BOX MODEL & BOX-SIZING — 5 LEVELS) ====================
+  const BOX_FIT_LEVELS = [
+    {
+      id: 'bf1',
+      title: 'Level 1: Fix Box Overflow with box-sizing',
+      prompt: 'The box has `width: 220px; padding: 20px; border: 5px solid #2563eb;` — so its total rendered width is `270px` (overflowing the `220px` slot!). Add `box-sizing: border-box;` so total width equals **220px**.',
+      hint: 'Add: box-sizing: border-box;',
+      targetWidth: 220,
+      prefill: 'width: 220px;\npadding: 20px;\nborder: 5px solid #2563eb;',
+      solution: 'width: 220px;\npadding: 20px;\nborder: 5px solid #2563eb;\nbox-sizing: border-box;',
+      verify: (box, cs) => cs.boxSizing === 'border-box' && Math.round(box.offsetWidth) === 220 && parseFloat(cs.paddingLeft) >= 18 && parseFloat(cs.borderLeftWidth) >= 4,
+    },
+    {
+      id: 'bf2',
+      title: 'Level 2: Exact 240px Card with Padding & Border',
+      prompt: 'Make the box have a total rendered width of **240px**, `padding: 16px`, and a `4px` solid border (`border: 4px solid #04AA6D;`).',
+      hint: 'width: 240px; padding: 16px; border: 4px solid #04AA6D; box-sizing: border-box;',
+      targetWidth: 240,
+      prefill: 'width: 200px;\npadding: 8px;\nborder: 1px solid #04AA6D;',
+      solution: 'width: 240px;\npadding: 16px;\nborder: 4px solid #04AA6D;\nbox-sizing: border-box;',
+      verify: (box, cs) => Math.round(box.offsetWidth) === 240 && Math.round(parseFloat(cs.paddingTop)) === 16 && Math.round(parseFloat(cs.paddingLeft)) === 16 && Math.round(parseFloat(cs.borderTopWidth)) === 4,
+    },
+    {
+      id: 'bf3',
+      title: 'Level 3: Center a 180px Box with margin: 0 auto',
+      prompt: 'Set `width: 180px; box-sizing: border-box;` and center the block horizontally inside the stage using `margin: 0 auto;`.',
+      hint: 'width: 180px;\nbox-sizing: border-box;\nmargin: 0 auto;',
+      targetWidth: 180,
+      prefill: 'width: 180px;\nbox-sizing: border-box;\nmargin: 0;',
+      solution: 'width: 180px;\nbox-sizing: border-box;\nmargin: 0 auto;',
+      verify: (box, cs, stage) => {
+        const br = box.getBoundingClientRect();
+        const sr = stage.getBoundingClientRect();
+        const leftGap = br.left - sr.left;
+        const rightGap = sr.right - br.right;
+        return Math.round(box.offsetWidth) === 180 && leftGap > 15 && Math.abs(leftGap - rightGap) <= 4;
+      },
+    },
+    {
+      id: 'bf4',
+      title: 'Level 4: Shorthand Padding (Vertical / Horizontal)',
+      prompt: 'Style the box as a comfortable pill with `padding: 12px 28px;` (`12px` top/bottom and `28px` left/right) and `border-radius: 999px;`.',
+      hint: 'padding: 12px 28px;\nborder-radius: 999px;',
+      targetWidth: null,
+      prefill: 'padding: 4px;\nborder-radius: 4px;\nwidth: fit-content;',
+      solution: 'padding: 12px 28px;\nborder-radius: 999px;\nwidth: fit-content;',
+      verify: (box, cs) => Math.round(parseFloat(cs.paddingTop)) === 12 && Math.round(parseFloat(cs.paddingBottom)) === 12 && Math.round(parseFloat(cs.paddingLeft)) === 28 && Math.round(parseFloat(cs.paddingRight)) === 28 && parseFloat(cs.borderTopLeftRadius) >= 20,
+    },
+    {
+      id: 'bf5',
+      title: 'Level 5: Full Box Model Combo',
+      prompt: 'Combine all 4 Box Model layers: `box-sizing: border-box;`, `width: 240px;`, `padding: 20px;`, `border: 2px solid #7c3aed;`, and `margin: 16px auto;`.',
+      hint: 'box-sizing: border-box; width: 240px; padding: 20px; border: 2px solid #7c3aed; margin: 16px auto;',
+      targetWidth: 240,
+      prefill: 'width: 240px;\npadding: 10px;\nborder: 2px solid #7c3aed;',
+      solution: 'box-sizing: border-box;\nwidth: 240px;\npadding: 20px;\nborder: 2px solid #7c3aed;\nmargin: 16px auto;',
+      verify: (box, cs, stage) => {
+        const br = box.getBoundingClientRect();
+        const sr = stage.getBoundingClientRect();
+        const centered = Math.abs((br.left - sr.left) - (sr.right - br.right)) <= 4;
+        return cs.boxSizing === 'border-box' && Math.round(box.offsetWidth) === 240 && Math.round(parseFloat(cs.paddingTop)) === 20 && Math.round(parseFloat(cs.borderTopWidth)) === 2 && Math.round(parseFloat(cs.marginTop)) === 16 && centered;
+      },
+    },
+  ];
+
+  function renderBoxModelFitGame() {
+    let idx = 0;
+    const card = el('div', 'act-card');
+
+    function draw() {
+      const lv = BOX_FIT_LEVELS[idx];
+      card.replaceChildren();
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'BOX MODEL FIT · WIDTH, PADDING, BORDER & BOX-SIZING (UNIT 9 · LESSON 3)'),
+          el('h2', '', lv.title),
+          el('p', 'sub small', lv.prompt),
+        ]),
+        el('div', 'act-lvl-pills', BOX_FIT_LEVELS.map((l, i) => {
+          const b = el('button', `act-lvl-btn ${i === idx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.title = l.title;
+          b.onclick = () => { idx = i; draw(); };
+          return b;
+        })),
+      ]);
+
+      const editorCard = el('div', 'gg-editor');
+      const preBefore = el('pre', 'gg-code-ro', '.card-box {');
+      const ta = document.createElement('textarea');
+      ta.className = 'gg-input mono';
+      ta.rows = 5;
+      ta.spellcheck = false;
+      ta.value = lv.prefill;
+      ta.setAttribute('aria-label', 'Box Model Fit CSS input');
+      const preAfter = el('pre', 'gg-code-ro', '}');
+
+      const status = el('div', 'vis-status', 'Adjust Box Model properties and watch the live pixel ruler!');
+      status.setAttribute('role', 'status');
+      const hintBtn = el('button', 'btn ghost', '💡 Hint');
+      hintBtn.type = 'button';
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      const nextBtn = el('button', 'btn', idx < BOX_FIT_LEVELS.length - 1 ? 'Next Level →' : '↺ Level 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { idx = idx < BOX_FIT_LEVELS.length - 1 ? idx + 1 : 0; draw(); };
+
+      editorCard.append(preBefore, ta, preAfter, status, el('div', 'act-btn-row', [hintBtn, solBtn, nextBtn]));
+
+      const previewStage = el('div', 'vis-stage');
+      const stageBox = el('div', 'eye-ruler');
+      stageBox.style.cssText = 'position:relative;min-height:140px;padding:12px 0;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:10px;overflow:auto;';
+      const rulerBar = lv.targetWidth ? el('div', '', `Target Slot: ${lv.targetWidth}px`) : null;
+      if (rulerBar) {
+        rulerBar.style.cssText = `width:${lv.targetWidth}px;margin:0 0 8px;border-bottom:2px dashed #10b981;color:#047857;font-size:11px;font-weight:700;text-align:center;padding-bottom:2px;`;
+        stageBox.append(rulerBar);
+      }
+      const box = el('div', '', 'Card Box');
+      const baseBoxCss = 'box-sizing:content-box;background:#dbeafe;color:#1e3a8a;font-weight:700;text-align:center;border-radius:8px;';
+      stageBox.append(box);
+      const metrics = el('div', 'small sub mono');
+      metrics.style.marginTop = '8px';
+      previewStage.append(el('div', 'picker-label', 'Live Box Model Ruler'), stageBox, metrics);
+
+      function evaluate() {
+        const cleanCss = ta.value.replace(/[{}]/g, '');
+        box.setAttribute('style', `${baseBoxCss}${cleanCss}`);
+        const cs = getComputedStyle(box);
+        const totalW = Math.round(box.offsetWidth);
+        const padT = Math.round(parseFloat(cs.paddingTop) || 0);
+        const padL = Math.round(parseFloat(cs.paddingLeft) || 0);
+        const brd = Math.round(parseFloat(cs.borderLeftWidth) || 0);
+        const mTop = Math.round(parseFloat(cs.marginTop) || 0);
+        metrics.textContent = `Total Width: ${totalW}px | box-sizing: ${cs.boxSizing} | padding: ${padT}px ${padL}px | border: ${brd}px | margin-top: ${mTop}px`;
+        if (lv.verify(box, cs, stageBox)) {
+          status.className = 'vis-status on';
+          status.textContent = `✓ Exact Box Model Fit! (${totalW}px rendered cleanly)`;
+        } else {
+          status.className = 'vis-status';
+          status.textContent = lv.targetWidth ? `Current total width is ${totalW}px — target requires ${lv.targetWidth}px with the requested layers.` : 'Adjust padding & border-radius to match the level goal.';
+        }
+      }
+
+      ta.addEventListener('input', evaluate);
+      hintBtn.onclick = () => { status.className = 'vis-status warn'; status.textContent = `💡 Hint: ${lv.hint}`; };
+      solBtn.onclick = () => { ta.value = lv.solution; evaluate(); };
+
+      card.append(header, el('div', 'act-split', [editorCard, previewStage]));
+      requestAnimationFrame(evaluate);
+    }
+
+    draw();
+    return card;
+  }
+
+  // ==================== 18. BOOTSTRAP 5 UTILITIES & PLUGINS LAB (UNIT 12 L1, L3–L4 — 5 LEVELS) ====================
+  const BS_UTIL_LEVELS = [
+    {
+      id: 'bsu1',
+      title: 'Level 1: Spacing, Rounded & Shadow Utility Card',
+      prompt: 'Style a `<div class="p-4 mb-3 bg-light rounded-3 shadow-sm">` utility box with an `<h5>` title and `<p class="mb-0">` text.',
+      hint: '<div class="p-4 mb-3 bg-light rounded-3 shadow-sm"><h5>Announcement</h5><p class="mb-0">Lab opens at 9 AM.</p></div>',
+      prefill: '<div class="bg-light">\n  <h5>Announcement</h5>\n  <p>Lab opens at 9 AM.</p>\n</div>',
+      solution: '<div class="p-4 mb-3 bg-light rounded-3 shadow-sm">\n  <h5>Announcement</h5>\n  <p class="mb-0">Lab opens at 9 AM.</p>\n</div>',
+      check: (host) => !!host.querySelector('.p-4.mb-3.bg-light.rounded-3.shadow-sm') && !!host.querySelector('p.mb-0'),
+    },
+    {
+      id: 'bsu2',
+      title: 'Level 2: Bootstrap 5 Flex Utility Navbar',
+      prompt: 'Turn the header into a horizontal bar using Bootstrap flex utilities: `d-flex justify-content-between align-items-center gap-2 p-3 bg-dark text-white rounded-3`.',
+      hint: '<div class="d-flex justify-content-between align-items-center gap-2 p-3 bg-dark text-white rounded-3">...</div>',
+      prefill: '<div class="bg-dark text-white p-3">\n  <strong>WebDev G2</strong>\n  <a class="text-white" href="#">Units</a>\n</div>',
+      solution: '<div class="d-flex justify-content-between align-items-center gap-2 p-3 bg-dark text-white rounded-3">\n  <strong>WebDev G2</strong>\n  <a class="text-white" href="#">Units</a>\n</div>',
+      check: (host) => !!host.querySelector('.d-flex.justify-content-between.align-items-center.bg-dark.text-white'),
+    },
+    {
+      id: 'bsu3',
+      title: 'Level 3: Collapse Plugin (Data API)',
+      prompt: 'Wire a Bootstrap 5 Collapse button using `data-bs-toggle="collapse"` and `data-bs-target="#faq1"`, paired with `<div id="faq1" class="collapse">` (click the button in preview to test it live!).',
+      hint: '<button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#faq1">Toggle Answer</button><div id="faq1" class="collapse mt-2 p-3 bg-light rounded-3">Bootstrap Data API needs zero JS!</div>',
+      prefill: '<button class="btn btn-primary">Toggle Answer</button>\n<div id="faq1" class="mt-2 p-3 bg-light rounded-3">\n  Bootstrap Data API needs zero JS!\n</div>',
+      solution: '<button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#faq1">Toggle Answer</button>\n<div id="faq1" class="collapse mt-2 p-3 bg-light rounded-3">\n  Bootstrap Data API needs zero JS!\n</div>',
+      check: (host) => !!host.querySelector('[data-bs-toggle="collapse"][data-bs-target="#faq1"]') && !!host.querySelector('#faq1.collapse'),
+    },
+    {
+      id: 'bsu4',
+      title: 'Level 4: Modal Trigger & Dismiss (Data API)',
+      prompt: 'Build a Modal trigger button (`data-bs-toggle="modal"` `data-bs-target="#infoModal"`) and a `<div class="modal" id="infoModal">` containing a close button with `data-bs-dismiss="modal"`.',
+      hint: '<button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#infoModal">Open Modal</button><div class="modal" id="infoModal"><div class="modal-content p-3"><h5>Saved!</h5><button class="btn btn-secondary" data-bs-dismiss="modal">Close</button></div></div>',
+      prefill: '<button class="btn btn-success">Open Modal</button>\n<div class="modal" id="infoModal">\n  <div class="modal-content p-3">\n    <h5>Saved!</h5>\n    <button class="btn btn-secondary">Close</button>\n  </div>\n</div>',
+      solution: '<button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#infoModal">Open Modal</button>\n<div class="modal" id="infoModal">\n  <div class="modal-content p-3">\n    <h5>Saved!</h5>\n    <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>\n  </div>\n</div>',
+      check: (host) => !!host.querySelector('[data-bs-toggle="modal"][data-bs-target="#infoModal"]') && !!host.querySelector('.modal#infoModal [data-bs-dismiss="modal"]'),
+    },
+    {
+      id: 'bsu5',
+      title: 'Level 5: Responsive Stack-to-Row Utility Banner',
+      prompt: 'Make a responsive container that stacks vertically on mobile (`d-flex flex-column`) and switches to a row on medium screens (`flex-md-row`), with `gap-3`, `text-center`, and `text-md-start`.',
+      hint: '<div class="d-flex flex-column flex-md-row gap-3 text-center text-md-start p-3 bg-light rounded-3">...</div>',
+      prefill: '<div class="p-3 bg-light rounded-3">\n  <div><strong>Unit 12 Project</strong></div>\n  <div>Responsive with Bootstrap 5 utilities</div>\n</div>',
+      solution: '<div class="d-flex flex-column flex-md-row gap-3 text-center text-md-start p-3 bg-light rounded-3">\n  <div><strong>Unit 12 Project</strong></div>\n  <div>Responsive with Bootstrap 5 utilities</div>\n</div>',
+      check: (host) => !!host.querySelector('.d-flex.flex-column.flex-md-row.gap-3.text-center.text-md-start'),
+    },
+  ];
+
+  function renderBsUtilitiesGame() {
+    let idx = 0;
+    const card = el('div', 'act-card');
+
+    function draw() {
+      const lv = BS_UTIL_LEVELS[idx];
+      card.replaceChildren();
+      const header = el('div', 'act-head', [
+        el('div', '', [
+          el('span', 'eyebrow', 'BOOTSTRAP 5 UTILITIES & PLUGINS · DATA API & FLEX (UNIT 12)'),
+          el('h2', '', lv.title),
+          el('p', 'sub small', lv.prompt),
+        ]),
+        el('div', 'act-lvl-pills', BS_UTIL_LEVELS.map((l, i) => {
+          const b = el('button', `act-lvl-btn ${i === idx ? 'on' : ''}`.trim(), String(i + 1));
+          b.type = 'button';
+          b.title = l.title;
+          b.onclick = () => { idx = i; draw(); };
+          return b;
+        })),
+      ]);
+
+      const editorCard = el('div', 'gg-editor');
+      const ta = document.createElement('textarea');
+      ta.className = 'gg-input mono';
+      ta.rows = 6;
+      ta.spellcheck = false;
+      ta.value = lv.prefill;
+      ta.setAttribute('aria-label', 'Bootstrap Utilities & Plugins HTML input');
+
+      const status = el('div', 'vis-status', 'Write Bootstrap 5 utility classes or Data API attributes above.');
+      status.setAttribute('role', 'status');
+      const hintBtn = el('button', 'btn ghost', '💡 Hint');
+      hintBtn.type = 'button';
+      const solBtn = el('button', 'btn ghost', 'Show Solution');
+      solBtn.type = 'button';
+      const nextBtn = el('button', 'btn', idx < BS_UTIL_LEVELS.length - 1 ? 'Next Level →' : '↺ Level 1');
+      nextBtn.type = 'button';
+      nextBtn.onclick = () => { idx = idx < BS_UTIL_LEVELS.length - 1 ? idx + 1 : 0; draw(); };
+
+      editorCard.append(el('div', 'picker-label', 'Write Bootstrap 5 HTML'), ta, status, el('div', 'act-btn-row', [hintBtn, solBtn, nextBtn]));
+
+      const previewStage = el('div', 'vis-stage');
+      const styleEl = document.createElement('style');
+      styleEl.textContent = '.bsu-prev .p-3{padding:12px}.bsu-prev .p-4{padding:18px}.bsu-prev .mb-0{margin-bottom:0}.bsu-prev .mb-3{margin-bottom:14px}.bsu-prev .mt-2{margin-top:8px}.bsu-prev .bg-light{background:#f8fafc;border:1px solid #e2e8f0}.bsu-prev .bg-dark{background:#0f172a}.bsu-prev .text-white{color:#fff}.bsu-prev .rounded-3{border-radius:10px}.bsu-prev .shadow-sm{box-shadow:0 4px 12px rgba(15,23,42,.1)}.bsu-prev .d-flex{display:flex}.bsu-prev .flex-column{flex-direction:column}.bsu-prev .flex-md-row{flex-direction:row}.bsu-prev .justify-content-between{justify-content:space-between}.bsu-prev .align-items-center{align-items:center}.bsu-prev .gap-2{gap:8px}.bsu-prev .gap-3{gap:14px}.bsu-prev .text-center{text-align:center}.bsu-prev .text-md-start{text-align:left}.bsu-prev .btn{display:inline-block;padding:6px 14px;border-radius:6px;font-weight:600;border:0;cursor:pointer}.bsu-prev .btn-primary{background:#0d6efd;color:#fff}.bsu-prev .btn-success{background:#198754;color:#fff}.bsu-prev .btn-secondary{background:#6c757d;color:#fff}.bsu-prev .collapse{display:none}.bsu-prev .collapse.show{display:block}.bsu-prev .modal{display:none;margin-top:10px;border:1.5px solid #94a3b8;border-radius:10px;background:#fff;box-shadow:0 10px 24px rgba(15,23,42,.16)}.bsu-prev .modal.show{display:block}';
+      const liveHost = el('div', 'eye-ruler bsu-prev');
+      liveHost.style.minHeight = '130px';
+      previewStage.append(el('div', 'picker-label', 'Live Interactive Bootstrap 5 Preview'), styleEl, liveHost);
+
+      function evaluate() {
+        const safeHtml = ta.value.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son\w+\s*=/gi, ' data-blocked=');
+        liveHost.innerHTML = safeHtml;
+        // Wire live Collapse & Modal Data API behavior in preview
+        liveHost.querySelectorAll('[data-bs-toggle="collapse"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sel = btn.getAttribute('data-bs-target');
+            const tgt = sel && liveHost.querySelector(sel);
+            if (tgt) tgt.classList.toggle('show');
+          });
+        });
+        liveHost.querySelectorAll('[data-bs-toggle="modal"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sel = btn.getAttribute('data-bs-target');
+            const tgt = sel && liveHost.querySelector(sel);
+            if (tgt) tgt.classList.add('show');
+          });
+        });
+        liveHost.querySelectorAll('[data-bs-dismiss="modal"]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const m = btn.closest('.modal');
+            if (m) m.classList.remove('show');
+          });
+        });
+
+        if (lv.check(liveHost)) {
+          status.className = 'vis-status on';
+          status.textContent = '✓ Bootstrap 5 Utilities & Data API wired cleanly! Try clicking interactive buttons in the preview.';
+        } else {
+          status.className = 'vis-status';
+          status.textContent = 'Keep adding the required Bootstrap 5 utility classes or Data API attributes.';
+        }
+      }
+
+      ta.addEventListener('input', evaluate);
+      hintBtn.onclick = () => { status.className = 'vis-status warn'; status.textContent = `💡 Hint: ${lv.hint}`; };
+      solBtn.onclick = () => { ta.value = lv.solution; evaluate(); };
+
+      card.append(header, el('div', 'act-split', [editorCard, previewStage]));
+      evaluate();
+    }
+
+    draw();
+    return card;
+  }
+
   window.ExtraActivities = {
     SEL_COUNT: SEL_LEVELS.length,
     BOT_COUNT: BOT_LEVELS.length,
@@ -2151,5 +2837,9 @@
     renderDomHackerGame,
     renderEs6PipelineGame,
     renderBsComponentGame,
+    renderFormArchitectGame,
+    renderPositionRescueGame,
+    renderBoxModelFitGame,
+    renderBsUtilitiesGame,
   };
 })();
